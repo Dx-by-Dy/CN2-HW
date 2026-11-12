@@ -8,3 +8,4 @@ rust-version.workspace = true
 common = { path = "../common" }
 clap = { version = "4.6", features = ["derive"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+pprof = { version = "0.15", features = ["flamegraph"] }

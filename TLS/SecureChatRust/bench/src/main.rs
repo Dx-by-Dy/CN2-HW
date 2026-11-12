@@ -3,17 +3,14 @@
 //! Сервер и клиент работают в одном процессе и общаются через loopback;
 //! процесс не перезапускается между соединениями и прогонами.
 
-mod scenarios;
-mod setup;
-mod stats;
-
 use std::sync::Arc;
 
 use clap::{Parser, ValueEnum};
 use common::crypto::SuiteId;
 
-use setup::Peers;
-use stats::{Row, Summary, print_table};
+use bench::scenarios;
+use bench::setup::Peers;
+use bench::stats::{Row, Summary, print_table};
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Test {

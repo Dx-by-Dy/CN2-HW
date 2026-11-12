@@ -47,6 +47,12 @@ fn verifier(path: PathBuf, peer: &Identity) -> KnownPeersVerifier {
     KnownPeersVerifier::new(store, Arc::new(NoPrompt))
 }
 
+impl Default for Peers {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Peers {
     pub fn new() -> Self {
         let dir = std::env::temp_dir().join(format!("securechat-bench-{}", std::process::id()));

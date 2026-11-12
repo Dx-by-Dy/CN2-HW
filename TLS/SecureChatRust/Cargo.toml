@@ -6,3 +6,8 @@ resolver = "3"
 edition = "2024"
 version = "0.1.0"
 rust-version = "1.95"
+
+# Release с отладочной информацией: имена функций в профиле и стек вызовов.
+[profile.profiling]
+inherits = "release"
+debug = true
