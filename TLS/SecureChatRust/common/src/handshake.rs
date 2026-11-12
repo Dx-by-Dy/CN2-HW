@@ -33,10 +33,11 @@ use crate::identity::Identity;
 use crate::record::{ContentType, Direction, DirectionKeys, RecordProtection};
 use crate::sender::SessionSender;
 use crate::session::{
-    RANDOM_LEN, READ_BUFFER_BYTES, Role, SESSION_ID_LEN, SecureSession, SessionInfo,
-    SessionReceiver, alert_error, alert_frame,
+    RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo, SessionReceiver, alert_error,
+    alert_frame,
 };
 use crate::trust::{PeerIdentity, TrustVerifier, fingerprint};
+use crate::tuning::Tuning;
 
 const CLIENT_AUTH_LABEL: &[u8] = b"securechat v1 client auth\0";
 const SERVER_AUTH_LABEL: &[u8] = b"securechat v1 server auth\0";
@@ -64,6 +65,8 @@ pub struct HandshakeContext<'a> {
     pub identity: &'a Identity,
     pub verifier: &'a dyn TrustVerifier,
     pub observer: &'a dyn HandshakeObserver,
+    /// Параметры ввода-вывода установленной сессии.
+    pub tuning: Tuning,
 }
 
 /// Рукопожатие со стороны клиента с выбранным набором алгоритмов.
@@ -72,7 +75,7 @@ pub async fn connect(
     suite: SuiteId,
     ctx: &HandshakeContext<'_>,
 ) -> Result<SecureSession, Error> {
-    let mut t = Transport::new(stream)?;
+    let mut t = Transport::new(stream, ctx.tuning)?;
     let result = match suite {
         SuiteId::X25519 => run_client::<X25519Suite>(&mut t, ctx).await,
         SuiteId::MlKem768 => run_client::<MlKem768Suite>(&mut t, ctx).await,
@@ -83,7 +86,7 @@ pub async fn connect(
 
 /// Рукопожатие со стороны сервера; набор алгоритмов выбирает клиент.
 pub async fn accept(stream: TcpStream, ctx: &HandshakeContext<'_>) -> Result<SecureSession, Error> {
-    let mut t = Transport::new(stream)?;
+    let mut t = Transport::new(stream, ctx.tuning)?;
     let result = accept_inner(&mut t, ctx).await;
     t.finish(result).await
 }
@@ -106,17 +109,19 @@ struct Transport {
     reader: BufReader<OwnedReadHalf>,
     writer: OwnedWriteHalf,
     peer_addr: SocketAddr,
+    tuning: Tuning,
 }
 
 impl Transport {
-    fn new(stream: TcpStream) -> Result<Self, Error> {
+    fn new(stream: TcpStream, tuning: Tuning) -> Result<Self, Error> {
         stream.set_nodelay(true)?;
         let peer_addr = stream.peer_addr()?;
         let (reader, writer) = stream.into_split();
         Ok(Self {
-            reader: BufReader::with_capacity(READ_BUFFER_BYTES, reader),
+            reader: BufReader::with_capacity(tuning.read_buffer_bytes.max(1), reader),
             writer,
             peer_addr,
+            tuning,
         })
     }
 
@@ -147,7 +152,7 @@ impl Transport {
     async fn finish(self, result: Result<Established, Error>) -> Result<SecureSession, Error> {
         let mut writer = self.writer;
         match result {
-            Ok(build) => Ok(build(writer, self.reader)),
+            Ok(build) => Ok(build(writer, self.reader, &self.tuning)),
             Err(e) => {
                 if e.should_alert() {
                     let _ = alert_frame(&e.to_string()).write_to(&mut writer).await;
@@ -161,16 +166,16 @@ impl Transport {
 
 /// Отложенная сборка сессии: набор алгоритмов известен только внутри `run_*`.
 type Established =
-    Box<dyn FnOnce(OwnedWriteHalf, BufReader<OwnedReadHalf>) -> SecureSession + Send>;
+    Box<dyn FnOnce(OwnedWriteHalf, BufReader<OwnedReadHalf>, &Tuning) -> SecureSession + Send>;
 
 fn established<S: CipherSuite>(
     info: SessionInfo,
     send: RecordProtection<S>,
     recv: RecordProtection<S>,
 ) -> Established {
-    Box::new(move |writer, reader| SecureSession {
+    Box::new(move |writer, reader, tuning| SecureSession {
         info,
-        sender: SessionSender::spawn(writer, Box::new(send)),
+        sender: SessionSender::spawn(writer, Box::new(send), tuning),
         receiver: SessionReceiver::new(reader, Box::new(recv)),
     })
 }

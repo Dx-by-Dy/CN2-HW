@@ -9,13 +9,14 @@ use common::crypto::SuiteId;
 use common::frame::read_raw_frame;
 use common::handshake::{self, HandshakeContext, Silent};
 use common::trust::{AcceptAnyKey, BoxFuture, KnownPeersVerifier, TrustPrompt, TrustVerifier};
-use common::{Error, Identity, Incoming, KnownPeers, SecureSession};
+use common::{Error, Identity, Incoming, KnownPeers, SecureSession, Tuning};
 
 fn ctx<'a>(identity: &'a Identity, verifier: &'a dyn TrustVerifier) -> HandshakeContext<'a> {
     HandshakeContext {
         identity,
         verifier,
         observer: &Silent,
+        tuning: Tuning::default(),
     }
 }
 

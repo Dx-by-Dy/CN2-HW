@@ -41,6 +41,8 @@ impl Summary {
 /// Строка результата для итоговой таблицы.
 pub struct Row {
     pub test: String,
+    /// Параметры стенда, отличающиеся между строками (пусто — по умолчанию).
+    pub config: String,
     pub suite: String,
     pub unit: &'static str,
     pub summary: Summary,
@@ -57,10 +59,21 @@ fn num(v: f64) -> String {
 /// Итоговая таблица в Markdown.
 pub fn print_table(rows: &[Row]) {
     println!();
-    println!("| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |");
-    println!("|------|-------|------|------|------|----------|---------|----|-----|-----|");
+    // Колонка параметров стенда — только если они перебирались.
+    let with_config = rows.iter().any(|r| !r.config.is_empty());
+    let (head, rule) = if with_config {
+        ("| Config ", "|--------")
+    } else {
+        ("", "")
+    };
+    println!("{head}| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |");
+    println!("{rule}|------|-------|------|------|------|----------|---------|----|-----|-----|");
     for r in rows {
         let s = &r.summary;
+        if with_config {
+            let config = if r.config.is_empty() { "-" } else { &r.config };
+            print!("| {config} ");
+        }
         println!(
             "| {} | {} | {} | {} | {} | {} | {} | {:.1}% | {} | {} |",
             r.test,

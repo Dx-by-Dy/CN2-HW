@@ -10,6 +10,7 @@ use std::fs::File;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use bench::rig::{Rig, RigConfig};
 use bench::scenarios;
 use bench::setup::Peers;
 use clap::{Parser, ValueEnum};
@@ -374,7 +375,7 @@ fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) -> String {
 fn main() {
     let args = Args::parse();
     std::fs::create_dir_all(&args.out).expect("create output directory");
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let rig = Rig::new(RigConfig::default());
     let peers = Arc::new(Peers::new());
     let wants = |s: Scenario| args.scenario == Scenario::All || args.scenario == s;
     let mut summary = Vec::new();
@@ -386,15 +387,15 @@ fn main() {
         }));
     }
     if wants(Scenario::Stream) {
-        rt.block_on(scenarios::stream(&peers, SuiteId::X25519, 1024, 100_000));
+        scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 100_000);
         summary.push(profile("stream", &args, || {
-            rt.block_on(scenarios::stream(&peers, SuiteId::X25519, 1024, 1_000_000));
+            scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 1_000_000);
         }));
     }
     if wants(Scenario::Pingpong) {
-        rt.block_on(scenarios::pingpong(&peers, SuiteId::X25519, 1024, 5_000));
+        scenarios::pingpong(&rig, &peers, SuiteId::X25519, 1024, 5_000);
         summary.push(profile("pingpong", &args, || {
-            rt.block_on(scenarios::pingpong(&peers, SuiteId::X25519, 1024, 100_000));
+            scenarios::pingpong(&rig, &peers, SuiteId::X25519, 1024, 100_000);
         }));
     }
     if wants(Scenario::Handshake) {
@@ -405,10 +406,10 @@ fn main() {
             vec![args.suite]
         };
         for suite in suites {
-            rt.block_on(scenarios::handshakes(peers.clone(), suite, 300, 1));
+            scenarios::handshakes(&rig, &peers, suite, 300, 1);
             let name = format!("handshake-{}", suite.cli_name());
             summary.push(profile(&name, &args, || {
-                rt.block_on(scenarios::handshakes(peers.clone(), suite, 5_000, 1));
+                scenarios::handshakes(&rig, &peers, suite, 5_000, 1);
             }));
         }
     }

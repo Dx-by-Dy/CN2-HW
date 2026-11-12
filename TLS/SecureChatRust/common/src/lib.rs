@@ -14,9 +14,11 @@ pub mod record;
 mod sender;
 mod session;
 pub mod trust;
+pub mod tuning;
 
 pub use error::Error;
 pub use identity::Identity;
 pub use known_peers::KnownPeers;
-pub use sender::{MAX_MESSAGE_LEN, SEND_QUEUE_LEN, SessionSender, WRITE_BATCH_BYTES};
+pub use sender::{MAX_MESSAGE_LEN, SessionSender};
 pub use session::{Incoming, Role, SecureSession, SessionInfo, SessionReceiver};
+pub use tuning::Tuning;

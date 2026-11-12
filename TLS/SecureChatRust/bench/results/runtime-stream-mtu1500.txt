@@ -1,0 +1,60 @@
+Loopback TCP MSS: 1448 bytes
+stream [layout=shared workers=1]: warm-up 1/1: 205404.21 msg/s
+stream [layout=shared workers=1]: run 1/5: 204934.76 msg/s
+stream [layout=shared workers=1]: run 2/5: 204876.98 msg/s
+stream [layout=shared workers=1]: run 3/5: 204970.56 msg/s
+stream [layout=shared workers=1]: run 4/5: 205018.60 msg/s
+stream [layout=shared workers=1]: run 5/5: 204929.76 msg/s
+stream [layout=shared workers=2]: warm-up 1/1: 397213.24 msg/s
+stream [layout=shared workers=2]: run 1/5: 397680.23 msg/s
+stream [layout=shared workers=2]: run 2/5: 392450.90 msg/s
+stream [layout=shared workers=2]: run 3/5: 399389.91 msg/s
+stream [layout=shared workers=2]: run 4/5: 395849.54 msg/s
+stream [layout=shared workers=2]: run 5/5: 398216.80 msg/s
+stream [layout=shared workers=4]: warm-up 1/1: 394437.47 msg/s
+stream [layout=shared workers=4]: run 1/5: 392778.10 msg/s
+stream [layout=shared workers=4]: run 2/5: 394374.31 msg/s
+stream [layout=shared workers=4]: run 3/5: 393441.96 msg/s
+stream [layout=shared workers=4]: run 4/5: 394690.40 msg/s
+stream [layout=shared workers=4]: run 5/5: 393801.64 msg/s
+stream [layout=shared workers=0]: warm-up 1/1: 392067.21 msg/s
+stream [layout=shared workers=0]: run 1/5: 294131.87 msg/s
+stream [layout=shared workers=0]: run 2/5: 397961.63 msg/s
+stream [layout=shared workers=0]: run 3/5: 397366.96 msg/s
+stream [layout=shared workers=0]: run 4/5: 397227.44 msg/s
+stream [layout=shared workers=0]: run 5/5: 396873.00 msg/s
+stream [layout=split workers=1]: warm-up 1/1: 371307.82 msg/s
+stream [layout=split workers=1]: run 1/5: 374113.09 msg/s
+stream [layout=split workers=1]: run 2/5: 376114.03 msg/s
+stream [layout=split workers=1]: run 3/5: 376643.73 msg/s
+stream [layout=split workers=1]: run 4/5: 375928.34 msg/s
+stream [layout=split workers=1]: run 5/5: 376743.49 msg/s
+stream [layout=split workers=2]: warm-up 1/1: 396147.53 msg/s
+stream [layout=split workers=2]: run 1/5: 399057.37 msg/s
+stream [layout=split workers=2]: run 2/5: 396663.02 msg/s
+stream [layout=split workers=2]: run 3/5: 398111.80 msg/s
+stream [layout=split workers=2]: run 4/5: 389395.54 msg/s
+stream [layout=split workers=2]: run 5/5: 397819.88 msg/s
+stream [layout=split workers=4]: warm-up 1/1: 395817.03 msg/s
+stream [layout=split workers=4]: run 1/5: 395827.87 msg/s
+stream [layout=split workers=4]: run 2/5: 398337.95 msg/s
+stream [layout=split workers=4]: run 3/5: 398958.04 msg/s
+stream [layout=split workers=4]: run 4/5: 398522.75 msg/s
+stream [layout=split workers=4]: run 5/5: 396300.64 msg/s
+stream [layout=split workers=0]: warm-up 1/1: 398507.72 msg/s
+stream [layout=split workers=0]: run 1/5: 398663.90 msg/s
+stream [layout=split workers=0]: run 2/5: 397805.45 msg/s
+stream [layout=split workers=0]: run 3/5: 396427.79 msg/s
+stream [layout=split workers=0]: run 4/5: 394500.92 msg/s
+stream [layout=split workers=0]: run 5/5: 395541.10 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| layout=shared workers=1 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 204946 | 2757 | 52.51 | 0.0% | 204877 | 205019 |
+| layout=shared workers=2 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396717 | 7318432 | 2705 | 0.7% | 392451 | 399390 |
+| layout=shared workers=4 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 393817 | 573408 | 757 | 0.2% | 392778 | 394690 |
+| layout=shared workers=0 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 376712 | 2131250257 | 46165 | 12.3% | 294132 | 397962 |
+| layout=split workers=1 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 375909 | 1125972 | 1061 | 0.3% | 374113 | 376743 |
+| layout=split workers=2 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396210 | 15239528 | 3904 | 1.0% | 389396 | 399057 |
+| layout=split workers=4 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 397589 | 2017138 | 1420 | 0.4% | 395828 | 398958 |
+| layout=split workers=0 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396588 | 2817280 | 1678 | 0.4% | 394501 | 398664 |

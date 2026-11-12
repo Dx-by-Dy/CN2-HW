@@ -10,7 +10,7 @@ use common::console::{Console, default_known_peers, load_identity};
 use common::crypto::SuiteId;
 use common::handshake::{self, HandshakeContext};
 use common::trust::KnownPeersVerifier;
-use common::{Incoming, KnownPeers, SecureSession};
+use common::{Incoming, KnownPeers, SecureSession, Tuning};
 use tokio::net::TcpStream;
 
 /// Сколько ждать, пока сервер закроет соединение после нашего Close.
@@ -40,7 +40,9 @@ struct Args {
     kex: SuiteId,
 }
 
-#[tokio::main]
+// Одна сессия, важна задержка: однопоточный рантайм быстрее на круге на 11 %
+// (без межпоточных пробуждений), см. bench/README.md, «Настройка параметров».
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     match run(Args::parse()).await {
         Ok(()) => ExitCode::SUCCESS,
@@ -74,6 +76,7 @@ async fn run(args: Args) -> Result<(), String> {
         identity: &identity,
         verifier: &verifier,
         observer: &observer,
+        tuning: Tuning::default(),
     };
     let SecureSession {
         info,

@@ -1,0 +1,53 @@
+Loopback TCP MSS: 1448 bytes
+stream [batch=4K]: warm-up 1/1: 27669.63 msg/s
+stream [batch=4K]: run 1/5: 28187.79 msg/s
+stream [batch=4K]: run 2/5: 28282.76 msg/s
+stream [batch=4K]: run 3/5: 28224.79 msg/s
+stream [batch=4K]: run 4/5: 28100.89 msg/s
+stream [batch=4K]: run 5/5: 28178.84 msg/s
+stream [batch=8K]: warm-up 1/1: 28245.88 msg/s
+stream [batch=8K]: run 1/5: 28150.40 msg/s
+stream [batch=8K]: run 2/5: 27542.74 msg/s
+stream [batch=8K]: run 3/5: 28313.41 msg/s
+stream [batch=8K]: run 4/5: 28157.78 msg/s
+stream [batch=8K]: run 5/5: 28234.64 msg/s
+stream [batch=16K]: warm-up 1/1: 28236.94 msg/s
+stream [batch=16K]: run 1/5: 28106.10 msg/s
+stream [batch=16K]: run 2/5: 28185.68 msg/s
+stream [batch=16K]: run 3/5: 27716.49 msg/s
+stream [batch=16K]: run 4/5: 28286.26 msg/s
+stream [batch=16K]: run 5/5: 28206.81 msg/s
+stream [batch=32K]: warm-up 1/1: 30296.02 msg/s
+stream [batch=32K]: run 1/5: 30869.91 msg/s
+stream [batch=32K]: run 2/5: 30289.21 msg/s
+stream [batch=32K]: run 3/5: 30701.86 msg/s
+stream [batch=32K]: run 4/5: 30850.67 msg/s
+stream [batch=32K]: run 5/5: 30576.51 msg/s
+stream [batch=64K]: warm-up 1/1: 31769.97 msg/s
+stream [batch=64K]: run 1/5: 31795.40 msg/s
+stream [batch=64K]: run 2/5: 31831.72 msg/s
+stream [batch=64K]: run 3/5: 31912.75 msg/s
+stream [batch=64K]: run 4/5: 31857.93 msg/s
+stream [batch=64K]: run 5/5: 31515.12 msg/s
+stream [batch=128K]: warm-up 1/1: 31146.45 msg/s
+stream [batch=128K]: run 1/5: 32050.79 msg/s
+stream [batch=128K]: run 2/5: 31148.92 msg/s
+stream [batch=128K]: run 3/5: 31281.85 msg/s
+stream [batch=128K]: run 4/5: 31273.29 msg/s
+stream [batch=128K]: run 5/5: 31164.79 msg/s
+stream [batch=256K]: warm-up 1/1: 30938.55 msg/s
+stream [batch=256K]: run 1/5: 31388.70 msg/s
+stream [batch=256K]: run 2/5: 30829.91 msg/s
+stream [batch=256K]: run 3/5: 31422.14 msg/s
+stream [batch=256K]: run 4/5: 31621.99 msg/s
+stream [batch=256K]: run 5/5: 30862.86 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| batch=4K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 28195 | 4440 | 66.63 | 0.2% | 28101 | 28283 |
+| batch=8K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 28080 | 94511 | 307 | 1.1% | 27543 | 28313 |
+| batch=16K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 28100 | 50139 | 224 | 0.8% | 27716 | 28286 |
+| batch=32K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 30658 | 56650 | 238 | 0.8% | 30289 | 30870 |
+| batch=64K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 31783 | 24184 | 156 | 0.5% | 31515 | 31913 |
+| batch=128K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 31384 | 142654 | 378 | 1.2% | 31149 | 32051 |
+| batch=256K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 31225 | 127625 | 357 | 1.1% | 30830 | 31622 |

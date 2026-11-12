@@ -4,11 +4,11 @@
 //!   без перехода в другую задачу: задержка та же, что у прямой записи.
 //! - Очередь. Если писатель занят или сообщения идут пачкой, сообщение встаёт
 //!   в очередь, а задача записи забирает всё накопившееся, запечатывает записи
-//!   подряд в один буфер (до [`WRITE_BATCH_BYTES`]) и отправляет его одним
+//!   подряд в один буфер (до [`Tuning::write_batch_bytes`]) и отправляет его одним
 //!   системным вызовом. Пока задача пишет, отправитель готовит следующие
 //!   сообщения — получается конвейер.
 //!
-//! Пачка распознаётся по паузе: если `send` вызван меньше чем через [`BURST_GAP`]
+//! Пачка распознаётся по паузе: если `send` вызван меньше чем через [`Tuning::burst_gap`]
 //! после возврата предыдущего, сообщения идут потоком и выгоднее очередь.
 //! В пинг-понге и в чате пауза не меньше времени круга (десятки микросекунд).
 //!
@@ -22,7 +22,7 @@
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::OwnedWriteHalf;
@@ -32,13 +32,8 @@ use crate::Error;
 use crate::frame::MAX_FRAME_PAYLOAD;
 use crate::record::{ContentType, RECORD_HEADER_LEN, RecordSealer};
 use crate::session::alert_frame;
+use crate::tuning::Tuning;
 
-/// Сколько байт набирается в один системный вызов.
-pub const WRITE_BATCH_BYTES: usize = 64 * 1024;
-/// Ёмкость очереди отправки (сообщений); при заполнении `send` ждёт.
-pub const SEND_QUEUE_LEN: usize = 1024;
-/// Пауза между вызовами `send`, меньше которой сообщения считаются пачкой.
-pub const BURST_GAP: Duration = Duration::from_micros(10);
 /// Наибольшая длина сообщения (с запасом на заголовок записи и имитовставку).
 pub const MAX_MESSAGE_LEN: usize = MAX_FRAME_PAYLOAD - RECORD_HEADER_LEN - 256;
 
@@ -66,6 +61,10 @@ struct Shared {
     epoch: Instant,
     /// Когда вернулся предыдущий `send` (нс от `epoch`).
     last_send: AtomicU64,
+    /// Предел пакета записи, байт.
+    batch_bytes: usize,
+    /// Порог распознавания пачки, нс.
+    burst_gap_ns: u64,
 }
 
 impl Shared {
@@ -78,7 +77,7 @@ impl Shared {
         let gap = self
             .now()
             .saturating_sub(self.last_send.load(Ordering::Relaxed));
-        gap < BURST_GAP.as_nanos() as u64
+        gap < self.burst_gap_ns
     }
 }
 
@@ -105,21 +104,29 @@ fn session_closed() -> Error {
 }
 
 impl SessionSender {
-    pub(crate) fn spawn(stream: OwnedWriteHalf, sealer: Box<dyn RecordSealer>) -> Self {
+    pub(crate) fn spawn(
+        stream: OwnedWriteHalf,
+        sealer: Box<dyn RecordSealer>,
+        tuning: &Tuning,
+    ) -> Self {
+        let batch_bytes = tuning.write_batch_bytes.max(1);
+        let queue_len = tuning.send_queue_len.max(1);
         let shared = Arc::new(Shared {
             writer: Mutex::new(Writer {
                 stream,
                 sealer,
-                out: Vec::with_capacity(2 * WRITE_BATCH_BYTES),
+                out: Vec::with_capacity(2 * batch_bytes),
                 done: false,
             }),
-            queue: StdMutex::new(VecDeque::with_capacity(SEND_QUEUE_LEN)),
-            space: Semaphore::new(SEND_QUEUE_LEN),
+            queue: StdMutex::new(VecDeque::with_capacity(queue_len)),
+            space: Semaphore::new(queue_len),
             ready: Notify::new(),
             closed: AtomicBool::new(false),
             abandoned: AtomicBool::new(false),
             epoch: Instant::now(),
             last_send: AtomicU64::new(0),
+            batch_bytes,
+            burst_gap_ns: tuning.burst_gap.as_nanos() as u64,
         });
         tokio::spawn(write_task(shared.clone()));
         Self {
@@ -258,7 +265,7 @@ impl Shared {
     async fn drain(&self, w: &mut Writer) -> Result<(), Error> {
         loop {
             let mut taken = 0;
-            while w.out.len() < WRITE_BATCH_BYTES {
+            while w.out.len() < self.batch_bytes {
                 let Some(data) = self.queue.lock().unwrap().pop_front() else {
                     break;
                 };

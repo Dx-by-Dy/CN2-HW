@@ -2,12 +2,18 @@
 //!
 //! Сервер и клиент работают в одном процессе и общаются через loopback;
 //! процесс не перезапускается между соединениями и прогонами.
+//!
+//! Параметры стенда (`--layout`, `--workers`, `--batch`, ...) принимают списки
+//! через запятую: замеры выполняются для каждой комбинации значений.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use clap::{Parser, ValueEnum};
+use common::Tuning;
 use common::crypto::SuiteId;
 
+use bench::rig::{Layout, Rig, RigConfig};
 use bench::scenarios;
 use bench::setup::Peers;
 use bench::stats::{Row, Summary, print_table};
@@ -50,6 +56,106 @@ struct Args {
     /// Concurrent clients in the handshake test
     #[arg(long, default_value_t = 1)]
     parallel: usize,
+    /// Runtime layout: shared (both peers in one runtime) or split (a runtime per peer)
+    #[arg(long, value_delimiter = ',', default_value = "shared")]
+    layout: Vec<Layout>,
+    /// Worker threads per runtime: 1 = current_thread, 0 = one per CPU
+    #[arg(long, value_delimiter = ',', default_value = "0")]
+    workers: Vec<usize>,
+    /// Write batch limit in bytes (suffixes K, M) [default: 64K]
+    #[arg(long, value_delimiter = ',', value_parser = parse_bytes)]
+    batch: Vec<usize>,
+    /// Read buffer size in bytes (suffixes K, M) [default: 64K]
+    #[arg(long, value_delimiter = ',', value_parser = parse_bytes)]
+    read_buffer: Vec<usize>,
+    /// Burst detection gap in microseconds [default: 10]
+    #[arg(long, value_delimiter = ',')]
+    burst_gap: Vec<u64>,
+    /// Send queue capacity in messages [default: 1024]
+    #[arg(long, value_delimiter = ',')]
+    queue: Vec<usize>,
+}
+
+/// Размер в байтах: `4096`, `16K`, `1M`.
+fn parse_bytes(s: &str) -> Result<usize, String> {
+    let (digits, unit) = match s.as_bytes().last() {
+        Some(b'K' | b'k') => (&s[..s.len() - 1], 1024),
+        Some(b'M' | b'm') => (&s[..s.len() - 1], 1024 * 1024),
+        _ => (s, 1),
+    };
+    let n: usize = digits.parse().map_err(|_| format!("invalid size '{s}'"))?;
+    match n.checked_mul(unit) {
+        Some(v) if v > 0 => Ok(v),
+        _ => Err(format!("size '{s}' must be positive and fit in usize")),
+    }
+}
+
+fn bytes(n: usize) -> String {
+    match n {
+        n if n % (1024 * 1024) == 0 => format!("{}M", n / (1024 * 1024)),
+        n if n % 1024 == 0 => format!("{}K", n / 1024),
+        n => n.to_string(),
+    }
+}
+
+/// Значения параметра; пустой список — значение по умолчанию.
+fn or_default<T: Clone>(values: &[T], default: T) -> Vec<T> {
+    if values.is_empty() {
+        vec![default]
+    } else {
+        values.to_vec()
+    }
+}
+
+/// Все комбинации параметров стенда и подпись для каждой: в подписи только
+/// параметры, у которых задано больше одного значения.
+fn configs(args: &Args) -> Vec<(RigConfig, String)> {
+    let d = Tuning::default();
+    let layouts = or_default(&args.layout, Layout::Shared);
+    let workers = or_default(&args.workers, 0);
+    let batches = or_default(&args.batch, d.write_batch_bytes);
+    let reads = or_default(&args.read_buffer, d.read_buffer_bytes);
+    let gaps = or_default(&args.burst_gap, d.burst_gap.as_micros() as u64);
+    let queues = or_default(&args.queue, d.send_queue_len);
+
+    let mut out = Vec::new();
+    for &layout in &layouts {
+        for &w in &workers {
+            for &batch in &batches {
+                for &read in &reads {
+                    for &gap in &gaps {
+                        for &queue in &queues {
+                            let mut label = Vec::new();
+                            let mut add = |name: &str, many: bool, value: String| {
+                                if many {
+                                    label.push(format!("{name}={value}"));
+                                }
+                            };
+                            add("layout", layouts.len() > 1, layout.to_string());
+                            add("workers", workers.len() > 1, w.to_string());
+                            add("batch", batches.len() > 1, bytes(batch));
+                            add("read", reads.len() > 1, bytes(read));
+                            add("gap", gaps.len() > 1, format!("{gap}us"));
+                            add("queue", queues.len() > 1, queue.to_string());
+                            let tuning = Tuning {
+                                write_batch_bytes: batch,
+                                send_queue_len: queue,
+                                burst_gap: Duration::from_micros(gap),
+                                read_buffer_bytes: read,
+                            };
+                            let config = RigConfig {
+                                layout,
+                                workers: w,
+                                tuning,
+                            };
+                            out.push((config, label.join(" ")));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 #[derive(Clone)]
@@ -73,51 +179,29 @@ fn parse_suites(s: &str) -> Result<Suites, String> {
 }
 
 /// Выполнить `warmup + runs` прогонов, печатая каждый, и вернуть сводку по измеренным.
-async fn measure<F, Fut>(label: &str, unit: &str, args: &Args, mut run: F) -> Summary
-where
-    F: FnMut() -> Fut,
-    Fut: Future<Output = f64>,
-{
+fn measure(label: &str, unit: &str, args: &Args, mut run: impl FnMut() -> f64) -> Summary {
     for i in 0..args.warmup {
-        let v = run().await;
+        let v = run();
         println!("{label}: warm-up {}/{}: {v:.2} {unit}", i + 1, args.warmup);
     }
     let mut values = Vec::with_capacity(args.runs);
     for i in 0..args.runs {
-        let v = run().await;
+        let v = run();
         println!("{label}: run {}/{}: {v:.2} {unit}", i + 1, args.runs);
         values.push(v);
     }
     Summary::of(&values)
 }
 
-#[tokio::main]
-async fn main() {
+fn main() {
     let args = Args::parse();
-    if args.runs == 0 || args.parallel == 0 || args.size == 0 {
-        eprintln!("Error: --runs, --parallel and --size must be positive");
+    if args.runs == 0 || args.parallel == 0 || args.size == 0 || args.queue.contains(&0) {
+        eprintln!("Error: --runs, --parallel, --size and --queue must be positive");
         std::process::exit(2);
     }
     let peers = Arc::new(Peers::new());
     let wants = |t: Test| args.test == Test::All || args.test == t;
     let mut rows = Vec::new();
-
-    if wants(Test::Handshake) {
-        let count = args.count.unwrap_or(1000);
-        for &suite in &args.suite.list {
-            let label = format!("handshake {}", suite.cli_name());
-            let s = measure(&label, "conn/s", &args, || {
-                scenarios::handshakes(peers.clone(), suite, count, args.parallel)
-            })
-            .await;
-            rows.push(Row {
-                test: format!("handshake x{count}, parallel {}", args.parallel),
-                suite: suite.cli_name().into(),
-                unit: "conn/s",
-                summary: s,
-            });
-        }
-    }
 
     // После рукопожатия все наборы используют один уровень записей
     // (AES-256-CTR + HMAC-SHA-512), поэтому при --suite all берётся первый.
@@ -128,42 +212,81 @@ async fn main() {
         data_suite.cli_name().to_string()
     };
 
-    if wants(Test::Stream) {
-        let count = args.count.unwrap_or(200_000);
-        let s = measure("stream", "msg/s", &args, || {
-            scenarios::stream(&peers, data_suite, args.size, count)
-        })
-        .await;
-        rows.push(Row {
-            test: format!("stream {} B x{count}", args.size),
-            suite: data_label.clone(),
-            unit: "msg/s",
-            summary: s,
-        });
+    let configs = configs(&args);
+    for (i, (config, label)) in configs.iter().enumerate() {
+        let rig = Rig::new(*config);
+        if i == 0 {
+            println!("Loopback TCP MSS: {} bytes", scenarios::loopback_mss(&rig));
+        }
+        let tag = |name: &str| {
+            if label.is_empty() {
+                name.to_string()
+            } else {
+                format!("{name} [{label}]")
+            }
+        };
+        let mut row = |test: String, suite: String, unit: &'static str, summary: Summary| {
+            rows.push(Row {
+                test,
+                config: label.clone(),
+                suite,
+                unit,
+                summary,
+            });
+        };
+
+        if wants(Test::Handshake) {
+            let count = args.count.unwrap_or(1000);
+            for &suite in &args.suite.list {
+                let name = tag(&format!("handshake {}", suite.cli_name()));
+                let s = measure(&name, "conn/s", &args, || {
+                    scenarios::handshakes(&rig, &peers, suite, count, args.parallel)
+                });
+                row(
+                    format!("handshake x{count}, parallel {}", args.parallel),
+                    suite.cli_name().into(),
+                    "conn/s",
+                    s,
+                );
+            }
+        }
+
+        if wants(Test::Stream) {
+            let count = args.count.unwrap_or(200_000);
+            let s = measure(&tag("stream"), "msg/s", &args, || {
+                scenarios::stream(&rig, &peers, data_suite, args.size, count)
+            });
+            row(
+                format!("stream {} B x{count}", args.size),
+                data_label.clone(),
+                "msg/s",
+                s,
+            );
+        }
+
+        if wants(Test::Pingpong) {
+            let count = args.count.unwrap_or(20_000);
+            let s = measure(&tag("pingpong"), "us", &args, || {
+                scenarios::pingpong(&rig, &peers, data_suite, args.size, count)
+            });
+            row(
+                format!("ping-pong RTT {} B x{count}", args.size),
+                data_label.clone(),
+                "us",
+                s,
+            );
+        }
     }
 
-    if wants(Test::Pingpong) {
-        let count = args.count.unwrap_or(20_000);
-        let s = measure("pingpong", "us", &args, || {
-            scenarios::pingpong(&peers, data_suite, args.size, count)
-        })
-        .await;
-        rows.push(Row {
-            test: format!("ping-pong RTT {} B x{count}", args.size),
-            suite: data_label.clone(),
-            unit: "us",
-            summary: s,
-        });
-    }
-
+    // Уровень записей не зависит от стенда: один раз.
     if wants(Test::Record) {
         let count = args.count.unwrap_or(200_000);
-        let s = measure("record", "ns/msg", &args, || async {
+        let s = measure("record", "ns/msg", &args, || {
             scenarios::record(args.size, count)
-        })
-        .await;
+        });
         rows.push(Row {
             test: format!("record seal+open {} B x{count}", args.size),
+            config: String::new(),
             suite: data_label,
             unit: "ns/msg",
             summary: s,

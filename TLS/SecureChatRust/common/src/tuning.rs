@@ -1,0 +1,49 @@
+//! Настраиваемые параметры ввода-вывода сессии.
+//!
+//! Значения по умолчанию подобраны замерами (`bench --batch ... --workers ...`,
+//! см. `bench/README.md`); приложения берут [`Tuning::default`].
+
+use std::time::Duration;
+
+/// Сколько байт набирается в один системный вызов записи.
+pub const WRITE_BATCH_BYTES: usize = 64 * 1024;
+/// Ёмкость очереди отправки (сообщений); при заполнении `send` ждёт.
+pub const SEND_QUEUE_LEN: usize = 1024;
+/// Пауза между вызовами `send`, меньше которой сообщения считаются пачкой.
+pub const BURST_GAP: Duration = Duration::from_micros(10);
+/// Размер буфера чтения: много кадров за один системный вызов.
+pub const READ_BUFFER_BYTES: usize = 64 * 1024;
+
+/// Параметры ввода-вывода одной сессии.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tuning {
+    /// Предел пакета записи, байт (см. [`WRITE_BATCH_BYTES`]).
+    pub write_batch_bytes: usize,
+    /// Ёмкость очереди отправки, сообщений (см. [`SEND_QUEUE_LEN`]).
+    pub send_queue_len: usize,
+    /// Порог распознавания пачки (см. [`BURST_GAP`]).
+    pub burst_gap: Duration,
+    /// Буфер чтения, байт (см. [`READ_BUFFER_BYTES`]).
+    pub read_buffer_bytes: usize,
+}
+
+impl Default for Tuning {
+    fn default() -> Self {
+        Self {
+            write_batch_bytes: WRITE_BATCH_BYTES,
+            send_queue_len: SEND_QUEUE_LEN,
+            burst_gap: BURST_GAP,
+            read_buffer_bytes: READ_BUFFER_BYTES,
+        }
+    }
+}
+
+impl Tuning {
+    /// Проверка: нулевой пакет или очередь означали бы вечное ожидание.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.write_batch_bytes == 0 || self.send_queue_len == 0 || self.read_buffer_bytes == 0 {
+            return Err("write batch, send queue and read buffer must be positive".into());
+        }
+        Ok(())
+    }
+}

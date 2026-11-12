@@ -1,0 +1,60 @@
+Loopback TCP MSS: 32768 bytes
+pingpong [layout=shared workers=1]: warm-up 1/1: 17.58 us
+pingpong [layout=shared workers=1]: run 1/5: 17.60 us
+pingpong [layout=shared workers=1]: run 2/5: 17.60 us
+pingpong [layout=shared workers=1]: run 3/5: 17.59 us
+pingpong [layout=shared workers=1]: run 4/5: 17.60 us
+pingpong [layout=shared workers=1]: run 5/5: 17.59 us
+pingpong [layout=shared workers=2]: warm-up 1/1: 22.70 us
+pingpong [layout=shared workers=2]: run 1/5: 22.77 us
+pingpong [layout=shared workers=2]: run 2/5: 22.77 us
+pingpong [layout=shared workers=2]: run 3/5: 22.72 us
+pingpong [layout=shared workers=2]: run 4/5: 22.69 us
+pingpong [layout=shared workers=2]: run 5/5: 22.69 us
+pingpong [layout=shared workers=4]: warm-up 1/1: 22.50 us
+pingpong [layout=shared workers=4]: run 1/5: 22.65 us
+pingpong [layout=shared workers=4]: run 2/5: 22.69 us
+pingpong [layout=shared workers=4]: run 3/5: 22.60 us
+pingpong [layout=shared workers=4]: run 4/5: 22.80 us
+pingpong [layout=shared workers=4]: run 5/5: 22.69 us
+pingpong [layout=shared workers=0]: warm-up 1/1: 22.80 us
+pingpong [layout=shared workers=0]: run 1/5: 22.74 us
+pingpong [layout=shared workers=0]: run 2/5: 22.63 us
+pingpong [layout=shared workers=0]: run 3/5: 22.96 us
+pingpong [layout=shared workers=0]: run 4/5: 22.84 us
+pingpong [layout=shared workers=0]: run 5/5: 22.80 us
+pingpong [layout=split workers=1]: warm-up 1/1: 21.20 us
+pingpong [layout=split workers=1]: run 1/5: 21.09 us
+pingpong [layout=split workers=1]: run 2/5: 21.16 us
+pingpong [layout=split workers=1]: run 3/5: 21.26 us
+pingpong [layout=split workers=1]: run 4/5: 21.23 us
+pingpong [layout=split workers=1]: run 5/5: 21.49 us
+pingpong [layout=split workers=2]: warm-up 1/1: 24.23 us
+pingpong [layout=split workers=2]: run 1/5: 23.87 us
+pingpong [layout=split workers=2]: run 2/5: 23.96 us
+pingpong [layout=split workers=2]: run 3/5: 24.09 us
+pingpong [layout=split workers=2]: run 4/5: 24.02 us
+pingpong [layout=split workers=2]: run 5/5: 23.90 us
+pingpong [layout=split workers=4]: warm-up 1/1: 23.95 us
+pingpong [layout=split workers=4]: run 1/5: 23.91 us
+pingpong [layout=split workers=4]: run 2/5: 23.84 us
+pingpong [layout=split workers=4]: run 3/5: 23.78 us
+pingpong [layout=split workers=4]: run 4/5: 23.71 us
+pingpong [layout=split workers=4]: run 5/5: 23.81 us
+pingpong [layout=split workers=0]: warm-up 1/1: 24.03 us
+pingpong [layout=split workers=0]: run 1/5: 24.01 us
+pingpong [layout=split workers=0]: run 2/5: 23.84 us
+pingpong [layout=split workers=0]: run 3/5: 23.89 us
+pingpong [layout=split workers=0]: run 4/5: 23.86 us
+pingpong [layout=split workers=0]: run 5/5: 23.91 us
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| layout=shared workers=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 17.59 | 0.00 | 0.01 | 0.0% | 17.59 | 17.60 |
+| layout=shared workers=2 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 22.73 | 0.00 | 0.04 | 0.2% | 22.69 | 22.77 |
+| layout=shared workers=4 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 22.69 | 0.01 | 0.07 | 0.3% | 22.60 | 22.80 |
+| layout=shared workers=0 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 22.79 | 0.02 | 0.12 | 0.5% | 22.63 | 22.96 |
+| layout=split workers=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.24 | 0.02 | 0.15 | 0.7% | 21.09 | 21.49 |
+| layout=split workers=2 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.97 | 0.01 | 0.09 | 0.4% | 23.87 | 24.09 |
+| layout=split workers=4 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.81 | 0.01 | 0.07 | 0.3% | 23.71 | 23.91 |
+| layout=split workers=0 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.90 | 0.00 | 0.07 | 0.3% | 23.84 | 24.01 |

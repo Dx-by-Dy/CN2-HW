@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use common::crypto::SuiteId;
 use common::handshake::{self, HandshakeContext};
 use common::trust::TrustVerifier;
-use common::{Identity, Incoming, SecureSession, SessionInfo, SessionSender};
+use common::{Identity, Incoming, SecureSession, SessionInfo, SessionSender, Tuning};
 use tokio::net::TcpStream;
 
 struct Peer {
@@ -70,6 +70,7 @@ impl Node {
             identity: &self.identity,
             verifier: self.verifier.as_ref(),
             observer: &observer,
+            tuning: Tuning::default(),
         };
         let result = match outgoing {
             Some(suite) => handshake::connect(stream, suite, &ctx).await,

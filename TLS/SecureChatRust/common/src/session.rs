@@ -18,8 +18,6 @@ use crate::sender::SessionSender;
 pub const RANDOM_LEN: usize = 32;
 /// Идентификатор сессии: случайные сообщения клиента и сервера.
 pub const SESSION_ID_LEN: usize = 2 * RANDOM_LEN;
-/// Размер буфера чтения: много кадров за один системный вызов.
-pub const READ_BUFFER_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {

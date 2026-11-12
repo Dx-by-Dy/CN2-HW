@@ -1,0 +1,60 @@
+Loopback TCP MSS: 1448 bytes
+handshake x25519 [layout=shared workers=1]: warm-up 1/1: 3415.53 conn/s
+handshake x25519 [layout=shared workers=1]: run 1/5: 3487.02 conn/s
+handshake x25519 [layout=shared workers=1]: run 2/5: 3634.34 conn/s
+handshake x25519 [layout=shared workers=1]: run 3/5: 3635.31 conn/s
+handshake x25519 [layout=shared workers=1]: run 4/5: 3469.44 conn/s
+handshake x25519 [layout=shared workers=1]: run 5/5: 3646.01 conn/s
+handshake x25519 [layout=shared workers=2]: warm-up 1/1: 6905.49 conn/s
+handshake x25519 [layout=shared workers=2]: run 1/5: 6987.21 conn/s
+handshake x25519 [layout=shared workers=2]: run 2/5: 6998.47 conn/s
+handshake x25519 [layout=shared workers=2]: run 3/5: 6860.18 conn/s
+handshake x25519 [layout=shared workers=2]: run 4/5: 6990.73 conn/s
+handshake x25519 [layout=shared workers=2]: run 5/5: 7021.40 conn/s
+handshake x25519 [layout=shared workers=4]: warm-up 1/1: 13426.18 conn/s
+handshake x25519 [layout=shared workers=4]: run 1/5: 13602.81 conn/s
+handshake x25519 [layout=shared workers=4]: run 2/5: 13651.73 conn/s
+handshake x25519 [layout=shared workers=4]: run 3/5: 13458.88 conn/s
+handshake x25519 [layout=shared workers=4]: run 4/5: 13507.11 conn/s
+handshake x25519 [layout=shared workers=4]: run 5/5: 13545.40 conn/s
+handshake x25519 [layout=shared workers=0]: warm-up 1/1: 25152.86 conn/s
+handshake x25519 [layout=shared workers=0]: run 1/5: 25844.19 conn/s
+handshake x25519 [layout=shared workers=0]: run 2/5: 25580.06 conn/s
+handshake x25519 [layout=shared workers=0]: run 3/5: 24844.07 conn/s
+handshake x25519 [layout=shared workers=0]: run 4/5: 25964.47 conn/s
+handshake x25519 [layout=shared workers=0]: run 5/5: 25006.05 conn/s
+handshake x25519 [layout=split workers=1]: warm-up 1/1: 6928.55 conn/s
+handshake x25519 [layout=split workers=1]: run 1/5: 6985.22 conn/s
+handshake x25519 [layout=split workers=1]: run 2/5: 6980.18 conn/s
+handshake x25519 [layout=split workers=1]: run 3/5: 7079.18 conn/s
+handshake x25519 [layout=split workers=1]: run 4/5: 7016.58 conn/s
+handshake x25519 [layout=split workers=1]: run 5/5: 7056.59 conn/s
+handshake x25519 [layout=split workers=2]: warm-up 1/1: 13462.33 conn/s
+handshake x25519 [layout=split workers=2]: run 1/5: 13513.33 conn/s
+handshake x25519 [layout=split workers=2]: run 2/5: 13588.14 conn/s
+handshake x25519 [layout=split workers=2]: run 3/5: 13539.18 conn/s
+handshake x25519 [layout=split workers=2]: run 4/5: 13467.81 conn/s
+handshake x25519 [layout=split workers=2]: run 5/5: 13505.67 conn/s
+handshake x25519 [layout=split workers=4]: warm-up 1/1: 20456.19 conn/s
+handshake x25519 [layout=split workers=4]: run 1/5: 20969.76 conn/s
+handshake x25519 [layout=split workers=4]: run 2/5: 20836.95 conn/s
+handshake x25519 [layout=split workers=4]: run 3/5: 21075.38 conn/s
+handshake x25519 [layout=split workers=4]: run 4/5: 20817.43 conn/s
+handshake x25519 [layout=split workers=4]: run 5/5: 20697.30 conn/s
+handshake x25519 [layout=split workers=0]: warm-up 1/1: 20963.97 conn/s
+handshake x25519 [layout=split workers=0]: run 1/5: 18541.51 conn/s
+handshake x25519 [layout=split workers=0]: run 2/5: 18417.72 conn/s
+handshake x25519 [layout=split workers=0]: run 3/5: 18363.12 conn/s
+handshake x25519 [layout=split workers=0]: run 4/5: 19562.28 conn/s
+handshake x25519 [layout=split workers=0]: run 5/5: 18984.96 conn/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| layout=shared workers=1 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 3574 | 7771 | 88.15 | 2.5% | 3469 | 3646 |
+| layout=shared workers=2 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 6972 | 4056 | 63.69 | 0.9% | 6860 | 7021 |
+| layout=shared workers=4 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 13553 | 5813 | 76.24 | 0.6% | 13459 | 13652 |
+| layout=shared workers=0 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 25448 | 250300 | 500 | 2.0% | 24844 | 25964 |
+| layout=split workers=1 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 7024 | 1896 | 43.54 | 0.6% | 6980 | 7079 |
+| layout=split workers=2 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 13523 | 1986 | 44.57 | 0.3% | 13468 | 13588 |
+| layout=split workers=4 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 20879 | 21344 | 146 | 0.7% | 20697 | 21075 |
+| layout=split workers=0 | handshake x2000, parallel 12 | x25519 | conn/s | 5 | 18774 | 253924 | 504 | 2.7% | 18363 | 19562 |

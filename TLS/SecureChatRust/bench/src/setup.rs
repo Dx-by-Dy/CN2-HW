@@ -3,11 +3,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use common::crypto::{Ed25519, SignatureScheme, SuiteId, fill_random};
-use common::handshake::{self, HandshakeContext, Silent};
+use common::crypto::{Ed25519, SignatureScheme, fill_random};
+use common::handshake::{HandshakeContext, Silent};
 use common::trust::{BoxFuture, KnownPeersVerifier, TrustPrompt};
-use common::{Identity, KnownPeers, SecureSession};
-use tokio::net::{TcpListener, TcpStream};
+use common::{Identity, KnownPeers, Tuning};
 
 /// Участники замеров. Ключи создаются в памяти: Argon2 из файла ключа —
 /// разовая стоимость запуска, а не соединения.
@@ -70,43 +69,22 @@ impl Peers {
         }
     }
 
-    pub fn client_ctx(&self) -> HandshakeContext<'_> {
+    pub fn client_ctx(&self, tuning: Tuning) -> HandshakeContext<'_> {
         HandshakeContext {
             identity: &self.client,
             verifier: &self.client_trust,
             observer: &Silent,
+            tuning,
         }
     }
 
-    pub fn server_ctx(&self) -> HandshakeContext<'_> {
+    pub fn server_ctx(&self, tuning: Tuning) -> HandshakeContext<'_> {
         HandshakeContext {
             identity: &self.server,
             verifier: &self.server_trust,
             observer: &Silent,
+            tuning,
         }
-    }
-
-    /// Установить одну сессию: клиентская и серверная стороны.
-    pub async fn pair(
-        &self,
-        listener: &TcpListener,
-        suite: SuiteId,
-    ) -> (SecureSession, SecureSession) {
-        let addr = listener.local_addr().expect("listener address");
-        let (client, server) = tokio::join!(
-            async {
-                let stream = TcpStream::connect(addr).await.expect("connect");
-                handshake::connect(stream, suite, &self.client_ctx()).await
-            },
-            async {
-                let (stream, _) = listener.accept().await.expect("accept");
-                handshake::accept(stream, &self.server_ctx()).await
-            }
-        );
-        (
-            client.expect("client handshake"),
-            server.expect("server handshake"),
-        )
     }
 }
 

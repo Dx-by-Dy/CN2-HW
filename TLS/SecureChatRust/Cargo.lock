@@ -153,6 +153,7 @@ dependencies = [
  "clap",
  "common",
  "pprof",
+ "socket2",
  "tokio",
 ]
 
