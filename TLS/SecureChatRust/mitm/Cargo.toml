@@ -1,0 +1,11 @@
+[package]
+name = "mitm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+common = { path = "../common" }
+clap = { version = "4.6", features = ["derive"] }
+hex = "0.4"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time"] }

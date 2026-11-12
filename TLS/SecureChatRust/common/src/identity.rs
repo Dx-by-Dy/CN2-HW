@@ -54,6 +54,18 @@ impl<Sig: SignatureScheme> Identity<Sig> {
         fingerprint(&self.public_key)
     }
 
+    /// Та же пара ключей под другим именем. Нужна посреднику, который
+    /// представляется каждой стороне её собеседником, но со своим ключом.
+    pub fn renamed(&self, name: &str) -> Result<Self, Error> {
+        validate_name(name)?;
+        let secret = Sig::encode_signing_key(&self.signing_key);
+        Ok(Self {
+            name: name.to_owned(),
+            signing_key: Sig::decode_signing_key(&secret)?,
+            public_key: self.public_key.clone(),
+        })
+    }
+
     pub fn sign(&self, message: &[u8]) -> Vec<u8> {
         Sig::sign(&self.signing_key, message)
     }

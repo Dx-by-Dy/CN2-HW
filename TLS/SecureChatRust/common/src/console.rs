@@ -14,7 +14,7 @@ use crate::trust::{BoxFuture, TrustPrompt};
 
 #[derive(Default)]
 struct State {
-    questions: VecDeque<(String, oneshot::Sender<bool>)>,
+    questions: VecDeque<(String, oneshot::Sender<Option<String>>)>,
     eof: bool,
 }
 
@@ -42,7 +42,7 @@ impl Console {
             let Ok(line) = line else { break };
             let mut state = self.state.lock().unwrap();
             if let Some((_, answer)) = state.questions.pop_front() {
-                let _ = answer.send(is_yes(&line));
+                let _ = answer.send(Some(line));
                 if let Some((next, _)) = state.questions.front() {
                     print_question(next);
                 }
@@ -53,29 +53,36 @@ impl Console {
                 }
             }
         }
-        // stdin закрыт: на все вопросы ответ «нет».
+        // stdin закрыт: на все вопросы ответа не будет.
         let mut state = self.state.lock().unwrap();
         state.eof = true;
         for (_, answer) in state.questions.drain(..) {
-            let _ = answer.send(false);
+            let _ = answer.send(None);
         }
     }
 
     /// Вопрос «да/нет»; ожидание ответа не занимает рабочий поток.
+    /// Закрытый stdin означает «нет».
     pub async fn ask(&self, question: String) -> bool {
+        self.ask_line(question).await.is_some_and(|a| is_yes(&a))
+    }
+
+    /// Вопрос с ответом-строкой; `None`, если stdin закрыт.
+    /// Вопросы из разных задач задаются по очереди.
+    pub async fn ask_line(&self, question: String) -> Option<String> {
         let (tx, rx) = oneshot::channel();
         {
             let mut state = self.state.lock().unwrap();
             if state.eof {
-                println!("{question}\n(stdin is closed, answering 'no')");
-                return false;
+                println!("{question}\n(stdin is closed, no answer)");
+                return None;
             }
             if state.questions.is_empty() {
                 print_question(&question);
             }
             state.questions.push_back((question, tx));
         }
-        rx.await.unwrap_or(false)
+        rx.await.ok().flatten()
     }
 }
 

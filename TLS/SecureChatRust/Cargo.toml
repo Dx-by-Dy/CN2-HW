@@ -1,5 +1,5 @@
 [workspace]
-members = ["common", "server", "client", "bench"]
+members = ["common", "server", "client", "mitm", "bench"]
 resolver = "3"
 
 [workspace.package]

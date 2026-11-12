@@ -86,22 +86,91 @@ pub async fn connect(
 
 /// Рукопожатие со стороны сервера; набор алгоритмов выбирает клиент.
 pub async fn accept(stream: TcpStream, ctx: &HandshakeContext<'_>) -> Result<SecureSession, Error> {
-    let mut t = Transport::new(stream, ctx.tuning)?;
-    let result = accept_inner(&mut t, ctx).await;
-    t.finish(result).await
+    receive_client_hello(stream, ctx.tuning)
+        .await?
+        .complete(ctx)
+        .await
 }
 
-async fn accept_inner(t: &mut Transport, ctx: &HandshakeContext<'_>) -> Result<Established, Error> {
-    let frame = t.recv(FrameKind::ClientHello).await?;
-    let hello = Hello::decode(&frame.payload)?;
-    if hello.version != PROTOCOL_VERSION {
-        return Err(Error::UnsupportedVersion(hello.version));
+/// Сервер прочитал ClientHello, но ещё не ответил.
+///
+/// Обычный сервер сразу продолжает через [`PendingAccept::complete`]. Посредник
+/// (`mitm decrypt`) сначала узнаёт имя клиента и набор алгоритмов, подключается
+/// к настоящему серверу от имени клиента и только потом отвечает.
+pub struct PendingAccept {
+    t: Transport,
+    frame: Frame,
+    hello: Hello,
+    suite: SuiteId,
+}
+
+/// Первый шаг сервера: принять и проверить ClientHello.
+pub async fn receive_client_hello(
+    stream: TcpStream,
+    tuning: Tuning,
+) -> Result<PendingAccept, Error> {
+    let mut t = Transport::new(stream, tuning)?;
+    let read = async {
+        let frame = t.recv(FrameKind::ClientHello).await?;
+        let hello = Hello::decode(&frame.payload)?;
+        if hello.version != PROTOCOL_VERSION {
+            return Err(Error::UnsupportedVersion(hello.version));
+        }
+        let suite = SuiteId::from_u8(hello.suite).ok_or(Error::UnsupportedSuite(hello.suite))?;
+        Ok((frame, hello, suite))
+    };
+    match read.await {
+        Ok((frame, hello, suite)) => Ok(PendingAccept {
+            t,
+            frame,
+            hello,
+            suite,
+        }),
+        Err(e) => Err(t.fail(e).await),
     }
-    let suite = SuiteId::from_u8(hello.suite).ok_or(Error::UnsupportedSuite(hello.suite))?;
-    match suite {
-        SuiteId::X25519 => run_server::<X25519Suite>(t, ctx, frame, hello).await,
-        SuiteId::MlKem768 => run_server::<MlKem768Suite>(t, ctx, frame, hello).await,
-        SuiteId::HybridX25519MlKem768 => run_server::<HybridSuite>(t, ctx, frame, hello).await,
+}
+
+impl PendingAccept {
+    /// Имя, которое назвал клиент (ещё не проверено).
+    pub fn client_name(&self) -> &str {
+        &self.hello.name
+    }
+
+    /// Открытый ключ клиента из ClientHello.
+    pub fn client_key(&self) -> &[u8] {
+        &self.hello.identity_key
+    }
+
+    /// Набор алгоритмов, выбранный клиентом.
+    pub fn suite(&self) -> SuiteId {
+        self.suite
+    }
+
+    pub fn peer_addr(&self) -> SocketAddr {
+        self.t.peer_addr
+    }
+
+    /// Продолжить рукопожатие: проверка клиента, ServerHello, аутентификация.
+    pub async fn complete(self, ctx: &HandshakeContext<'_>) -> Result<SecureSession, Error> {
+        let Self {
+            mut t,
+            frame,
+            hello,
+            suite,
+        } = self;
+        let result = match suite {
+            SuiteId::X25519 => run_server::<X25519Suite>(&mut t, ctx, frame, hello).await,
+            SuiteId::MlKem768 => run_server::<MlKem768Suite>(&mut t, ctx, frame, hello).await,
+            SuiteId::HybridX25519MlKem768 => {
+                run_server::<HybridSuite>(&mut t, ctx, frame, hello).await
+            }
+        };
+        t.finish(result).await
+    }
+
+    /// Отказать клиенту: Alert с причиной и закрытие соединения.
+    pub async fn reject(self, reason: &str) {
+        self.t.fail(Error::Other(reason.to_owned())).await;
     }
 }
 
@@ -150,17 +219,20 @@ impl Transport {
 
     /// Сборка сессии из транспорта либо уведомление собеседника об ошибке.
     async fn finish(self, result: Result<Established, Error>) -> Result<SecureSession, Error> {
-        let mut writer = self.writer;
         match result {
-            Ok(build) => Ok(build(writer, self.reader, &self.tuning)),
-            Err(e) => {
-                if e.should_alert() {
-                    let _ = alert_frame(&e.to_string()).write_to(&mut writer).await;
-                }
-                let _ = writer.shutdown().await;
-                Err(e)
-            }
+            Ok(build) => Ok(build(self.writer, self.reader, &self.tuning)),
+            Err(e) => Err(self.fail(e).await),
         }
+    }
+
+    /// Сообщить собеседнику причину ошибки (если уместно) и закрыть передачу.
+    async fn fail(self, e: Error) -> Error {
+        let mut writer = self.writer;
+        if e.should_alert() {
+            let _ = alert_frame(&e.to_string()).write_to(&mut writer).await;
+        }
+        let _ = writer.shutdown().await;
+        e
     }
 }
 
