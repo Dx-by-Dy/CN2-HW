@@ -1,0 +1,329 @@
+//! Замеры производительности защищённого чата (задание 3).
+//!
+//! Сервер и клиент работают в одном процессе и общаются через loopback;
+//! процесс не перезапускается между соединениями и прогонами.
+//!
+//! Параметры стенда (`--layout`, `--workers`, `--batch`, ...) принимают списки
+//! через запятую: замеры выполняются для каждой комбинации значений.
+
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use clap::{Parser, ValueEnum};
+use common::Tuning;
+use common::crypto::SuiteId;
+
+use bench::rig::{Layout, Rig, RigConfig};
+use bench::scenarios;
+use bench::setup::Peers;
+use bench::stats::{Row, Summary, print_table};
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Test {
+    /// All tests
+    All,
+    /// (a) connections per second: connect, handshake, close
+    Handshake,
+    /// (b) messages per second within one connection
+    Stream,
+    /// Round-trip time of a single message (echo)
+    Pingpong,
+    /// Record layer in memory: seal + open, no network
+    Record,
+}
+
+#[derive(Parser)]
+#[command(about = "SecureChat performance benchmarks (loopback, one process)")]
+struct Args {
+    /// Which test to run
+    #[arg(value_enum, default_value = "all")]
+    test: Test,
+    /// Cipher suite: x25519, mlkem768, hybrid or all
+    #[arg(long, default_value = "all", value_parser = parse_suites)]
+    suite: Suites,
+    /// Measured runs per test
+    #[arg(long, default_value_t = 5)]
+    runs: usize,
+    /// Warm-up runs before measuring (not counted)
+    #[arg(long, default_value_t = 3)]
+    warmup: usize,
+    /// Keep warming up until this many seconds have passed since the start
+    /// of the process (the CPU needs time to leave power-saving states)
+    #[arg(long, default_value_t = 3.0)]
+    warmup_secs: f64,
+    /// Connections / messages / rounds per run (default depends on the test)
+    #[arg(long)]
+    count: Option<usize>,
+    /// Message size in bytes
+    #[arg(long, default_value_t = 1024)]
+    size: usize,
+    /// Concurrent clients in the handshake test
+    #[arg(long, default_value_t = 1)]
+    parallel: usize,
+    /// Runtime layout: split (a runtime per peer) or shared (both peers in one runtime)
+    #[arg(long, value_delimiter = ',', default_value = "split")]
+    layout: Vec<Layout>,
+    /// Worker threads per runtime: 1 = current_thread, 0 = CPUs split evenly
+    /// between the runtimes (half each with split, all with shared)
+    #[arg(long, value_delimiter = ',', default_value = "0")]
+    workers: Vec<usize>,
+    /// Write batch limit in bytes (suffixes K, M) [default: 64K]
+    #[arg(long, value_delimiter = ',', value_parser = parse_bytes)]
+    batch: Vec<usize>,
+    /// Read buffer size in bytes (suffixes K, M) [default: 64K]
+    #[arg(long, value_delimiter = ',', value_parser = parse_bytes)]
+    read_buffer: Vec<usize>,
+    /// Burst detection gap in microseconds [default: 5]
+    #[arg(long, value_delimiter = ',')]
+    burst_gap: Vec<u64>,
+    /// Send queue capacity in messages [default: 256]
+    #[arg(long, value_delimiter = ',')]
+    queue: Vec<usize>,
+}
+
+/// Размер в байтах: `4096`, `16K`, `1M`.
+fn parse_bytes(s: &str) -> Result<usize, String> {
+    let (digits, unit) = match s.as_bytes().last() {
+        Some(b'K' | b'k') => (&s[..s.len() - 1], 1024),
+        Some(b'M' | b'm') => (&s[..s.len() - 1], 1024 * 1024),
+        _ => (s, 1),
+    };
+    let n: usize = digits.parse().map_err(|_| format!("invalid size '{s}'"))?;
+    match n.checked_mul(unit) {
+        Some(v) if v > 0 => Ok(v),
+        _ => Err(format!("size '{s}' must be positive and fit in usize")),
+    }
+}
+
+fn bytes(n: usize) -> String {
+    match n {
+        n if n % (1024 * 1024) == 0 => format!("{}M", n / (1024 * 1024)),
+        n if n % 1024 == 0 => format!("{}K", n / 1024),
+        n => n.to_string(),
+    }
+}
+
+/// Значения параметра; пустой список — значение по умолчанию.
+fn or_default<T: Clone>(values: &[T], default: T) -> Vec<T> {
+    if values.is_empty() {
+        vec![default]
+    } else {
+        values.to_vec()
+    }
+}
+
+/// Все комбинации параметров стенда и подпись для каждой: в подписи только
+/// параметры, у которых задано больше одного значения.
+fn configs(args: &Args) -> Vec<(RigConfig, String)> {
+    let d = Tuning::default();
+    let layouts = or_default(&args.layout, Layout::Split);
+    let workers = or_default(&args.workers, 0);
+    let batches = or_default(&args.batch, d.write_batch_bytes);
+    let reads = or_default(&args.read_buffer, d.read_buffer_bytes);
+    let gaps = or_default(&args.burst_gap, d.burst_gap.as_micros() as u64);
+    let queues = or_default(&args.queue, d.send_queue_len);
+
+    let mut out = Vec::new();
+    for &layout in &layouts {
+        for &w in &workers {
+            for &batch in &batches {
+                for &read in &reads {
+                    for &gap in &gaps {
+                        for &queue in &queues {
+                            let mut label = Vec::new();
+                            let mut add = |name: &str, many: bool, value: String| {
+                                if many {
+                                    label.push(format!("{name}={value}"));
+                                }
+                            };
+                            add("layout", layouts.len() > 1, layout.to_string());
+                            add("workers", workers.len() > 1, w.to_string());
+                            add("batch", batches.len() > 1, bytes(batch));
+                            add("read", reads.len() > 1, bytes(read));
+                            add("gap", gaps.len() > 1, format!("{gap}us"));
+                            add("queue", queues.len() > 1, queue.to_string());
+                            let tuning = Tuning {
+                                write_batch_bytes: batch,
+                                send_queue_len: queue,
+                                burst_gap: Duration::from_micros(gap),
+                                read_buffer_bytes: read,
+                            };
+                            let config = RigConfig {
+                                layout,
+                                workers: w,
+                                tuning,
+                            };
+                            out.push((config, label.join(" ")));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+#[derive(Clone)]
+struct Suites {
+    list: Vec<SuiteId>,
+    all: bool,
+}
+
+fn parse_suites(s: &str) -> Result<Suites, String> {
+    if s.eq_ignore_ascii_case("all") {
+        Ok(Suites {
+            list: SuiteId::ALL.to_vec(),
+            all: true,
+        })
+    } else {
+        Ok(Suites {
+            list: vec![s.parse()?],
+            all: false,
+        })
+    }
+}
+
+/// Момент запуска процесса: от него отсчитывается `--warmup-secs`.
+static STARTED: OnceLock<Instant> = OnceLock::new();
+
+/// Выполнить `warmup + runs` прогонов, печатая каждый, и вернуть сводку по измеренным.
+///
+/// Разогрев длится не меньше `--warmup` прогонов и, пока с запуска процесса
+/// не прошло `--warmup-secs`, продолжается. После простоя процессор выходит
+/// из энергосберегающих состояний не сразу: при частых пробуждениях
+/// (последовательные рукопожатия) первые 1–1,5 с идут на 15 % медленнее.
+fn measure(label: &str, unit: &str, args: &Args, mut run: impl FnMut() -> f64) -> Summary {
+    let started = *STARTED.get_or_init(Instant::now);
+    let min_warmup = Duration::from_secs_f64(args.warmup_secs);
+    let mut i = 0;
+    while i < args.warmup || started.elapsed() < min_warmup {
+        let v = run();
+        i += 1;
+        println!("{label}: warm-up {i}: {v:.2} {unit}");
+    }
+    let mut values = Vec::with_capacity(args.runs);
+    for i in 0..args.runs {
+        let v = run();
+        println!("{label}: run {}/{}: {v:.2} {unit}", i + 1, args.runs);
+        values.push(v);
+    }
+    Summary::of(&values)
+}
+
+fn main() {
+    STARTED.get_or_init(Instant::now);
+    let args = Args::parse();
+    if args.runs == 0 || args.parallel == 0 || args.size == 0 || args.queue.contains(&0) {
+        eprintln!("Error: --runs, --parallel, --size and --queue must be positive");
+        std::process::exit(2);
+    }
+    if !(args.warmup_secs >= 0.0 && args.warmup_secs.is_finite()) {
+        eprintln!("Error: --warmup-secs must be a non-negative number");
+        std::process::exit(2);
+    }
+    let peers = Arc::new(Peers::new());
+    let wants = |t: Test| args.test == Test::All || args.test == t;
+    let mut rows = Vec::new();
+
+    // После рукопожатия все наборы используют один уровень записей
+    // (AES-256-CTR + HMAC-SHA-512), поэтому при --suite all берётся первый.
+    let data_suite = args.suite.list[0];
+    let data_label = if args.suite.all {
+        "any (same record layer)".to_string()
+    } else {
+        data_suite.cli_name().to_string()
+    };
+
+    let configs = configs(&args);
+    for (i, (config, label)) in configs.iter().enumerate() {
+        let rig = Rig::new(*config);
+        if i == 0 {
+            println!("Loopback TCP MSS: {} bytes", scenarios::loopback_mss(&rig));
+        }
+        println!(
+            "Rig: layout={} workers={} per runtime{}",
+            config.layout,
+            config.threads(),
+            if label.is_empty() {
+                String::new()
+            } else {
+                format!(" [{label}]")
+            }
+        );
+        let tag = |name: &str| {
+            if label.is_empty() {
+                name.to_string()
+            } else {
+                format!("{name} [{label}]")
+            }
+        };
+        let mut row = |test: String, suite: String, unit: &'static str, summary: Summary| {
+            rows.push(Row {
+                test,
+                config: label.clone(),
+                suite,
+                unit,
+                summary,
+            });
+        };
+
+        if wants(Test::Handshake) {
+            let count = args.count.unwrap_or(1000);
+            for &suite in &args.suite.list {
+                let name = tag(&format!("handshake {}", suite.cli_name()));
+                let s = measure(&name, "conn/s", &args, || {
+                    scenarios::handshakes(&rig, &peers, suite, count, args.parallel)
+                });
+                row(
+                    format!("handshake x{count}, parallel {}", args.parallel),
+                    suite.cli_name().into(),
+                    "conn/s",
+                    s,
+                );
+            }
+        }
+
+        if wants(Test::Stream) {
+            let count = args.count.unwrap_or(200_000);
+            let s = measure(&tag("stream"), "msg/s", &args, || {
+                scenarios::stream(&rig, &peers, data_suite, args.size, count)
+            });
+            row(
+                format!("stream {} B x{count}", args.size),
+                data_label.clone(),
+                "msg/s",
+                s,
+            );
+        }
+
+        if wants(Test::Pingpong) {
+            let count = args.count.unwrap_or(20_000);
+            let s = measure(&tag("pingpong"), "us", &args, || {
+                scenarios::pingpong(&rig, &peers, data_suite, args.size, count)
+            });
+            row(
+                format!("ping-pong RTT {} B x{count}", args.size),
+                data_label.clone(),
+                "us",
+                s,
+            );
+        }
+    }
+
+    // Уровень записей не зависит от стенда: один раз.
+    if wants(Test::Record) {
+        let count = args.count.unwrap_or(200_000);
+        let s = measure("record", "ns/msg", &args, || {
+            scenarios::record(args.size, count)
+        });
+        rows.push(Row {
+            test: format!("record seal+open {} B x{count}", args.size),
+            config: String::new(),
+            suite: data_label,
+            unit: "ns/msg",
+            summary: s,
+        });
+    }
+
+    print_table(&rows);
+}

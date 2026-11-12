@@ -1,0 +1,15 @@
+Network: netns loopback, MTU 65536, TSO/GSO/GRO off
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime
+stream: warm-up 1: 39818.78 msg/s
+stream: warm-up 2: 39883.59 msg/s
+stream: warm-up 3: 39871.30 msg/s
+stream: run 1/5: 39842.52 msg/s
+stream: run 2/5: 39154.29 msg/s
+stream: run 3/5: 39664.58 msg/s
+stream: run 4/5: 39830.37 msg/s
+stream: run 5/5: 39782.83 msg/s
+
+| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|------|-------|------|------|------|----------|---------|----|-----|-----|
+| stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39655 | 83264 | 289 | 0.7% | 39154 | 39843 |

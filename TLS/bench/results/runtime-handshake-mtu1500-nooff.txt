@@ -1,0 +1,49 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO off
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=1 per runtime [workers=1]
+handshake x25519 [workers=1]: warm-up 1: 6832.37 conn/s
+handshake x25519 [workers=1]: warm-up 2: 6901.23 conn/s
+handshake x25519 [workers=1]: warm-up 3: 6919.67 conn/s
+handshake x25519 [workers=1]: warm-up 4: 6951.95 conn/s
+handshake x25519 [workers=1]: warm-up 5: 7003.97 conn/s
+handshake x25519 [workers=1]: warm-up 6: 6888.41 conn/s
+handshake x25519 [workers=1]: warm-up 7: 6929.10 conn/s
+handshake x25519 [workers=1]: run 1/5: 6844.49 conn/s
+handshake x25519 [workers=1]: run 2/5: 6932.01 conn/s
+handshake x25519 [workers=1]: run 3/5: 6975.65 conn/s
+handshake x25519 [workers=1]: run 4/5: 6932.43 conn/s
+handshake x25519 [workers=1]: run 5/5: 6825.50 conn/s
+Rig: layout=split workers=2 per runtime [workers=2]
+handshake x25519 [workers=2]: warm-up 1: 12888.76 conn/s
+handshake x25519 [workers=2]: warm-up 2: 13211.46 conn/s
+handshake x25519 [workers=2]: warm-up 3: 13213.56 conn/s
+handshake x25519 [workers=2]: run 1/5: 13262.10 conn/s
+handshake x25519 [workers=2]: run 2/5: 13189.83 conn/s
+handshake x25519 [workers=2]: run 3/5: 12922.09 conn/s
+handshake x25519 [workers=2]: run 4/5: 13086.39 conn/s
+handshake x25519 [workers=2]: run 5/5: 13112.40 conn/s
+Rig: layout=split workers=4 per runtime [workers=4]
+handshake x25519 [workers=4]: warm-up 1: 20447.01 conn/s
+handshake x25519 [workers=4]: warm-up 2: 20976.22 conn/s
+handshake x25519 [workers=4]: warm-up 3: 20763.64 conn/s
+handshake x25519 [workers=4]: run 1/5: 20137.49 conn/s
+handshake x25519 [workers=4]: run 2/5: 20722.58 conn/s
+handshake x25519 [workers=4]: run 3/5: 20402.59 conn/s
+handshake x25519 [workers=4]: run 4/5: 21006.39 conn/s
+handshake x25519 [workers=4]: run 5/5: 20971.26 conn/s
+Rig: layout=split workers=6 per runtime [workers=6]
+handshake x25519 [workers=6]: warm-up 1: 23673.64 conn/s
+handshake x25519 [workers=6]: warm-up 2: 23773.25 conn/s
+handshake x25519 [workers=6]: warm-up 3: 23637.42 conn/s
+handshake x25519 [workers=6]: run 1/5: 22782.70 conn/s
+handshake x25519 [workers=6]: run 2/5: 23228.22 conn/s
+handshake x25519 [workers=6]: run 3/5: 22679.56 conn/s
+handshake x25519 [workers=6]: run 4/5: 23308.72 conn/s
+handshake x25519 [workers=6]: run 5/5: 22184.72 conn/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| workers=1 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 6902 | 4102 | 64.05 | 0.9% | 6826 | 6976 |
+| workers=2 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 13115 | 16319 | 128 | 1.0% | 12922 | 13262 |
+| workers=4 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 20648 | 139838 | 374 | 1.8% | 20137 | 21006 |
+| workers=6 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 22837 | 207197 | 455 | 2.0% | 22185 | 23309 |

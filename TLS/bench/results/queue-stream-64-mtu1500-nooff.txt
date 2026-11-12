@@ -1,0 +1,55 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO off
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=6 per runtime [queue=16]
+stream [queue=16]: warm-up 1: 935491.23 msg/s
+stream [queue=16]: warm-up 2: 886996.32 msg/s
+stream [queue=16]: warm-up 3: 954324.94 msg/s
+stream [queue=16]: run 1/5: 932884.51 msg/s
+stream [queue=16]: run 2/5: 931335.55 msg/s
+stream [queue=16]: run 3/5: 901114.23 msg/s
+stream [queue=16]: run 4/5: 915329.52 msg/s
+stream [queue=16]: run 5/5: 927128.52 msg/s
+Rig: layout=split workers=6 per runtime [queue=64]
+stream [queue=64]: warm-up 1: 1174176.63 msg/s
+stream [queue=64]: warm-up 2: 1149582.57 msg/s
+stream [queue=64]: warm-up 3: 1156719.21 msg/s
+stream [queue=64]: run 1/5: 1172275.91 msg/s
+stream [queue=64]: run 2/5: 1151901.32 msg/s
+stream [queue=64]: run 3/5: 1194140.42 msg/s
+stream [queue=64]: run 4/5: 1199151.30 msg/s
+stream [queue=64]: run 5/5: 1201826.41 msg/s
+Rig: layout=split workers=6 per runtime [queue=256]
+stream [queue=256]: warm-up 1: 1157458.27 msg/s
+stream [queue=256]: warm-up 2: 1222007.69 msg/s
+stream [queue=256]: warm-up 3: 1240959.57 msg/s
+stream [queue=256]: run 1/5: 1168307.49 msg/s
+stream [queue=256]: run 2/5: 1153449.87 msg/s
+stream [queue=256]: run 3/5: 1216259.06 msg/s
+stream [queue=256]: run 4/5: 1148191.58 msg/s
+stream [queue=256]: run 5/5: 1145969.16 msg/s
+Rig: layout=split workers=6 per runtime [queue=1024]
+stream [queue=1024]: warm-up 1: 1156102.34 msg/s
+stream [queue=1024]: warm-up 2: 1168028.98 msg/s
+stream [queue=1024]: warm-up 3: 1170100.99 msg/s
+stream [queue=1024]: run 1/5: 1157618.74 msg/s
+stream [queue=1024]: run 2/5: 1206299.05 msg/s
+stream [queue=1024]: run 3/5: 1160089.70 msg/s
+stream [queue=1024]: run 4/5: 1145140.04 msg/s
+stream [queue=1024]: run 5/5: 1159865.51 msg/s
+Rig: layout=split workers=6 per runtime [queue=4096]
+stream [queue=4096]: warm-up 1: 1155383.02 msg/s
+stream [queue=4096]: warm-up 2: 1146734.47 msg/s
+stream [queue=4096]: warm-up 3: 1164870.89 msg/s
+stream [queue=4096]: run 1/5: 1160505.91 msg/s
+stream [queue=4096]: run 2/5: 1139412.17 msg/s
+stream [queue=4096]: run 3/5: 1076857.77 msg/s
+stream [queue=4096]: run 4/5: 1146520.76 msg/s
+stream [queue=4096]: run 5/5: 1168452.65 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| queue=16 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 921558 | 177915640 | 13339 | 1.4% | 901114 | 932885 |
+| queue=64 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1183859 | 454462782 | 21318 | 1.8% | 1151901 | 1201826 |
+| queue=256 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1166435 | 851557415 | 29181 | 2.5% | 1145969 | 1216259 |
+| queue=1024 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1165803 | 550441391 | 23461 | 2.0% | 1145140 | 1206299 |
+| queue=4096 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1138350 | 1311559341 | 36215 | 3.2% | 1076858 | 1168453 |

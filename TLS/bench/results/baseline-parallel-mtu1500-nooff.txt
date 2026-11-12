@@ -1,0 +1,53 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO off
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=6 per runtime
+handshake x25519: warm-up 1: 21981.77 conn/s
+handshake x25519: warm-up 2: 22969.83 conn/s
+handshake x25519: warm-up 3: 22331.58 conn/s
+handshake x25519: warm-up 4: 23539.02 conn/s
+handshake x25519: warm-up 5: 23204.38 conn/s
+handshake x25519: warm-up 6: 23464.02 conn/s
+handshake x25519: warm-up 7: 21455.66 conn/s
+handshake x25519: warm-up 8: 22620.15 conn/s
+handshake x25519: warm-up 9: 22762.27 conn/s
+handshake x25519: warm-up 10: 23598.02 conn/s
+handshake x25519: warm-up 11: 22753.12 conn/s
+handshake x25519: warm-up 12: 23141.35 conn/s
+handshake x25519: warm-up 13: 21380.56 conn/s
+handshake x25519: warm-up 14: 23657.51 conn/s
+handshake x25519: warm-up 15: 22286.71 conn/s
+handshake x25519: warm-up 16: 22895.47 conn/s
+handshake x25519: warm-up 17: 22032.46 conn/s
+handshake x25519: warm-up 18: 21893.74 conn/s
+handshake x25519: warm-up 19: 22800.56 conn/s
+handshake x25519: warm-up 20: 23159.15 conn/s
+handshake x25519: warm-up 21: 23573.43 conn/s
+handshake x25519: warm-up 22: 22933.01 conn/s
+handshake x25519: warm-up 23: 22565.69 conn/s
+handshake x25519: run 1/5: 23570.96 conn/s
+handshake x25519: run 2/5: 23330.67 conn/s
+handshake x25519: run 3/5: 23354.82 conn/s
+handshake x25519: run 4/5: 22907.02 conn/s
+handshake x25519: run 5/5: 23111.72 conn/s
+handshake mlkem768: warm-up 1: 17030.13 conn/s
+handshake mlkem768: warm-up 2: 16676.11 conn/s
+handshake mlkem768: warm-up 3: 17155.88 conn/s
+handshake mlkem768: run 1/5: 16965.96 conn/s
+handshake mlkem768: run 2/5: 17066.83 conn/s
+handshake mlkem768: run 3/5: 17093.42 conn/s
+handshake mlkem768: run 4/5: 16747.52 conn/s
+handshake mlkem768: run 5/5: 16891.47 conn/s
+handshake hybrid: warm-up 1: 13168.60 conn/s
+handshake hybrid: warm-up 2: 12922.27 conn/s
+handshake hybrid: warm-up 3: 13113.90 conn/s
+handshake hybrid: run 1/5: 12966.90 conn/s
+handshake hybrid: run 2/5: 13262.42 conn/s
+handshake hybrid: run 3/5: 13291.81 conn/s
+handshake hybrid: run 4/5: 12861.69 conn/s
+handshake hybrid: run 5/5: 13255.63 conn/s
+
+| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|------|-------|------|------|------|----------|---------|----|-----|-----|
+| handshake x3000, parallel 12 | x25519 | conn/s | 5 | 23255 | 64285 | 254 | 1.1% | 22907 | 23571 |
+| handshake x3000, parallel 12 | mlkem768 | conn/s | 5 | 16953 | 19713 | 140 | 0.8% | 16748 | 17093 |
+| handshake x3000, parallel 12 | hybrid | conn/s | 5 | 13128 | 39516 | 199 | 1.5% | 12862 | 13292 |

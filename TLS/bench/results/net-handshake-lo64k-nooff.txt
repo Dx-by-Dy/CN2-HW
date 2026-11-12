@@ -1,0 +1,35 @@
+Network: netns loopback, MTU 65536, TSO/GSO/GRO off
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime
+handshake x25519: warm-up 1: 23774.00 conn/s
+handshake x25519: warm-up 2: 23497.02 conn/s
+handshake x25519: warm-up 3: 23440.92 conn/s
+handshake x25519: warm-up 4: 22891.54 conn/s
+handshake x25519: warm-up 5: 23738.11 conn/s
+handshake x25519: warm-up 6: 22810.11 conn/s
+handshake x25519: warm-up 7: 22585.80 conn/s
+handshake x25519: warm-up 8: 22409.13 conn/s
+handshake x25519: warm-up 9: 22751.75 conn/s
+handshake x25519: warm-up 10: 23569.33 conn/s
+handshake x25519: warm-up 11: 22716.23 conn/s
+handshake x25519: warm-up 12: 22881.20 conn/s
+handshake x25519: warm-up 13: 22775.19 conn/s
+handshake x25519: warm-up 14: 23041.72 conn/s
+handshake x25519: warm-up 15: 22419.14 conn/s
+handshake x25519: warm-up 16: 22806.79 conn/s
+handshake x25519: warm-up 17: 21974.91 conn/s
+handshake x25519: warm-up 18: 22460.62 conn/s
+handshake x25519: warm-up 19: 23492.56 conn/s
+handshake x25519: warm-up 20: 23375.08 conn/s
+handshake x25519: warm-up 21: 23431.20 conn/s
+handshake x25519: warm-up 22: 23168.04 conn/s
+handshake x25519: warm-up 23: 23810.14 conn/s
+handshake x25519: run 1/5: 23133.86 conn/s
+handshake x25519: run 2/5: 22976.56 conn/s
+handshake x25519: run 3/5: 22141.46 conn/s
+handshake x25519: run 4/5: 23331.26 conn/s
+handshake x25519: run 5/5: 23461.47 conn/s
+
+| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|------|-------|------|------|------|----------|---------|----|-----|-----|
+| handshake x3000, parallel 12 | x25519 | conn/s | 5 | 23009 | 269463 | 519 | 2.3% | 22141 | 23461 |

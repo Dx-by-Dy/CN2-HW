@@ -1,0 +1,15 @@
+Network: host loopback (firewall active)
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime
+stream: warm-up 1: 40021.34 msg/s
+stream: warm-up 2: 39062.27 msg/s
+stream: warm-up 3: 40224.16 msg/s
+stream: run 1/5: 38500.57 msg/s
+stream: run 2/5: 38525.27 msg/s
+stream: run 3/5: 38453.59 msg/s
+stream: run 4/5: 38360.04 msg/s
+stream: run 5/5: 37351.63 msg/s
+
+| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|------|-------|------|------|------|----------|---------|----|-----|-----|
+| stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 38238 | 249625 | 500 | 1.3% | 37352 | 38525 |

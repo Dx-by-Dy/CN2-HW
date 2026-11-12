@@ -1,0 +1,30 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO on
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=1 per runtime [workers=1]
+pingpong [workers=1]: warm-up 1: 21.11 us
+pingpong [workers=1]: warm-up 2: 21.15 us
+pingpong [workers=1]: warm-up 3: 21.09 us
+pingpong [workers=1]: warm-up 4: 21.14 us
+pingpong [workers=1]: warm-up 5: 21.28 us
+pingpong [workers=1]: warm-up 6: 21.18 us
+pingpong [workers=1]: warm-up 7: 21.07 us
+pingpong [workers=1]: warm-up 8: 21.20 us
+pingpong [workers=1]: run 1/5: 21.26 us
+pingpong [workers=1]: run 2/5: 21.10 us
+pingpong [workers=1]: run 3/5: 21.12 us
+pingpong [workers=1]: run 4/5: 21.40 us
+pingpong [workers=1]: run 5/5: 21.31 us
+Rig: layout=split workers=6 per runtime [workers=6]
+pingpong [workers=6]: warm-up 1: 23.83 us
+pingpong [workers=6]: warm-up 2: 23.78 us
+pingpong [workers=6]: warm-up 3: 23.72 us
+pingpong [workers=6]: run 1/5: 23.68 us
+pingpong [workers=6]: run 2/5: 23.65 us
+pingpong [workers=6]: run 3/5: 23.97 us
+pingpong [workers=6]: run 4/5: 23.93 us
+pingpong [workers=6]: run 5/5: 23.88 us
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| workers=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.24 | 0.02 | 0.13 | 0.6% | 21.10 | 21.40 |
+| workers=6 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.82 | 0.02 | 0.15 | 0.6% | 23.65 | 23.97 |
