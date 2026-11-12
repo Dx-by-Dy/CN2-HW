@@ -1,6 +1,8 @@
 //! Кадр протокола поверх TCP: `[тип: u8][длина: u32 BE][данные]`.
 
-use std::io::{self, Read, Write};
+use std::io;
+
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::Error;
 
@@ -54,10 +56,15 @@ impl Frame {
 
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(FRAME_HEADER_LEN + self.payload.len());
+        self.encode_into(&mut out);
+        out
+    }
+
+    /// Дописать закодированный кадр в конец `out`.
+    pub fn encode_into(&self, out: &mut Vec<u8>) {
         out.push(self.kind as u8);
         out.extend_from_slice(&(self.payload.len() as u32).to_be_bytes());
         out.extend_from_slice(&self.payload);
-        out
     }
 
     /// Разбор кадра целиком из буфера.
@@ -75,17 +82,17 @@ impl Frame {
     }
 
     /// Чтение кадра из потока. Закрытие потока до заголовка — `ConnectionClosed`.
-    pub fn read_from(r: &mut impl Read) -> Result<Self, Error> {
+    pub async fn read_from(r: &mut (impl AsyncRead + Unpin)) -> Result<Self, Error> {
         let mut payload = Vec::new();
-        let (kind, len) = read_frame_into(r, &mut payload)?;
+        let (kind, len) = read_frame_into(r, &mut payload).await?;
         payload.truncate(len);
         Ok(Self::new(kind, payload))
     }
 
     /// Запись одним вызовом, чтобы кадр по возможности ушёл одним сегментом.
-    pub fn write_to(&self, w: &mut impl Write) -> Result<(), Error> {
-        w.write_all(&self.encode())?;
-        w.flush()?;
+    pub async fn write_to(&self, w: &mut (impl AsyncWrite + Unpin)) -> Result<(), Error> {
+        w.write_all(&self.encode()).await?;
+        w.flush().await?;
         Ok(())
     }
 }
@@ -102,13 +109,15 @@ fn parse_header(header: &[u8; FRAME_HEADER_LEN]) -> Result<(FrameKind, usize), E
     Ok((kind, len))
 }
 
-fn read_header(r: &mut impl Read) -> Result<[u8; FRAME_HEADER_LEN], Error> {
+async fn read_header(r: &mut (impl AsyncRead + Unpin)) -> Result<[u8; FRAME_HEADER_LEN], Error> {
     let mut header = [0u8; FRAME_HEADER_LEN];
-    match r.read_exact(&mut header[..1]) {
+    match r.read_exact(&mut header[..1]).await {
         Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Err(Error::ConnectionClosed),
-        other => other?,
+        other => {
+            other?;
+        }
     }
-    read_exact_or_closed(r, &mut header[1..])?;
+    read_exact_or_closed(r, &mut header[1..]).await?;
     Ok(header)
 }
 
@@ -116,27 +125,33 @@ fn read_header(r: &mut impl Read) -> Result<[u8; FRAME_HEADER_LEN], Error> {
 ///
 /// Буфер только растёт и не обнуляется заново, поэтому в установившемся
 /// режиме чтение не выделяет память.
-pub fn read_frame_into(r: &mut impl Read, buf: &mut Vec<u8>) -> Result<(FrameKind, usize), Error> {
-    let (kind, len) = parse_header(&read_header(r)?)?;
+pub async fn read_frame_into(
+    r: &mut (impl AsyncRead + Unpin),
+    buf: &mut Vec<u8>,
+) -> Result<(FrameKind, usize), Error> {
+    let (kind, len) = parse_header(&read_header(r).await?)?;
     if buf.len() < len {
         buf.resize(len, 0);
     }
-    read_exact_or_closed(r, &mut buf[..len])?;
+    read_exact_or_closed(r, &mut buf[..len]).await?;
     Ok((kind, len))
 }
 
 /// Чтение кадра как сырых байт (заголовок + данные) с проверкой заголовка.
-pub fn read_raw_frame(r: &mut impl Read) -> Result<Vec<u8>, Error> {
-    let header = read_header(r)?;
+pub async fn read_raw_frame(r: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>, Error> {
+    let header = read_header(r).await?;
     let (_, len) = parse_header(&header)?;
     let mut out = vec![0u8; FRAME_HEADER_LEN + len];
     out[..FRAME_HEADER_LEN].copy_from_slice(&header);
-    read_exact_or_closed(r, &mut out[FRAME_HEADER_LEN..])?;
+    read_exact_or_closed(r, &mut out[FRAME_HEADER_LEN..]).await?;
     Ok(out)
 }
 
-fn read_exact_or_closed(r: &mut impl Read, buf: &mut [u8]) -> Result<(), Error> {
-    r.read_exact(buf).map_err(|e| {
+async fn read_exact_or_closed(
+    r: &mut (impl AsyncRead + Unpin),
+    buf: &mut [u8],
+) -> Result<(), Error> {
+    r.read_exact(buf).await.map(|_| ()).map_err(|e| {
         if e.kind() == io::ErrorKind::UnexpectedEof {
             Error::Malformed("connection closed in the middle of a frame".into())
         } else {

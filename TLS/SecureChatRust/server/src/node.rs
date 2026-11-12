@@ -1,24 +1,22 @@
 use std::collections::BTreeMap;
-use std::net::{SocketAddr, TcpStream};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
-use std::thread;
 
 use common::crypto::SuiteId;
 use common::handshake::{self, HandshakeContext};
 use common::trust::TrustVerifier;
-use common::{Identity, Incoming, MessageSender, SecureSession, SessionInfo};
-
-type SharedSender = Arc<Mutex<Box<dyn MessageSender>>>;
+use common::{Identity, Incoming, SecureSession, SessionInfo, SessionSender};
+use tokio::net::TcpStream;
 
 struct Peer {
     info: SessionInfo,
-    sender: SharedSender,
+    sender: SessionSender,
 }
 
 /// Состояние узла: личность, проверка доверия и установленные сессии.
 pub struct Node {
     identity: Identity,
-    verifier: &'static dyn TrustVerifier,
+    verifier: Arc<dyn TrustVerifier>,
     default_suite: SuiteId,
     peers: Mutex<BTreeMap<String, Peer>>,
     /// Собеседник, которому уходят строки без команды.
@@ -28,7 +26,7 @@ pub struct Node {
 impl Node {
     pub fn new(
         identity: Identity,
-        verifier: &'static dyn TrustVerifier,
+        verifier: Arc<dyn TrustVerifier>,
         default_suite: SuiteId,
     ) -> Self {
         Self {
@@ -44,37 +42,38 @@ impl Node {
         self.default_suite
     }
 
-    pub fn run_incoming(&'static self, stream: TcpStream) {
+    pub async fn run_incoming(&self, stream: TcpStream) {
         let addr = peer_addr(&stream);
         println!("[{addr}] Incoming TCP connection, starting handshake");
-        self.run(stream, addr, None);
+        self.run(stream, addr, None).await;
     }
 
-    /// Исходящее соединение в отдельном потоке.
-    pub fn connect(&'static self, target: String, suite: SuiteId) {
-        thread::spawn(move || {
+    /// Исходящее соединение в отдельной задаче.
+    pub fn connect(self: &Arc<Self>, target: String, suite: SuiteId) {
+        let node = self.clone();
+        tokio::spawn(async move {
             println!("[{target}] Connecting ...");
-            match TcpStream::connect(&target) {
+            match TcpStream::connect(&target).await {
                 Ok(stream) => {
                     let addr = peer_addr(&stream);
                     println!("[{addr}] TCP connection established, starting handshake");
-                    self.run(stream, addr, Some(suite));
+                    node.run(stream, addr, Some(suite)).await;
                 }
                 Err(e) => println!("[{target}] Connection failed: {e}"),
             }
         });
     }
 
-    fn run(&self, stream: TcpStream, addr: String, outgoing: Option<SuiteId>) {
+    async fn run(&self, stream: TcpStream, addr: String, outgoing: Option<SuiteId>) {
         let observer = |m: &str| println!("[{addr}] {m}");
         let ctx = HandshakeContext {
             identity: &self.identity,
-            verifier: self.verifier,
+            verifier: self.verifier.as_ref(),
             observer: &observer,
         };
         let result = match outgoing {
-            Some(suite) => handshake::connect(stream, suite, &ctx),
-            None => handshake::accept(stream, &ctx),
+            Some(suite) => handshake::connect(stream, suite, &ctx).await,
+            None => handshake::accept(stream, &ctx).await,
         };
         let SecureSession {
             info,
@@ -89,63 +88,59 @@ impl Node {
         };
         let name = info.peer_name.clone();
         let tag = format!("{name}@{}", info.peer_addr);
-        let sender: SharedSender = Arc::new(Mutex::new(sender));
 
         if !self.register(&info, &sender) {
             println!("[{tag}] User '{name}' is already connected, closing the new connection");
             sender
-                .lock()
-                .unwrap()
-                .abort(&format!("user '{name}' is already connected"));
+                .abort(&format!("user '{name}' is already connected"))
+                .await;
             return;
         }
         println!("[{tag}] Secure session established: {}", info.summary());
 
         loop {
-            match receiver.receive() {
+            match receiver.receive().await {
                 Ok(Incoming::Message(data)) => {
                     println!("[{name}] {}", String::from_utf8_lossy(data));
                 }
                 Ok(Incoming::Closed) => {
-                    sender.lock().unwrap().shutdown();
+                    sender.shutdown().await;
                     println!("[{tag}] Peer closed the session");
                     break;
                 }
                 Err(e) => {
-                    let mut s = sender.lock().unwrap();
-                    if s.is_closed() {
+                    if sender.is_closed() {
                         println!("[{tag}] Session closed");
                     } else {
-                        s.abort(&e.to_string());
+                        sender.abort(&e.to_string()).await;
                         println!("[{tag}] Error, connection closed: {e}");
                     }
                     break;
                 }
             }
         }
-        self.unregister(&name, &sender);
+        self.unregister(&info);
     }
 
-    fn register(&self, info: &SessionInfo, sender: &SharedSender) -> bool {
+    fn register(&self, info: &SessionInfo, sender: &SessionSender) -> bool {
         let mut peers = self.peers.lock().unwrap();
         if peers.contains_key(&info.peer_name) {
             return false;
         }
-        peers.insert(
-            info.peer_name.clone(),
-            Peer {
-                info: info.clone(),
-                sender: sender.clone(),
-            },
-        );
+        let peer = Peer {
+            info: info.clone(),
+            sender: sender.clone(),
+        };
+        peers.insert(info.peer_name.clone(), peer);
         true
     }
 
-    fn unregister(&self, name: &str, sender: &SharedSender) {
+    fn unregister(&self, info: &SessionInfo) {
+        let name = info.peer_name.as_str();
         let mut peers = self.peers.lock().unwrap();
         if peers
             .get(name)
-            .is_some_and(|p| Arc::ptr_eq(&p.sender, sender))
+            .is_some_and(|p| p.info.session_id == info.session_id)
         {
             peers.remove(name);
         }
@@ -186,7 +181,8 @@ impl Node {
         }
     }
 
-    fn sender(&self, name: &str) -> Result<SharedSender, String> {
+    /// Клон отправителя: блокировку таблицы не держим во время ожидания.
+    fn sender(&self, name: &str) -> Result<SessionSender, String> {
         self.peers
             .lock()
             .unwrap()
@@ -195,26 +191,27 @@ impl Node {
             .ok_or_else(|| format!("peer '{name}' is not connected"))
     }
 
-    pub fn send(&self, name: &str, text: &str) -> Result<(), String> {
+    pub async fn send(&self, name: &str, text: &str) -> Result<(), String> {
         let sender = self.sender(name)?;
-        let mut sender = sender.lock().unwrap();
-        sender.send(text.as_bytes()).map_err(|e| {
-            sender.abort(&e.to_string());
-            format!("sending to '{name}' failed, connection closed: {e}")
-        })
+        sender
+            .send(text.as_bytes())
+            .await
+            .map_err(|e| format!("sending to '{name}' failed: {e}"))
     }
 
-    pub fn close(&self, name: &str) -> Result<(), String> {
+    pub async fn close(&self, name: &str) -> Result<(), String> {
         let sender = self.sender(name)?;
         println!("[{name}] Closing the session");
-        let result = sender.lock().unwrap().close();
-        result.map_err(|e| format!("closing '{name}': {e}"))
+        sender
+            .close()
+            .await
+            .map_err(|e| format!("closing '{name}': {e}"))
     }
 
-    pub fn close_all(&self) {
+    pub async fn close_all(&self) {
         let names: Vec<String> = self.peers.lock().unwrap().keys().cloned().collect();
         for name in names {
-            let _ = self.close(&name);
+            let _ = self.close(&name).await;
         }
     }
 }

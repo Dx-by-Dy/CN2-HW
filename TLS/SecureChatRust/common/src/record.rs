@@ -129,8 +129,9 @@ impl<S: CipherSuite> RecordProtection<S> {
         Ok(())
     }
 
-    /// Запечатывает запись и кладёт в `out` готовый кадр Record вместе с заголовком кадра.
-    /// Прежнее содержимое `out` стирается, его ёмкость переиспользуется.
+    /// Запечатывает запись и дописывает в конец `out` готовый кадр Record
+    /// вместе с заголовком кадра. Так несколько кадров собираются в один буфер
+    /// и уходят в сокет одним системным вызовом.
     pub fn seal_frame(
         &mut self,
         content: ContentType,
@@ -145,7 +146,7 @@ impl<S: CipherSuite> RecordProtection<S> {
             )));
         }
         let seq = self.seq;
-        out.clear();
+        let start = out.len();
         out.reserve(FRAME_HEADER_LEN + payload_len);
         out.push(FrameKind::Record as u8);
         out.extend_from_slice(&(payload_len as u32).to_be_bytes());
@@ -157,7 +158,7 @@ impl<S: CipherSuite> RecordProtection<S> {
         // Заголовок записи и шифртекст лежат подряд — MAC считается без копирования.
         let tag = S::Mac::compute(
             &self.keys.mac_key,
-            &[&self.binding, &out[FRAME_HEADER_LEN..]],
+            &[&self.binding, &out[start + FRAME_HEADER_LEN..]],
         );
         out.extend_from_slice(tag.as_ref());
         self.advance()
@@ -199,6 +200,44 @@ impl<S: CipherSuite> RecordProtection<S> {
         S::Cipher::decrypt_in_place(&self.keys.enc_key, &self.record_iv(seq), ciphertext)?;
         self.advance()?;
         Ok((content, ciphertext))
+    }
+}
+
+/// Запечатывание записей без знания набора алгоритмов (для задачи записи).
+pub trait RecordSealer: Send {
+    fn seal_frame(
+        &mut self,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut Vec<u8>,
+    ) -> Result<(), Error>;
+}
+
+/// Проверка и расшифровка записей без знания набора алгоритмов.
+pub trait RecordOpener: Send {
+    fn open_in_place<'a>(
+        &mut self,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error>;
+}
+
+impl<S: CipherSuite> RecordSealer for RecordProtection<S> {
+    fn seal_frame(
+        &mut self,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut Vec<u8>,
+    ) -> Result<(), Error> {
+        RecordProtection::seal_frame(self, content, plaintext, out)
+    }
+}
+
+impl<S: CipherSuite> RecordOpener for RecordProtection<S> {
+    fn open_in_place<'a>(
+        &mut self,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error> {
+        RecordProtection::open_in_place(self, payload)
     }
 }
 
@@ -249,9 +288,28 @@ mod tests {
         let (mut a, _) = pair(b"session");
         let (mut b, _) = pair(b"session");
         let mut buf = vec![0xffu8; 4096];
+        let mut expected = Vec::new();
         for text in [&b"long message ............"[..], b"short", b""] {
+            buf.clear();
             a.seal_frame(ContentType::Data, text, &mut buf).unwrap();
-            assert_eq!(buf, b.seal(ContentType::Data, text).unwrap());
+            let frame = b.seal(ContentType::Data, text).unwrap();
+            assert_eq!(buf, frame);
+            expected.extend_from_slice(&frame);
+        }
+        // Пакет из нескольких кадров в одном буфере.
+        let (mut c, mut rx) = pair(b"session");
+        buf.clear();
+        for text in [&b"long message ............"[..], b"short", b""] {
+            c.seal_frame(ContentType::Data, text, &mut buf).unwrap();
+        }
+        assert_eq!(buf, expected);
+        let mut rest = &mut buf[..];
+        for text in [&b"long message ............"[..], b"short", b""] {
+            let len = u32::from_be_bytes(rest[1..5].try_into().unwrap()) as usize;
+            let (frame, tail) = rest.split_at_mut(FRAME_HEADER_LEN + len);
+            let (_, data) = rx.open_in_place(&mut frame[FRAME_HEADER_LEN..]).unwrap();
+            assert_eq!(data, text);
+            rest = tail;
         }
     }
 

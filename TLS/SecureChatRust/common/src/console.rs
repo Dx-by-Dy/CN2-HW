@@ -5,18 +5,21 @@
 
 use std::collections::VecDeque;
 use std::io::{self, BufRead, Write};
-use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use crate::trust::TrustPrompt;
+use tokio::sync::{mpsc, oneshot};
+
+use crate::trust::{BoxFuture, TrustPrompt};
 
 #[derive(Default)]
 struct State {
-    questions: VecDeque<(String, Sender<bool>)>,
+    questions: VecDeque<(String, oneshot::Sender<bool>)>,
     eof: bool,
 }
 
+/// Консоль. stdin читается отдельным потоком ОС: `tokio::io::stdin` держит
+/// блокирующее чтение, из-за которого процесс не может завершиться.
 #[derive(Clone)]
 pub struct Console {
     state: Arc<Mutex<State>>,
@@ -24,17 +27,17 @@ pub struct Console {
 
 impl Console {
     /// Запуск потока чтения stdin; возвращает консоль и канал строк-команд.
-    pub fn start() -> (Console, Receiver<String>) {
+    pub fn start() -> (Console, mpsc::UnboundedReceiver<String>) {
         let console = Console {
             state: Arc::default(),
         };
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = mpsc::unbounded_channel();
         let reader = console.clone();
         thread::spawn(move || reader.read_loop(tx));
         (console, rx)
     }
 
-    fn read_loop(&self, commands: Sender<String>) {
+    fn read_loop(&self, commands: mpsc::UnboundedSender<String>) {
         for line in io::stdin().lock().lines() {
             let Ok(line) = line else { break };
             let mut state = self.state.lock().unwrap();
@@ -58,27 +61,27 @@ impl Console {
         }
     }
 
-    /// Вопрос «да/нет»; блокирует поток до ответа пользователя.
-    pub fn ask(&self, question: &str) -> bool {
-        let (tx, rx) = mpsc::channel();
+    /// Вопрос «да/нет»; ожидание ответа не занимает рабочий поток.
+    pub async fn ask(&self, question: String) -> bool {
+        let (tx, rx) = oneshot::channel();
         {
             let mut state = self.state.lock().unwrap();
             if state.eof {
                 println!("{question}\n(stdin is closed, answering 'no')");
                 return false;
             }
-            state.questions.push_back((question.to_owned(), tx));
-            if state.questions.len() == 1 {
-                print_question(question);
+            if state.questions.is_empty() {
+                print_question(&question);
             }
+            state.questions.push_back((question, tx));
         }
-        rx.recv().unwrap_or(false)
+        rx.await.unwrap_or(false)
     }
 }
 
 impl TrustPrompt for Console {
-    fn confirm(&self, question: &str) -> bool {
-        self.ask(question)
+    fn confirm(&self, question: String) -> BoxFuture<'_, bool> {
+        Box::pin(self.ask(question))
     }
 }
 

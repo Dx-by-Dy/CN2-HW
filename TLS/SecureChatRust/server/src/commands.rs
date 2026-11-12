@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use common::crypto::SuiteId;
 
 use crate::node::Node;
@@ -13,16 +15,17 @@ Commands:
   <text>                                          send to the selected peer (or the only one)";
 
 /// Выполнение строки пользователя; `false` — завершить работу.
-pub fn execute(node: &'static Node, line: &str) -> bool {
+pub async fn execute(node: &Arc<Node>, line: &str) -> bool {
     let line = line.trim();
     if line.is_empty() {
         return true;
     }
     if !line.starts_with('/') {
-        report(
-            node.default_target()
-                .and_then(|name| node.send(&name, line)),
-        );
+        let result = match node.default_target() {
+            Ok(name) => node.send(&name, line).await,
+            Err(e) => Err(e),
+        };
+        report(result);
         return true;
     }
     let (cmd, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
@@ -54,10 +57,10 @@ pub fn execute(node: &'static Node, line: &str) -> bool {
         }
         "/use" if !rest.is_empty() => report(node.set_current(rest)),
         "/to" => match rest.split_once(char::is_whitespace) {
-            Some((name, text)) => report(node.send(name, text.trim())),
+            Some((name, text)) => report(node.send(name, text.trim()).await),
             None => println!("[!] Usage: /to <name> <text>"),
         },
-        "/close" if !rest.is_empty() => report(node.close(rest)),
+        "/close" if !rest.is_empty() => report(node.close(rest).await),
         _ => println!("[!] Unknown command or missing argument, type /help"),
     }
     true

@@ -17,4 +17,4 @@ pub mod trust;
 pub use error::Error;
 pub use identity::Identity;
 pub use known_peers::KnownPeers;
-pub use session::{Incoming, MessageReceiver, MessageSender, Role, SecureSession, SessionInfo};
+pub use session::{Incoming, Role, SecureSession, SessionInfo, SessionReceiver, SessionSender};

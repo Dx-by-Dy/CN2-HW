@@ -1,17 +1,17 @@
-use std::net::{TcpListener, TcpStream};
+use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::thread;
+use std::sync::Arc;
+
+use tokio::io::AsyncWriteExt;
+use tokio::net::{TcpListener, TcpStream};
 
 use common::crypto::SuiteId;
 use common::frame::read_raw_frame;
 use common::handshake::{self, HandshakeContext, Silent};
-use common::trust::{AcceptAnyKey, KnownPeersVerifier, TrustPrompt};
+use common::trust::{AcceptAnyKey, BoxFuture, KnownPeersVerifier, TrustPrompt, TrustVerifier};
 use common::{Error, Identity, Incoming, KnownPeers, SecureSession};
 
-fn ctx<'a>(
-    identity: &'a Identity,
-    verifier: &'a dyn common::trust::TrustVerifier,
-) -> HandshakeContext<'a> {
+fn ctx<'a>(identity: &'a Identity, verifier: &'a dyn TrustVerifier) -> HandshakeContext<'a> {
     HandshakeContext {
         identity,
         verifier,
@@ -19,89 +19,139 @@ fn ctx<'a>(
     }
 }
 
-/// Рукопожатие клиента и сервера через loopback; сервер запускается в потоке.
-fn pair(
-    suite: SuiteId,
-    client: &Identity,
-    server: &'static Identity,
-) -> (Result<SecureSession, Error>, Result<SecureSession, Error>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = listener.local_addr().unwrap();
-    let srv = thread::spawn(move || {
-        let (stream, _) = listener.accept().unwrap();
-        handshake::accept(stream, &ctx(server, &AcceptAnyKey))
-    });
-    let c = handshake::connect(
-        TcpStream::connect(addr).unwrap(),
-        suite,
-        &ctx(client, &AcceptAnyKey),
-    );
-    (c, srv.join().unwrap())
-}
-
 fn leak(name: &str) -> &'static Identity {
     Box::leak(Box::new(Identity::generate(name).unwrap()))
 }
 
-#[test]
-fn all_suites_exchange_messages() {
+/// Сервер, принимающий одно соединение в отдельной задаче.
+async fn serve_once(
+    identity: &'static Identity,
+) -> (
+    SocketAddr,
+    tokio::task::JoinHandle<Result<SecureSession, Error>>,
+) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let srv = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        handshake::accept(stream, &ctx(identity, &AcceptAnyKey)).await
+    });
+    (addr, srv)
+}
+
+async fn pair(
+    suite: SuiteId,
+    client: &Identity,
+    server: &'static Identity,
+) -> (SecureSession, SecureSession) {
+    let (addr, srv) = serve_once(server).await;
+    let c = handshake::connect(
+        TcpStream::connect(addr).await.unwrap(),
+        suite,
+        &ctx(client, &AcceptAnyKey),
+    )
+    .await;
+    (c.unwrap(), srv.await.unwrap().unwrap())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn all_suites_exchange_messages() {
     let alice = Identity::generate("alice").unwrap();
     let bob = leak("bob");
     for suite in SuiteId::ALL {
-        let (c, s) = pair(suite, &alice, bob);
-        let (mut c, mut s) = (c.unwrap(), s.unwrap());
+        let (mut c, mut s) = pair(suite, &alice, bob).await;
         assert_eq!(c.info.peer_name, "bob");
         assert_eq!(s.info.peer_name, "alice");
         assert_eq!(c.info.session_id, s.info.session_id);
-        assert_eq!(c.info.session_id.len(), 64);
         assert_eq!(c.info.suite, suite);
 
         for i in 0..3 {
             let msg = format!("hello {i}");
-            c.sender.send(msg.as_bytes()).unwrap();
+            c.sender.send(msg.as_bytes()).await.unwrap();
             assert_eq!(
-                s.receiver.receive().unwrap(),
+                s.receiver.receive().await.unwrap(),
                 Incoming::Message(msg.as_bytes())
             );
         }
-        s.sender.send(b"reply").unwrap();
+        s.sender.send(&b"reply"[..]).await.unwrap();
         assert_eq!(
-            c.receiver.receive().unwrap(),
+            c.receiver.receive().await.unwrap(),
             Incoming::Message(&b"reply"[..])
         );
         let big = vec![0xabu8; 100_000];
-        s.sender.send(&big).unwrap();
-        assert_eq!(c.receiver.receive().unwrap(), Incoming::Message(&big[..]));
+        s.sender.send(big.clone()).await.unwrap();
+        assert_eq!(
+            c.receiver.receive().await.unwrap(),
+            Incoming::Message(&big[..])
+        );
 
-        c.sender.close().unwrap();
-        assert_eq!(s.receiver.receive().unwrap(), Incoming::Closed);
+        c.sender.close().await.unwrap();
+        assert!(c.sender.is_closed());
+        assert!(c.sender.send(&b"late"[..]).await.is_err());
+        assert_eq!(s.receiver.receive().await.unwrap(), Incoming::Closed);
     }
 }
 
+/// Поток сообщений из нескольких клонов отправителя собирается в пакеты;
+/// все записи должны дойти, а сообщения одного клона — по порядку.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn batched_stream_from_cloned_senders_arrives_intact() {
+    let alice = Identity::generate("alice").unwrap();
+    let bob = leak("bob");
+    let (c, mut s) = pair(SuiteId::X25519, &alice, bob).await;
+    const PER_SENDER: u32 = 5_000;
+
+    let mut tasks = Vec::new();
+    for id in 0..4u8 {
+        let sender = c.sender.clone();
+        tasks.push(tokio::spawn(async move {
+            for n in 0..PER_SENDER {
+                let mut msg = vec![id; 1024];
+                msg[1..5].copy_from_slice(&n.to_be_bytes());
+                sender.send(msg).await.unwrap();
+            }
+        }));
+    }
+    let mut next = [0u32; 4];
+    for _ in 0..4 * PER_SENDER {
+        let Incoming::Message(msg) = s.receiver.receive().await.unwrap() else {
+            panic!("unexpected close");
+        };
+        let id = msg[0] as usize;
+        assert_eq!(msg.len(), 1024);
+        assert_eq!(u32::from_be_bytes(msg[1..5].try_into().unwrap()), next[id]);
+        next[id] += 1;
+    }
+    for t in tasks {
+        t.await.unwrap();
+    }
+    c.sender.close().await.unwrap();
+    assert_eq!(s.receiver.receive().await.unwrap(), Incoming::Closed);
+}
+
 /// Прокси, портящий один байт в кадре номер `target` (кадры считаются в обе стороны).
-fn tampering_proxy(
-    server_addr: std::net::SocketAddr,
-    target: usize,
-    offset: usize,
-) -> std::net::SocketAddr {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+async fn tampering_proxy(server_addr: SocketAddr, target: usize, offset: usize) -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    thread::spawn(move || {
-        let (client, _) = listener.accept().unwrap();
-        let server = TcpStream::connect(server_addr).unwrap();
+    tokio::spawn(async move {
+        let (client, _) = listener.accept().await.unwrap();
+        let server = TcpStream::connect(server_addr).await.unwrap();
+        let (mut cr, mut cw) = client.into_split();
+        let (mut sr, mut sw) = server.into_split();
         // Рукопожатие строго поочерёдное: ClientHello, ServerHello, Auth, Auth.
-        let mut from = [client.try_clone().unwrap(), server.try_clone().unwrap()];
-        let mut to = [server, client];
         for n in 0..4 {
-            let side = n % 2;
-            let Ok(mut frame) = read_raw_frame(&mut from[side]) else {
-                return;
+            let frame = if n % 2 == 0 {
+                read_raw_frame(&mut cr).await
+            } else {
+                read_raw_frame(&mut sr).await
             };
+            let Ok(mut frame) = frame else { return };
             if n == target {
                 let i = offset.min(frame.len() - 1);
                 frame[i] ^= 0x01;
             }
-            if std::io::Write::write_all(&mut to[side], &frame).is_err() {
+            let to = if n % 2 == 0 { &mut sw } else { &mut cw };
+            if to.write_all(&frame).await.is_err() {
                 return;
             }
         }
@@ -109,31 +159,23 @@ fn tampering_proxy(
     addr
 }
 
-#[test]
-fn tampering_with_any_handshake_message_breaks_the_connection() {
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tampering_with_any_handshake_message_breaks_the_connection() {
     let alice = Identity::generate("alice").unwrap();
     let bob = leak("bob");
     // Байт 5 — первый байт данных кадра, байт 40 — внутри ключа/записи, последний — MAC/доля.
     for target in 0..4 {
         for offset in [5, 40, usize::MAX] {
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            let server_addr = listener.local_addr().unwrap();
-            let srv = thread::spawn(move || {
-                let (stream, _) = listener.accept().unwrap();
-                handshake::accept(stream, &ctx(bob, &AcceptAnyKey))
-            });
-            let proxy = tampering_proxy(server_addr, target, offset);
+            let (server_addr, srv) = serve_once(bob).await;
+            let proxy = tampering_proxy(server_addr, target, offset).await;
             let c = handshake::connect(
-                TcpStream::connect(proxy).unwrap(),
+                TcpStream::connect(proxy).await.unwrap(),
                 SuiteId::X25519,
                 &ctx(&alice, &AcceptAnyKey),
-            );
-            let s = srv.join().unwrap();
-            assert!(
-                c.is_err() || s.is_err(),
-                "tampering frame {target} at {offset} was not detected"
-            );
-            // Сторона, завершившая рукопожатие последней, обязана заметить порчу.
+            )
+            .await;
+            let _ = srv.await.unwrap();
+            // Клиент завершает рукопожатие последним и обязан заметить любую порчу.
             assert!(
                 c.is_err(),
                 "client accepted tampered frame {target} at {offset}"
@@ -145,8 +187,9 @@ fn tampering_with_any_handshake_message_breaks_the_connection() {
 struct Answer(bool);
 
 impl TrustPrompt for Answer {
-    fn confirm(&self, _question: &str) -> bool {
-        self.0
+    fn confirm(&self, _question: String) -> BoxFuture<'_, bool> {
+        let answer = self.0;
+        Box::pin(async move { answer })
     }
 }
 
@@ -159,35 +202,38 @@ fn temp_path(name: &str) -> PathBuf {
     path
 }
 
-#[test]
-fn untrusted_key_is_rejected_and_trusted_key_is_saved() {
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn untrusted_key_is_rejected_and_trusted_key_is_saved() {
     let alice = Identity::generate("alice").unwrap();
     let bob = leak("bob");
     let known = temp_path("known_peers");
 
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let srv = thread::spawn(move || {
+    let srv = tokio::spawn(async move {
         for _ in 0..3 {
-            let (stream, _) = listener.accept().unwrap();
-            let _ = handshake::accept(stream, &ctx(bob, &AcceptAnyKey));
+            let (stream, _) = listener.accept().await.unwrap();
+            let _ = handshake::accept(stream, &ctx(bob, &AcceptAnyKey)).await;
         }
     });
 
-    let connect = |answer: bool| {
-        let prompt = Answer(answer);
-        let verifier = KnownPeersVerifier::new(KnownPeers::load(&known).unwrap(), &prompt);
-        handshake::connect(
-            TcpStream::connect(addr).unwrap(),
+    for (answer, ok) in [(false, false), (true, true), (false, true)] {
+        // Третий раз ключ уже сохранён: вопрос не задаётся, ответ «нет» не мешает.
+        let verifier =
+            KnownPeersVerifier::new(KnownPeers::load(&known).unwrap(), Arc::new(Answer(answer)));
+        let result = handshake::connect(
+            TcpStream::connect(addr).await.unwrap(),
             SuiteId::X25519,
             &ctx(&alice, &verifier),
         )
-    };
-    assert!(matches!(connect(false), Err(Error::Untrusted(_))));
-    assert!(connect(true).is_ok());
-    // Ключ сохранён: вопрос не задаётся, ответ «нет» не мешает.
-    assert!(connect(false).is_ok());
-    srv.join().unwrap();
+        .await;
+        if ok {
+            assert!(result.is_ok());
+        } else {
+            assert!(matches!(result, Err(Error::Untrusted(_))));
+        }
+    }
+    srv.await.unwrap();
 
     let store = KnownPeers::load(&known).unwrap();
     assert_eq!(store.get("bob"), Some(bob.public_key()));

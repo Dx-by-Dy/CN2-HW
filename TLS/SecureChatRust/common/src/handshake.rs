@@ -16,8 +16,11 @@
 //! Подпись покрывает хеш рукопожатия, поэтому посредник не может подменить
 //! доли обмена ключами, передав настоящие открытые ключи пользователей.
 
-use std::io::{BufReader, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::SocketAddr;
+
+use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::net::TcpStream;
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 use crate::Error;
 use crate::crypto::{
@@ -29,8 +32,8 @@ use crate::hello::{Hello, PROTOCOL_VERSION, validate_name};
 use crate::identity::Identity;
 use crate::record::{ContentType, Direction, DirectionKeys, RecordProtection};
 use crate::session::{
-    RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo, TcpReceiver, TcpSender,
-    alert_error, send_alert,
+    RANDOM_LEN, READ_BUFFER_BYTES, Role, SESSION_ID_LEN, SecureSession, SessionInfo,
+    SessionReceiver, SessionSender, alert_error, alert_frame,
 };
 use crate::trust::{PeerIdentity, TrustVerifier, fingerprint};
 
@@ -38,11 +41,11 @@ const CLIENT_AUTH_LABEL: &[u8] = b"securechat v1 client auth\0";
 const SERVER_AUTH_LABEL: &[u8] = b"securechat v1 server auth\0";
 
 /// Получатель сообщений о ходе рукопожатия.
-pub trait HandshakeObserver: Sync {
+pub trait HandshakeObserver: Send + Sync {
     fn stage(&self, message: &str);
 }
 
-impl<F: Fn(&str) + Sync> HandshakeObserver for F {
+impl<F: Fn(&str) + Send + Sync> HandshakeObserver for F {
     fn stage(&self, message: &str) {
         self(message)
     }
@@ -63,42 +66,44 @@ pub struct HandshakeContext<'a> {
 }
 
 /// Рукопожатие со стороны клиента с выбранным набором алгоритмов.
-pub fn connect(
+pub async fn connect(
     stream: TcpStream,
     suite: SuiteId,
     ctx: &HandshakeContext<'_>,
 ) -> Result<SecureSession, Error> {
     let mut t = Transport::new(stream)?;
     let result = match suite {
-        SuiteId::X25519 => run_client::<X25519Suite>(&mut t, ctx),
-        SuiteId::MlKem768 => run_client::<MlKem768Suite>(&mut t, ctx),
-        SuiteId::HybridX25519MlKem768 => run_client::<HybridSuite>(&mut t, ctx),
+        SuiteId::X25519 => run_client::<X25519Suite>(&mut t, ctx).await,
+        SuiteId::MlKem768 => run_client::<MlKem768Suite>(&mut t, ctx).await,
+        SuiteId::HybridX25519MlKem768 => run_client::<HybridSuite>(&mut t, ctx).await,
     };
-    t.finish(result)
+    t.finish(result).await
 }
 
 /// Рукопожатие со стороны сервера; набор алгоритмов выбирает клиент.
-pub fn accept(stream: TcpStream, ctx: &HandshakeContext<'_>) -> Result<SecureSession, Error> {
+pub async fn accept(stream: TcpStream, ctx: &HandshakeContext<'_>) -> Result<SecureSession, Error> {
     let mut t = Transport::new(stream)?;
-    let result = (|| {
-        let frame = t.recv(FrameKind::ClientHello)?;
-        let hello = Hello::decode(&frame.payload)?;
-        if hello.version != PROTOCOL_VERSION {
-            return Err(Error::UnsupportedVersion(hello.version));
-        }
-        let suite = SuiteId::from_u8(hello.suite).ok_or(Error::UnsupportedSuite(hello.suite))?;
-        match suite {
-            SuiteId::X25519 => run_server::<X25519Suite>(&mut t, ctx, frame, hello),
-            SuiteId::MlKem768 => run_server::<MlKem768Suite>(&mut t, ctx, frame, hello),
-            SuiteId::HybridX25519MlKem768 => run_server::<HybridSuite>(&mut t, ctx, frame, hello),
-        }
-    })();
-    t.finish(result)
+    let result = accept_inner(&mut t, ctx).await;
+    t.finish(result).await
+}
+
+async fn accept_inner(t: &mut Transport, ctx: &HandshakeContext<'_>) -> Result<Established, Error> {
+    let frame = t.recv(FrameKind::ClientHello).await?;
+    let hello = Hello::decode(&frame.payload)?;
+    if hello.version != PROTOCOL_VERSION {
+        return Err(Error::UnsupportedVersion(hello.version));
+    }
+    let suite = SuiteId::from_u8(hello.suite).ok_or(Error::UnsupportedSuite(hello.suite))?;
+    match suite {
+        SuiteId::X25519 => run_server::<X25519Suite>(t, ctx, frame, hello).await,
+        SuiteId::MlKem768 => run_server::<MlKem768Suite>(t, ctx, frame, hello).await,
+        SuiteId::HybridX25519MlKem768 => run_server::<HybridSuite>(t, ctx, frame, hello).await,
+    }
 }
 
 struct Transport {
-    reader: BufReader<TcpStream>,
-    writer: TcpStream,
+    reader: BufReader<OwnedReadHalf>,
+    writer: OwnedWriteHalf,
     peer_addr: SocketAddr,
 }
 
@@ -106,26 +111,26 @@ impl Transport {
     fn new(stream: TcpStream) -> Result<Self, Error> {
         stream.set_nodelay(true)?;
         let peer_addr = stream.peer_addr()?;
-        let writer = stream.try_clone()?;
+        let (reader, writer) = stream.into_split();
         Ok(Self {
-            reader: BufReader::new(stream),
+            reader: BufReader::with_capacity(READ_BUFFER_BYTES, reader),
             writer,
             peer_addr,
         })
     }
 
-    fn send(&mut self, frame: &Frame) -> Result<(), Error> {
-        frame.write_to(&mut self.writer)
+    async fn send(&mut self, frame: &Frame) -> Result<(), Error> {
+        frame.write_to(&mut self.writer).await
     }
 
     /// Отправка уже закодированного кадра (запечатанной записи).
-    fn send_encoded(&mut self, frame: &[u8]) -> Result<(), Error> {
-        self.writer.write_all(frame)?;
+    async fn send_encoded(&mut self, frame: &[u8]) -> Result<(), Error> {
+        self.writer.write_all(frame).await?;
         Ok(())
     }
 
-    fn recv(&mut self, expected: FrameKind) -> Result<Frame, Error> {
-        let frame = Frame::read_from(&mut self.reader)?;
+    async fn recv(&mut self, expected: FrameKind) -> Result<Frame, Error> {
+        let frame = Frame::read_from(&mut self.reader).await?;
         match frame.kind {
             FrameKind::Alert => Err(alert_error(&frame.payload)),
             kind if kind == expected => Ok(frame),
@@ -138,15 +143,15 @@ impl Transport {
     }
 
     /// Сборка сессии из транспорта либо уведомление собеседника об ошибке.
-    fn finish(self, result: Result<Established, Error>) -> Result<SecureSession, Error> {
+    async fn finish(self, result: Result<Established, Error>) -> Result<SecureSession, Error> {
         let mut writer = self.writer;
         match result {
             Ok(build) => Ok(build(writer, self.reader)),
             Err(e) => {
                 if e.should_alert() {
-                    send_alert(&mut writer, &e.to_string());
+                    let _ = alert_frame(&e.to_string()).write_to(&mut writer).await;
                 }
-                let _ = writer.shutdown(std::net::Shutdown::Both);
+                let _ = writer.shutdown().await;
                 Err(e)
             }
         }
@@ -154,26 +159,18 @@ impl Transport {
 }
 
 /// Отложенная сборка сессии: набор алгоритмов известен только внутри `run_*`.
-type Established = Box<dyn FnOnce(TcpStream, BufReader<TcpStream>) -> SecureSession>;
+type Established =
+    Box<dyn FnOnce(OwnedWriteHalf, BufReader<OwnedReadHalf>) -> SecureSession + Send>;
 
 fn established<S: CipherSuite>(
     info: SessionInfo,
     send: RecordProtection<S>,
     recv: RecordProtection<S>,
 ) -> Established {
-    Box::new(move |stream, reader| SecureSession {
+    Box::new(move |writer, reader| SecureSession {
         info,
-        sender: Box::new(TcpSender {
-            stream,
-            protection: send,
-            buf: Vec::new(),
-            closed: false,
-        }),
-        receiver: Box::new(TcpReceiver {
-            reader,
-            protection: recv,
-            buf: Vec::new(),
-        }),
+        sender: SessionSender::spawn(writer, Box::new(send)),
+        receiver: SessionReceiver::new(reader, Box::new(recv)),
     })
 }
 
@@ -187,7 +184,7 @@ fn our_hello<S: CipherSuite>(identity: &Identity, kex_share: Vec<u8>) -> Hello {
     }
 }
 
-fn check_peer<S: CipherSuite>(
+async fn check_peer<S: CipherSuite>(
     t: &Transport,
     ctx: &HandshakeContext<'_>,
     hello: &Hello,
@@ -196,12 +193,15 @@ fn check_peer<S: CipherSuite>(
     if hello.identity_key.len() != <S::Sig as SignatureScheme>::PUBLIC_KEY_LEN {
         return Err(Error::Malformed("identity key has wrong length".into()));
     }
-    let outcome = ctx.verifier.verify(&PeerIdentity {
-        name: &hello.name,
-        algorithm: <S::Sig as SignatureScheme>::NAME,
-        public_key: &hello.identity_key,
-        addr: t.peer_addr,
-    })?;
+    let outcome = ctx
+        .verifier
+        .verify(PeerIdentity {
+            name: &hello.name,
+            algorithm: <S::Sig as SignatureScheme>::NAME,
+            public_key: &hello.identity_key,
+            addr: t.peer_addr,
+        })
+        .await?;
     ctx.observer.stage(&format!(
         "Peer '{}' key {}: {}",
         hello.name,
@@ -237,22 +237,22 @@ fn auth_message(label: &[u8], transcript: &[u8], randoms: &[&[u8]]) -> Vec<u8> {
     m
 }
 
-fn send_auth<S: CipherSuite>(
+async fn send_auth<S: CipherSuite>(
     t: &mut Transport,
     send: &mut RecordProtection<S>,
     random: &[u8; RANDOM_LEN],
     signature: &[u8],
 ) -> Result<(), Error> {
     let frame = send.seal(ContentType::Auth, &[&random[..], signature].concat())?;
-    t.send_encoded(&frame)
+    t.send_encoded(&frame).await
 }
 
 /// Приём записи Auth: случайное сообщение собеседника и его подпись.
-fn recv_auth<S: CipherSuite>(
+async fn recv_auth<S: CipherSuite>(
     t: &mut Transport,
     recv: &mut RecordProtection<S>,
 ) -> Result<([u8; RANDOM_LEN], Vec<u8>), Error> {
-    let mut frame = t.recv(FrameKind::Record)?;
+    let mut frame = t.recv(FrameKind::Record).await?;
     let (content, body) = recv.open_in_place(&mut frame.payload)?;
     if content != ContentType::Auth {
         return Err(Error::Unexpected(format!(
@@ -275,7 +275,7 @@ fn session_id(client: &[u8; RANDOM_LEN], server: &[u8; RANDOM_LEN]) -> [u8; SESS
     id
 }
 
-fn run_client<S: CipherSuite>(
+async fn run_client<S: CipherSuite>(
     t: &mut Transport,
     ctx: &HandshakeContext<'_>,
 ) -> Result<Established, Error> {
@@ -285,14 +285,14 @@ fn run_client<S: CipherSuite>(
         FrameKind::ClientHello,
         our_hello::<S>(ctx.identity, share).encode(),
     );
-    t.send(&client_hello)?;
+    t.send(&client_hello).await?;
     obs.stage(&format!(
         "Sent ClientHello as '{}' (suite: {})",
         ctx.identity.name(),
         S::ID
     ));
 
-    let server_hello = t.recv(FrameKind::ServerHello)?;
+    let server_hello = t.recv(FrameKind::ServerHello).await?;
     let server = Hello::decode(&server_hello.payload)?;
     if server.version != PROTOCOL_VERSION {
         return Err(Error::UnsupportedVersion(server.version));
@@ -301,7 +301,7 @@ fn run_client<S: CipherSuite>(
         return Err(Error::UnsupportedSuite(server.suite));
     }
     obs.stage(&format!("Received ServerHello from '{}'", server.name));
-    check_peer::<S>(t, ctx, &server)?;
+    check_peer::<S>(t, ctx, &server).await?;
 
     let shared = S::Kex::complete(kex_secret, &server.kex_share)?;
     let transcript = S::Hash::digest(&[&client_hello.encode(), &server_hello.encode()]);
@@ -318,10 +318,10 @@ fn run_client<S: CipherSuite>(
         transcript,
         &[&client_random],
     ));
-    send_auth(t, &mut send, &client_random, &signature)?;
+    send_auth(t, &mut send, &client_random, &signature).await?;
     obs.stage("Sent signed random message (client authentication)");
 
-    let (server_random, signature) = recv_auth(t, &mut recv)?;
+    let (server_random, signature) = recv_auth(t, &mut recv).await?;
     S::Sig::verify(
         &server.identity_key,
         &auth_message(
@@ -350,7 +350,7 @@ fn run_client<S: CipherSuite>(
     Ok(established(info, send, recv))
 }
 
-fn run_server<S: CipherSuite>(
+async fn run_server<S: CipherSuite>(
     t: &mut Transport,
     ctx: &HandshakeContext<'_>,
     client_hello: Frame,
@@ -362,14 +362,14 @@ fn run_server<S: CipherSuite>(
         client.name,
         S::ID
     ));
-    check_peer::<S>(t, ctx, &client)?;
+    check_peer::<S>(t, ctx, &client).await?;
 
     let (share, shared) = S::Kex::respond(&client.kex_share)?;
     let server_hello = Frame::new(
         FrameKind::ServerHello,
         our_hello::<S>(ctx.identity, share).encode(),
     );
-    t.send(&server_hello)?;
+    t.send(&server_hello).await?;
     obs.stage(&format!("Sent ServerHello as '{}'", ctx.identity.name()));
 
     let transcript = S::Hash::digest(&[&client_hello.encode(), &server_hello.encode()]);
@@ -380,7 +380,7 @@ fn run_server<S: CipherSuite>(
         S::Kex::name()
     ));
 
-    let (client_random, signature) = recv_auth(t, &mut recv)?;
+    let (client_random, signature) = recv_auth(t, &mut recv).await?;
     S::Sig::verify(
         &client.identity_key,
         &auth_message(CLIENT_AUTH_LABEL, transcript, &[&client_random]),
@@ -397,7 +397,7 @@ fn run_server<S: CipherSuite>(
         transcript,
         &[&client_random, &server_random],
     ));
-    send_auth(t, &mut send, &server_random, &signature)?;
+    send_auth(t, &mut send, &server_random, &signature).await?;
     obs.stage("Sent signed random message (server authentication)");
 
     let session_id = session_id(&client_random, &server_random);

@@ -1,7 +1,9 @@
 //! Доверие к открытым ключам собеседников (TOFU, как known_hosts в SSH).
 
+use std::future::Future;
 use std::net::SocketAddr;
-use std::sync::Mutex;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
 
 use crate::Error;
 use crate::crypto::{HashFunction, Sha512};
@@ -45,34 +47,35 @@ impl TrustOutcome {
     }
 }
 
+/// Упакованная future: трейты доверия должны оставаться объектно-безопасными.
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
 /// Решение о доверии к ключу собеседника.
-pub trait TrustVerifier: Sync {
-    fn verify(&self, peer: &PeerIdentity<'_>) -> Result<TrustOutcome, Error>;
+pub trait TrustVerifier: Send + Sync {
+    fn verify<'a>(&'a self, peer: PeerIdentity<'a>) -> BoxFuture<'a, Result<TrustOutcome, Error>>;
 }
 
-/// Вопрос пользователю «да/нет».
-pub trait TrustPrompt: Sync {
-    fn confirm(&self, question: &str) -> bool;
+/// Вопрос пользователю «да/нет»; ожидание ответа не блокирует рабочие потоки.
+pub trait TrustPrompt: Send + Sync {
+    fn confirm(&self, question: String) -> BoxFuture<'_, bool>;
 }
 
 /// Проверка по файлу известных пользователей с ручным подтверждением.
-pub struct KnownPeersVerifier<'p> {
+pub struct KnownPeersVerifier {
     store: Mutex<KnownPeers>,
-    prompt: &'p dyn TrustPrompt,
+    prompt: Arc<dyn TrustPrompt>,
 }
 
-impl<'p> KnownPeersVerifier<'p> {
-    pub fn new(store: KnownPeers, prompt: &'p dyn TrustPrompt) -> Self {
+impl KnownPeersVerifier {
+    pub fn new(store: KnownPeers, prompt: Arc<dyn TrustPrompt>) -> Self {
         Self {
             store: Mutex::new(store),
             prompt,
         }
     }
-}
 
-impl TrustVerifier for KnownPeersVerifier<'_> {
-    fn verify(&self, peer: &PeerIdentity<'_>) -> Result<TrustOutcome, Error> {
-        // Блокировку на время вопроса не держим: параллельные соединения не ждут.
+    /// Вопрос пользователю, если ключ неизвестен или изменился.
+    fn question(&self, peer: &PeerIdentity<'_>) -> Option<(String, TrustOutcome)> {
         let saved = self
             .store
             .lock()
@@ -80,9 +83,9 @@ impl TrustVerifier for KnownPeersVerifier<'_> {
             .get(peer.name)
             .map(<[u8]>::to_vec);
         let new_fp = fingerprint(peer.public_key);
-        let (question, outcome) = match saved {
-            Some(key) if key == peer.public_key => return Ok(TrustOutcome::Known),
-            Some(key) => (
+        match saved {
+            Some(key) if key == peer.public_key => None,
+            Some(key) => Some((
                 format!(
                     "WARNING: the public key of '{}' ({}) has CHANGED!\n  \
                      saved:     {}\n  presented: {new_fp}\n  \
@@ -93,24 +96,35 @@ impl TrustVerifier for KnownPeersVerifier<'_> {
                     fingerprint(&key)
                 ),
                 TrustOutcome::ChangeAccepted,
-            ),
-            None => (
+            )),
+            None => Some((
                 format!(
                     "Unknown peer '{}' ({}) presented an {} key\n  \
                      fingerprint: {new_fp}\n  Trust this key? [yes/no]",
                     peer.name, peer.addr, peer.algorithm
                 ),
                 TrustOutcome::NewTrusted,
-            ),
-        };
-        if !self.prompt.confirm(&question) {
-            return Err(Error::Untrusted(peer.name.to_owned()));
+            )),
         }
-        self.store
-            .lock()
-            .unwrap()
-            .insert(peer.name, peer.algorithm, peer.public_key)?;
-        Ok(outcome)
+    }
+}
+
+impl TrustVerifier for KnownPeersVerifier {
+    fn verify<'a>(&'a self, peer: PeerIdentity<'a>) -> BoxFuture<'a, Result<TrustOutcome, Error>> {
+        Box::pin(async move {
+            // Блокировку на время вопроса не держим: параллельные соединения не ждут.
+            let Some((question, outcome)) = self.question(&peer) else {
+                return Ok(TrustOutcome::Known);
+            };
+            if !self.prompt.confirm(question).await {
+                return Err(Error::Untrusted(peer.name.to_owned()));
+            }
+            self.store
+                .lock()
+                .unwrap()
+                .insert(peer.name, peer.algorithm, peer.public_key)?;
+            Ok(outcome)
+        })
     }
 }
 
@@ -118,7 +132,7 @@ impl TrustVerifier for KnownPeersVerifier<'_> {
 pub struct AcceptAnyKey;
 
 impl TrustVerifier for AcceptAnyKey {
-    fn verify(&self, _peer: &PeerIdentity<'_>) -> Result<TrustOutcome, Error> {
-        Ok(TrustOutcome::Unchecked)
+    fn verify<'a>(&'a self, _peer: PeerIdentity<'a>) -> BoxFuture<'a, Result<TrustOutcome, Error>> {
+        Box::pin(async { Ok(TrustOutcome::Unchecked) })
     }
 }

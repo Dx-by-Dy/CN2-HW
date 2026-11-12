@@ -1,10 +1,9 @@
 //! Клиент защищённого чата: одно соединение с сервером.
 
-use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::sync::Arc;
+use std::time::Duration;
 
 use clap::Parser;
 use common::console::{Console, default_known_peers, load_identity};
@@ -12,6 +11,10 @@ use common::crypto::SuiteId;
 use common::handshake::{self, HandshakeContext};
 use common::trust::KnownPeersVerifier;
 use common::{Incoming, KnownPeers, SecureSession};
+use tokio::net::TcpStream;
+
+/// Сколько ждать, пока сервер закроет соединение после нашего Close.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Parser)]
 #[command(about = "SecureChat client: connects to one server")]
@@ -37,8 +40,9 @@ struct Args {
     kex: SuiteId,
 }
 
-fn main() -> ExitCode {
-    match run(Args::parse()) {
+#[tokio::main]
+async fn main() -> ExitCode {
+    match run(Args::parse()).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             println!("[!] {e}");
@@ -47,7 +51,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(args: Args) -> Result<(), String> {
+async fn run(args: Args) -> Result<(), String> {
     let identity = load_identity(&args.name, &args.key, args.password)?;
     let known_path = args
         .known_peers
@@ -55,13 +59,14 @@ fn run(args: Args) -> Result<(), String> {
     let known = KnownPeers::load(&known_path).map_err(|e| e.to_string())?;
     println!("[*] Known peers file: {}", known_path.display());
 
-    let (console, commands) = Console::start();
-    let verifier = KnownPeersVerifier::new(known, &console);
+    let (console, mut commands) = Console::start();
+    let verifier = KnownPeersVerifier::new(known, Arc::new(console));
 
     let target = format!("{}:{}", args.host, args.port);
     println!("[{target}] Connecting ...");
-    let stream =
-        TcpStream::connect(&target).map_err(|e| format!("cannot connect to {target}: {e}"))?;
+    let stream = TcpStream::connect(&target)
+        .await
+        .map_err(|e| format!("cannot connect to {target}: {e}"))?;
     println!("[{target}] TCP connection established, starting handshake");
 
     let observer = |m: &str| println!("[{target}] {m}");
@@ -75,57 +80,63 @@ fn run(args: Args) -> Result<(), String> {
         sender,
         mut receiver,
     } = handshake::connect(stream, args.kex, &ctx)
+        .await
         .map_err(|e| format!("handshake failed, connection closed: {e}"))?;
     let tag = format!("{}@{}", info.peer_name, info.peer_addr);
     println!("[{tag}] Secure session established: {}", info.summary());
     println!("[*] Type messages to send them, /quit to close the session");
 
-    let sender = Arc::new(Mutex::new(sender));
+    // Приём в отдельной задаче; её завершение означает конец сессии.
     let reader_sender = sender.clone();
     let name = info.peer_name.clone();
-    thread::spawn(move || {
-        let code = loop {
-            match receiver.receive() {
+    let reader_tag = tag.clone();
+    let mut reader = tokio::spawn(async move {
+        loop {
+            match receiver.receive().await {
                 Ok(Incoming::Message(data)) => {
-                    println!("[{name}] {}", String::from_utf8_lossy(data))
+                    println!("[{name}] {}", String::from_utf8_lossy(data));
                 }
                 Ok(Incoming::Closed) => {
-                    reader_sender.lock().unwrap().shutdown();
-                    println!("[{tag}] Peer closed the session");
-                    break 0;
+                    reader_sender.shutdown().await;
+                    println!("[{reader_tag}] Peer closed the session");
+                    return Ok(());
+                }
+                Err(_) if reader_sender.is_closed() => {
+                    println!("[{reader_tag}] Session closed");
+                    return Ok(());
                 }
                 Err(e) => {
-                    let mut s = reader_sender.lock().unwrap();
-                    if s.is_closed() {
-                        println!("[{tag}] Session closed");
-                        break 0;
-                    }
-                    s.abort(&e.to_string());
-                    println!("[{tag}] Error, connection closed: {e}");
-                    break 1;
+                    reader_sender.abort(&e.to_string()).await;
+                    return Err(format!("[{reader_tag}] Error, connection closed: {e}"));
                 }
             }
-        };
-        std::process::exit(code);
+        }
     });
 
-    for line in commands {
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        if line == "/quit" || line == "/exit" {
-            break;
-        }
-        let mut s = sender.lock().unwrap();
-        if let Err(e) = s.send(line.as_bytes()) {
-            s.abort(&e.to_string());
-            return Err(format!("sending failed, connection closed: {e}"));
+    loop {
+        tokio::select! {
+            ended = &mut reader => return ended.map_err(|e| e.to_string())?,
+            line = commands.recv() => {
+                let Some(line) = line else { break };
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                if line == "/quit" || line == "/exit" {
+                    break;
+                }
+                if let Err(e) = sender.send(line.as_bytes()).await {
+                    return Err(format!("sending failed: {e}"));
+                }
+            }
         }
     }
+
     println!("[*] Closing the session");
-    let result = sender.lock().unwrap().close();
-    // Поток приёма завершит процесс, увидев закрытое соединение.
-    thread::park();
-    result.map_err(|e| e.to_string())
+    let closed = sender.close().await.map_err(|e| e.to_string());
+    match tokio::time::timeout(CLOSE_TIMEOUT, reader).await {
+        Ok(ended) => ended.map_err(|e| e.to_string())??,
+        Err(_) => println!("[{tag}] Peer did not close the connection, giving up"),
+    }
+    closed
 }

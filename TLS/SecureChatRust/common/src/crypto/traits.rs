@@ -112,7 +112,7 @@ pub trait MacAlgorithm {
 pub trait HashFunction {
     const NAME: &'static str;
 
-    type Output: AsRef<[u8]>;
+    type Output: AsRef<[u8]> + Send + Sync;
 
     fn digest(parts: &[&[u8]]) -> Self::Output;
 }

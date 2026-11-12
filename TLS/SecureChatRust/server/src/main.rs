@@ -4,16 +4,16 @@
 mod commands;
 mod node;
 
-use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::thread;
+use std::sync::Arc;
 
 use clap::Parser;
 use common::KnownPeers;
 use common::console::{Console, default_known_peers, load_identity};
 use common::crypto::SuiteId;
 use common::trust::KnownPeersVerifier;
+use tokio::net::TcpListener;
 
 use node::Node;
 
@@ -42,7 +42,8 @@ struct Args {
     bind: String,
 }
 
-fn main() -> ExitCode {
+#[tokio::main]
+async fn main() -> ExitCode {
     let args = Args::parse();
     let identity = match load_identity(&args.name, &args.key, args.password) {
         Ok(id) => id,
@@ -63,7 +64,7 @@ fn main() -> ExitCode {
     };
     println!("[*] Known peers file: {}", known_path.display());
 
-    let listener = match TcpListener::bind((args.bind.as_str(), args.port)) {
+    let listener = match TcpListener::bind((args.bind.as_str(), args.port)).await {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: cannot listen on {}:{}: {e}", args.bind, args.port);
@@ -77,17 +78,17 @@ fn main() -> ExitCode {
             .map_or_else(|_| "?".into(), |a| a.to_string())
     );
 
-    let (console, commands) = Console::start();
-    // Узел живёт до конца процесса и разделяется всеми потоками.
-    let console: &'static Console = Box::leak(Box::new(console));
-    let verifier = Box::leak(Box::new(KnownPeersVerifier::new(known, console)));
-    let node: &'static Node = Box::leak(Box::new(Node::new(identity, verifier, args.kex)));
+    let (console, mut commands) = Console::start();
+    let verifier = Arc::new(KnownPeersVerifier::new(known, Arc::new(console)));
+    let node = Arc::new(Node::new(identity, verifier, args.kex));
 
-    thread::spawn(move || {
-        for stream in listener.incoming() {
-            match stream {
-                Ok(stream) => {
-                    thread::spawn(move || node.run_incoming(stream));
+    let acceptor = node.clone();
+    tokio::spawn(async move {
+        loop {
+            match listener.accept().await {
+                Ok((stream, _)) => {
+                    let node = acceptor.clone();
+                    tokio::spawn(async move { node.run_incoming(stream).await });
                 }
                 Err(e) => println!("[*] Failed to accept a connection: {e}"),
             }
@@ -95,12 +96,12 @@ fn main() -> ExitCode {
     });
 
     println!("[*] Type /help for the list of commands");
-    for line in commands {
-        if !commands::execute(node, &line) {
+    while let Some(line) = commands.recv().await {
+        if !commands::execute(&node, &line).await {
             break;
         }
     }
-    node.close_all();
+    node.close_all().await;
     println!("[*] Bye");
     ExitCode::SUCCESS
 }

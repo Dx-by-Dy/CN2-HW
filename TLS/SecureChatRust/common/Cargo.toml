@@ -18,5 +18,9 @@ rpassword = "7"
 sha2 = "0.11"
 subtle = "2"
 thiserror = "2"
+tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "macros", "time"] }
 x25519-dalek = { version = "3", features = ["getrandom", "zeroize"] }
 zeroize = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread"] }
