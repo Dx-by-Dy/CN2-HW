@@ -10,6 +10,7 @@ pub mod handshake;
 pub mod hello;
 mod identity;
 mod known_peers;
+mod parallel;
 pub mod record;
 mod sender;
 mod session;

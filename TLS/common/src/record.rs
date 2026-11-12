@@ -121,12 +121,19 @@ impl<S: CipherSuite> RecordProtection<S> {
         iv
     }
 
-    fn advance(&mut self) -> Result<(), Error> {
+    /// Пропустить `n` номеров: записи с ними запечатаны или открыты через
+    /// [`Self::seal_frame_at`] / [`Self::open_in_place_at`].
+    pub fn skip(&mut self, n: u64) -> Result<(), Error> {
         self.seq = self
             .seq
-            .checked_add(1)
+            .checked_add(n)
             .ok_or_else(|| Error::Other("record sequence number overflow".into()))?;
         Ok(())
+    }
+
+    /// Длина кадра Record (с заголовком кадра) для сообщения длины `plaintext_len`.
+    pub fn frame_len(plaintext_len: usize) -> usize {
+        FRAME_HEADER_LEN + RECORD_HEADER_LEN + plaintext_len + <S::Mac as MacAlgorithm>::TAG_LEN
     }
 
     /// Запечатывает запись и дописывает в конец `out` готовый кадр Record
@@ -138,6 +145,26 @@ impl<S: CipherSuite> RecordProtection<S> {
         plaintext: &[u8],
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
+        let start = out.len();
+        out.resize(start + Self::frame_len(plaintext.len()), 0);
+        let sealed = self.seal_frame_at(self.seq, content, plaintext, &mut out[start..]);
+        if let Err(e) = sealed {
+            out.truncate(start);
+            return Err(e);
+        }
+        self.skip(1)
+    }
+
+    /// Запечатывает запись с номером `seq` в `out` длиной ровно
+    /// [`Self::frame_len`]. Счётчик не меняется: так записи одной пачки можно
+    /// запечатывать параллельно, а потом сдвинуть счётчик через [`Self::skip`].
+    pub fn seal_frame_at(
+        &self,
+        seq: u64,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut [u8],
+    ) -> Result<(), Error> {
         let payload_len = RECORD_HEADER_LEN + plaintext.len() + <S::Mac as MacAlgorithm>::TAG_LEN;
         if payload_len > MAX_FRAME_PAYLOAD {
             return Err(Error::Other(format!(
@@ -145,23 +172,30 @@ impl<S: CipherSuite> RecordProtection<S> {
                 plaintext.len()
             )));
         }
-        let seq = self.seq;
-        let start = out.len();
-        out.reserve(FRAME_HEADER_LEN + payload_len);
-        out.push(FrameKind::Record as u8);
-        out.extend_from_slice(&(payload_len as u32).to_be_bytes());
-        out.push(content as u8);
-        out.extend_from_slice(&seq.to_be_bytes());
-        let body = out.len();
-        out.extend_from_slice(plaintext);
-        S::Cipher::encrypt_in_place(&self.keys.enc_key, &self.record_iv(seq), &mut out[body..])?;
+        if out.len() != FRAME_HEADER_LEN + payload_len {
+            return Err(Error::Other(
+                "output does not match the frame length".into(),
+            ));
+        }
+        let body = FRAME_HEADER_LEN + RECORD_HEADER_LEN;
+        let tag_at = body + plaintext.len();
+        out[0] = FrameKind::Record as u8;
+        out[1..FRAME_HEADER_LEN].copy_from_slice(&(payload_len as u32).to_be_bytes());
+        out[FRAME_HEADER_LEN] = content as u8;
+        out[FRAME_HEADER_LEN + 1..body].copy_from_slice(&seq.to_be_bytes());
+        out[body..tag_at].copy_from_slice(plaintext);
+        S::Cipher::encrypt_in_place(
+            &self.keys.enc_key,
+            &self.record_iv(seq),
+            &mut out[body..tag_at],
+        )?;
         // Заголовок записи и шифртекст лежат подряд — MAC считается без копирования.
         let tag = S::Mac::compute(
             &self.keys.mac_key,
-            &[&self.binding, &out[start + FRAME_HEADER_LEN..]],
+            &[&self.binding, &out[FRAME_HEADER_LEN..tag_at]],
         );
-        out.extend_from_slice(tag.as_ref());
-        self.advance()
+        out[tag_at..].copy_from_slice(tag.as_ref());
+        Ok(())
     }
 
     /// То же, что [`Self::seal_frame`], но в новый буфер (для рукопожатия).
@@ -177,6 +211,19 @@ impl<S: CipherSuite> RecordProtection<S> {
         &mut self,
         payload: &'a mut [u8],
     ) -> Result<(ContentType, &'a [u8]), Error> {
+        let opened = Self::open_in_place_at(self, self.seq, payload)?;
+        self.skip(1)?;
+        Ok(opened)
+    }
+
+    /// То же, что [`Self::open_in_place`], но запись должна иметь номер `seq`,
+    /// а счётчик не меняется (для параллельного открытия пачки). Открытый текст
+    /// всегда лежит в `payload[RECORD_HEADER_LEN..]`, сразу за заголовком записи.
+    pub fn open_in_place_at<'a>(
+        &self,
+        seq: u64,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error> {
         let tag_len = <S::Mac as MacAlgorithm>::TAG_LEN;
         if payload.len() < RECORD_HEADER_LEN + tag_len {
             return Err(Error::Malformed("record is too short".into()));
@@ -188,37 +235,52 @@ impl<S: CipherSuite> RecordProtection<S> {
         S::Mac::verify(&self.keys.mac_key, &[&self.binding, body], tag)?;
 
         let (header, ciphertext) = body.split_at_mut(RECORD_HEADER_LEN);
-        let seq = u64::from_be_bytes(header[1..].try_into().unwrap());
-        if seq != self.seq {
-            return Err(Error::BadSequence {
-                expected: self.seq,
-                got: seq,
-            });
+        let got = u64::from_be_bytes(header[1..].try_into().unwrap());
+        if got != seq {
+            return Err(Error::BadSequence { expected: seq, got });
         }
         let content = ContentType::from_u8(header[0])
             .ok_or_else(|| Error::Malformed(format!("unknown record type {}", header[0])))?;
         S::Cipher::decrypt_in_place(&self.keys.enc_key, &self.record_iv(seq), ciphertext)?;
-        self.advance()?;
         Ok((content, ciphertext))
     }
 }
 
 /// Запечатывание записей без знания набора алгоритмов (для задачи записи).
-pub trait RecordSealer: Send {
+/// `Sync`: записи одной пачки запечатываются параллельно через `seal_frame_at`.
+pub trait RecordSealer: Send + Sync {
     fn seal_frame(
         &mut self,
         content: ContentType,
         plaintext: &[u8],
         out: &mut Vec<u8>,
     ) -> Result<(), Error>;
+    fn seal_frame_at(
+        &self,
+        seq: u64,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut [u8],
+    ) -> Result<(), Error>;
+    fn frame_len(&self, plaintext_len: usize) -> usize;
+    fn next_seq(&self) -> u64;
+    fn skip(&mut self, n: u64) -> Result<(), Error>;
 }
 
 /// Проверка и расшифровка записей без знания набора алгоритмов.
-pub trait RecordOpener: Send {
+/// `Sync`: записи одной пачки открываются параллельно через `open_in_place_at`.
+pub trait RecordOpener: Send + Sync {
     fn open_in_place<'a>(
         &mut self,
         payload: &'a mut [u8],
     ) -> Result<(ContentType, &'a [u8]), Error>;
+    fn open_in_place_at<'a>(
+        &self,
+        seq: u64,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error>;
+    fn next_seq(&self) -> u64;
+    fn skip(&mut self, n: u64) -> Result<(), Error>;
 }
 
 impl<S: CipherSuite> RecordSealer for RecordProtection<S> {
@@ -230,6 +292,28 @@ impl<S: CipherSuite> RecordSealer for RecordProtection<S> {
     ) -> Result<(), Error> {
         RecordProtection::seal_frame(self, content, plaintext, out)
     }
+
+    fn seal_frame_at(
+        &self,
+        seq: u64,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut [u8],
+    ) -> Result<(), Error> {
+        RecordProtection::seal_frame_at(self, seq, content, plaintext, out)
+    }
+
+    fn frame_len(&self, plaintext_len: usize) -> usize {
+        Self::frame_len(plaintext_len)
+    }
+
+    fn next_seq(&self) -> u64 {
+        self.seq
+    }
+
+    fn skip(&mut self, n: u64) -> Result<(), Error> {
+        RecordProtection::skip(self, n)
+    }
 }
 
 impl<S: CipherSuite> RecordOpener for RecordProtection<S> {
@@ -238,6 +322,22 @@ impl<S: CipherSuite> RecordOpener for RecordProtection<S> {
         payload: &'a mut [u8],
     ) -> Result<(ContentType, &'a [u8]), Error> {
         RecordProtection::open_in_place(self, payload)
+    }
+
+    fn open_in_place_at<'a>(
+        &self,
+        seq: u64,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error> {
+        RecordProtection::open_in_place_at(self, seq, payload)
+    }
+
+    fn next_seq(&self) -> u64 {
+        self.seq
+    }
+
+    fn skip(&mut self, n: u64) -> Result<(), Error> {
+        RecordProtection::skip(self, n)
     }
 }
 

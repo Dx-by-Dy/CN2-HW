@@ -17,6 +17,8 @@ pub const SEND_QUEUE_LEN: usize = 256;
 pub const BURST_GAP: Duration = Duration::from_micros(5);
 /// Размер буфера чтения: много кадров за один системный вызов.
 pub const READ_BUFFER_BYTES: usize = 64 * 1024;
+/// Потоков на криптографию одной пачки кадров (1 — всё в своём потоке).
+pub const CRYPTO_THREADS: usize = 1;
 
 /// Параметры ввода-вывода одной сессии.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +31,9 @@ pub struct Tuning {
     pub burst_gap: Duration,
     /// Буфер чтения, байт (см. [`READ_BUFFER_BYTES`]).
     pub read_buffer_bytes: usize,
+    /// Потоков на запечатывание или открытие одной пачки (см. [`CRYPTO_THREADS`]
+    /// и `crate::parallel`).
+    pub crypto_threads: usize,
 }
 
 impl Default for Tuning {
@@ -38,6 +43,7 @@ impl Default for Tuning {
             send_queue_len: SEND_QUEUE_LEN,
             burst_gap: BURST_GAP,
             read_buffer_bytes: READ_BUFFER_BYTES,
+            crypto_threads: CRYPTO_THREADS,
         }
     }
 }
@@ -45,8 +51,14 @@ impl Default for Tuning {
 impl Tuning {
     /// Проверка: нулевой пакет или очередь означали бы вечное ожидание.
     pub fn validate(&self) -> Result<(), String> {
-        if self.write_batch_bytes == 0 || self.send_queue_len == 0 || self.read_buffer_bytes == 0 {
-            return Err("write batch, send queue and read buffer must be positive".into());
+        if self.write_batch_bytes == 0
+            || self.send_queue_len == 0
+            || self.read_buffer_bytes == 0
+            || self.crypto_threads == 0
+        {
+            return Err(
+                "write batch, send queue, read buffer and crypto threads must be positive".into(),
+            );
         }
         Ok(())
     }

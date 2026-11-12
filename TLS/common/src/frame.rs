@@ -97,7 +97,7 @@ impl Frame {
     }
 }
 
-fn parse_header(header: &[u8; FRAME_HEADER_LEN]) -> Result<(FrameKind, usize), Error> {
+pub(crate) fn parse_header(header: &[u8; FRAME_HEADER_LEN]) -> Result<(FrameKind, usize), Error> {
     let kind = FrameKind::from_u8(header[0])
         .ok_or_else(|| Error::Malformed(format!("unknown frame type 0x{:02x}", header[0])))?;
     let len = u32::from_be_bytes(header[1..].try_into().unwrap()) as usize;

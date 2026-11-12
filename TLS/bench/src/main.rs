@@ -10,7 +10,6 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use clap::{Parser, ValueEnum};
-use common::Tuning;
 use common::crypto::SuiteId;
 
 use bench::rig::{Layout, Rig, RigConfig};
@@ -57,7 +56,7 @@ struct Args {
     /// Message size in bytes
     #[arg(long, default_value_t = 1024)]
     size: usize,
-    /// Concurrent clients in the handshake test
+    /// Concurrent clients in the handshake test, concurrent connections in the stream test
     #[arg(long, default_value_t = 1)]
     parallel: usize,
     /// Runtime layout: split (a runtime per peer) or shared (both peers in one runtime)
@@ -79,6 +78,9 @@ struct Args {
     /// Send queue capacity in messages [default: 256]
     #[arg(long, value_delimiter = ',')]
     queue: Vec<usize>,
+    /// Threads that seal or open one batch of records [default: 1]
+    #[arg(long, value_delimiter = ',')]
+    crypto_threads: Vec<usize>,
 }
 
 /// Размер в байтах: `4096`, `16K`, `1M`.
@@ -103,64 +105,89 @@ fn bytes(n: usize) -> String {
     }
 }
 
-/// Значения параметра; пустой список — значение по умолчанию.
-fn or_default<T: Clone>(values: &[T], default: T) -> Vec<T> {
-    if values.is_empty() {
-        vec![default]
-    } else {
-        values.to_vec()
+/// Перебор параметров стенда. Каждый параметр со списком значений умножает
+/// набор конфигураций, незаданный остаётся значением по умолчанию. В подпись
+/// конфигурации попадают только параметры, у которых значений больше одного.
+struct Grid(Vec<(RigConfig, Vec<String>)>);
+
+impl Grid {
+    fn new() -> Self {
+        Self(vec![(RigConfig::default(), Vec::new())])
+    }
+
+    fn vary<T: Copy>(
+        self,
+        name: &str,
+        values: &[T],
+        show: impl Fn(T) -> String,
+        set: impl Fn(&mut RigConfig, T),
+    ) -> Self {
+        if values.is_empty() {
+            return self;
+        }
+        let mut out = Vec::with_capacity(self.0.len() * values.len());
+        for (config, label) in self.0 {
+            for &value in values {
+                let mut config = config;
+                set(&mut config, value);
+                let mut label = label.clone();
+                if values.len() > 1 {
+                    label.push(format!("{name}={}", show(value)));
+                }
+                out.push((config, label));
+            }
+        }
+        Self(out)
+    }
+
+    fn into_configs(self) -> Vec<(RigConfig, String)> {
+        self.0
+            .into_iter()
+            .map(|(config, label)| (config, label.join(" ")))
+            .collect()
     }
 }
 
-/// Все комбинации параметров стенда и подпись для каждой: в подписи только
-/// параметры, у которых задано больше одного значения.
+/// Все комбинации параметров стенда и подпись для каждой.
 fn configs(args: &Args) -> Vec<(RigConfig, String)> {
-    let d = Tuning::default();
-    let layouts = or_default(&args.layout, Layout::Split);
-    let workers = or_default(&args.workers, 0);
-    let batches = or_default(&args.batch, d.write_batch_bytes);
-    let reads = or_default(&args.read_buffer, d.read_buffer_bytes);
-    let gaps = or_default(&args.burst_gap, d.burst_gap.as_micros() as u64);
-    let queues = or_default(&args.queue, d.send_queue_len);
-
-    let mut out = Vec::new();
-    for &layout in &layouts {
-        for &w in &workers {
-            for &batch in &batches {
-                for &read in &reads {
-                    for &gap in &gaps {
-                        for &queue in &queues {
-                            let mut label = Vec::new();
-                            let mut add = |name: &str, many: bool, value: String| {
-                                if many {
-                                    label.push(format!("{name}={value}"));
-                                }
-                            };
-                            add("layout", layouts.len() > 1, layout.to_string());
-                            add("workers", workers.len() > 1, w.to_string());
-                            add("batch", batches.len() > 1, bytes(batch));
-                            add("read", reads.len() > 1, bytes(read));
-                            add("gap", gaps.len() > 1, format!("{gap}us"));
-                            add("queue", queues.len() > 1, queue.to_string());
-                            let tuning = Tuning {
-                                write_batch_bytes: batch,
-                                send_queue_len: queue,
-                                burst_gap: Duration::from_micros(gap),
-                                read_buffer_bytes: read,
-                            };
-                            let config = RigConfig {
-                                layout,
-                                workers: w,
-                                tuning,
-                            };
-                            out.push((config, label.join(" ")));
-                        }
-                    }
-                }
-            }
-        }
-    }
-    out
+    Grid::new()
+        .vary(
+            "layout",
+            &args.layout,
+            |v| v.to_string(),
+            |c, v| c.layout = v,
+        )
+        .vary(
+            "workers",
+            &args.workers,
+            |v| v.to_string(),
+            |c, v| c.workers = v,
+        )
+        .vary("batch", &args.batch, bytes, |c, v| {
+            c.tuning.write_batch_bytes = v
+        })
+        .vary("read", &args.read_buffer, bytes, |c, v| {
+            c.tuning.read_buffer_bytes = v
+        })
+        .vary(
+            "gap",
+            &args.burst_gap,
+            |v| format!("{v}us"),
+            |c, v| c.tuning.burst_gap = Duration::from_micros(v),
+        )
+        .vary(
+            "queue",
+            &args.queue,
+            |v| v.to_string(),
+            |c, v| c.tuning.send_queue_len = v,
+        )
+        .vary(
+            "crypto",
+            &args.crypto_threads,
+            |v| v.to_string(),
+            |c, v| c.tuning.crypto_threads = v,
+        )
+        .into_configs()
 }
 
 #[derive(Clone)]
@@ -213,8 +240,15 @@ fn measure(label: &str, unit: &str, args: &Args, mut run: impl FnMut() -> f64) -
 fn main() {
     STARTED.get_or_init(Instant::now);
     let args = Args::parse();
-    if args.runs == 0 || args.parallel == 0 || args.size == 0 || args.queue.contains(&0) {
-        eprintln!("Error: --runs, --parallel, --size and --queue must be positive");
+    if args.runs == 0
+        || args.parallel == 0
+        || args.size == 0
+        || args.queue.contains(&0)
+        || args.crypto_threads.contains(&0)
+    {
+        eprintln!(
+            "Error: --runs, --parallel, --size, --queue and --crypto-threads must be positive"
+        );
         std::process::exit(2);
     }
     if !(args.warmup_secs >= 0.0 && args.warmup_secs.is_finite()) {
@@ -286,10 +320,17 @@ fn main() {
         if wants(Test::Stream) {
             let count = args.count.unwrap_or(200_000);
             let s = measure(&tag("stream"), "msg/s", &args, || {
-                scenarios::stream(&rig, &peers, data_suite, args.size, count)
+                scenarios::stream(&rig, &peers, data_suite, args.size, count, args.parallel)
             });
             row(
-                format!("stream {} B x{count}", args.size),
+                if args.parallel > 1 {
+                    format!(
+                        "stream {} B x{count}, parallel {}",
+                        args.size, args.parallel
+                    )
+                } else {
+                    format!("stream {} B x{count}", args.size)
+                },
                 data_label.clone(),
                 "msg/s",
                 s,

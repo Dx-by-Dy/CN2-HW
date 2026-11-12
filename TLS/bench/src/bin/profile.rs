@@ -387,9 +387,9 @@ fn main() {
         }));
     }
     if wants(Scenario::Stream) {
-        scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 100_000);
+        scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 100_000, 1);
         summary.push(profile("stream", &args, || {
-            scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 1_000_000);
+            scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 1_000_000, 1);
         }));
     }
     if wants(Scenario::Pingpong) {

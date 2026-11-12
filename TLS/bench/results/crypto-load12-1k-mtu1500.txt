@@ -1,0 +1,55 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO on
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=6 per runtime [crypto=1]
+stream [crypto=1]: warm-up 1: 1514195.80 msg/s
+stream [crypto=1]: warm-up 2: 1497645.44 msg/s
+stream [crypto=1]: warm-up 3: 1499974.18 msg/s
+stream [crypto=1]: run 1/5: 1517974.75 msg/s
+stream [crypto=1]: run 2/5: 1518542.01 msg/s
+stream [crypto=1]: run 3/5: 1517656.35 msg/s
+stream [crypto=1]: run 4/5: 1520395.41 msg/s
+stream [crypto=1]: run 5/5: 1524601.30 msg/s
+Rig: layout=split workers=6 per runtime [crypto=2]
+stream [crypto=2]: warm-up 1: 1412952.40 msg/s
+stream [crypto=2]: warm-up 2: 1416262.83 msg/s
+stream [crypto=2]: warm-up 3: 1408386.25 msg/s
+stream [crypto=2]: run 1/5: 1413116.49 msg/s
+stream [crypto=2]: run 2/5: 1414378.00 msg/s
+stream [crypto=2]: run 3/5: 1412130.67 msg/s
+stream [crypto=2]: run 4/5: 1403433.26 msg/s
+stream [crypto=2]: run 5/5: 1412757.74 msg/s
+Rig: layout=split workers=6 per runtime [crypto=3]
+stream [crypto=3]: warm-up 1: 1444899.40 msg/s
+stream [crypto=3]: warm-up 2: 1441588.24 msg/s
+stream [crypto=3]: warm-up 3: 1446202.89 msg/s
+stream [crypto=3]: run 1/5: 1450783.56 msg/s
+stream [crypto=3]: run 2/5: 1447818.23 msg/s
+stream [crypto=3]: run 3/5: 1445564.24 msg/s
+stream [crypto=3]: run 4/5: 1449072.64 msg/s
+stream [crypto=3]: run 5/5: 1447203.47 msg/s
+Rig: layout=split workers=6 per runtime [crypto=4]
+stream [crypto=4]: warm-up 1: 1458181.92 msg/s
+stream [crypto=4]: warm-up 2: 1452438.46 msg/s
+stream [crypto=4]: warm-up 3: 1457769.73 msg/s
+stream [crypto=4]: run 1/5: 1458010.28 msg/s
+stream [crypto=4]: run 2/5: 1457574.09 msg/s
+stream [crypto=4]: run 3/5: 1456595.78 msg/s
+stream [crypto=4]: run 4/5: 1454166.47 msg/s
+stream [crypto=4]: run 5/5: 1445631.01 msg/s
+Rig: layout=split workers=6 per runtime [crypto=6]
+stream [crypto=6]: warm-up 1: 1458403.41 msg/s
+stream [crypto=6]: warm-up 2: 1460611.84 msg/s
+stream [crypto=6]: warm-up 3: 1461549.67 msg/s
+stream [crypto=6]: run 1/5: 1462795.16 msg/s
+stream [crypto=6]: run 2/5: 1460171.58 msg/s
+stream [crypto=6]: run 3/5: 1464471.96 msg/s
+stream [crypto=6]: run 4/5: 1458039.92 msg/s
+stream [crypto=6]: run 5/5: 1461636.98 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| crypto=1 | stream 1024 B x2400000, parallel 12 | any (same record layer) | msg/s | 5 | 1519834 | 8227627 | 2868 | 0.2% | 1517656 | 1524601 |
+| crypto=2 | stream 1024 B x2400000, parallel 12 | any (same record layer) | msg/s | 5 | 1411163 | 19345210 | 4398 | 0.3% | 1403433 | 1414378 |
+| crypto=3 | stream 1024 B x2400000, parallel 12 | any (same record layer) | msg/s | 5 | 1448088 | 3865028 | 1966 | 0.1% | 1445564 | 1450784 |
+| crypto=4 | stream 1024 B x2400000, parallel 12 | any (same record layer) | msg/s | 5 | 1454396 | 26220044 | 5121 | 0.4% | 1445631 | 1458010 |
+| crypto=6 | stream 1024 B x2400000, parallel 12 | any (same record layer) | msg/s | 5 | 1461423 | 6059012 | 2462 | 0.2% | 1458040 | 1464472 |

@@ -131,33 +131,100 @@ pub fn handshakes(
     })
 }
 
-/// (б) Сообщений в секунду в одном соединении: поток случайных сообщений
-/// от клиента к серверу; время — до приёма и проверки последнего сообщения.
-pub fn stream(rig: &Rig, peers: &Arc<Peers>, suite: SuiteId, size: usize, count: usize) -> f64 {
-    let (addr, server) = serve_one(rig, peers, move |mut s| async move {
-        for _ in 0..count {
-            match s.receiver.receive().await {
-                Ok(Incoming::Message(m)) => assert_eq!(m.len(), size),
-                other => panic!("expected a message, got {other:?}"),
-            }
+/// (б) Сообщений в секунду: поток случайных сообщений от клиента к серверу;
+/// время — до приёма и проверки последнего сообщения. `parallel` соединений
+/// передают одновременно (`count` сообщений на всех), результат — суммарный.
+/// Отсчёт начинается, когда все соединения установлены.
+pub fn stream(
+    rig: &Rig,
+    peers: &Arc<Peers>,
+    suite: SuiteId,
+    size: usize,
+    count: usize,
+    parallel: usize,
+) -> f64 {
+    let share = move |k: usize| count / parallel + usize::from(k < count % parallel);
+    let (listener, addr) = bind();
+    let tuning = rig.tuning();
+    let server_peers = peers.clone();
+    let server = rig.server.spawn(async move {
+        let listener = TcpListener::from_std(listener).expect("listener");
+        let mut sessions = JoinSet::new();
+        for _ in 0..parallel {
+            let (stream, _) = listener.accept().await.expect("accept");
+            let peers = server_peers.clone();
+            sessions.spawn(async move {
+                let mut s = handshake::accept(stream, &peers.server_ctx(tuning))
+                    .await
+                    .expect("server handshake");
+                // Сколько сообщений ждать, клиент сообщает первым сообщением.
+                let n = match s.receiver.receive().await {
+                    Ok(Incoming::Message(m)) => u64::from_be_bytes(m.try_into().expect("count")),
+                    other => panic!("expected the message count, got {other:?}"),
+                };
+                for _ in 0..n {
+                    match s.receiver.receive().await {
+                        Ok(Incoming::Message(m)) => assert_eq!(m.len(), size),
+                        other => panic!("expected a message, got {other:?}"),
+                    }
+                }
+                let end = Instant::now();
+                expect_close(&mut s).await;
+                end
+            });
         }
-        let end = Instant::now();
-        expect_close(&mut s).await;
-        end
+        let mut last = None;
+        while let Some(r) = sessions.join_next().await {
+            let end = r.expect("server session task");
+            last = Some(last.map_or(end, |l: Instant| l.max(end)));
+        }
+        last.expect("at least one session")
     });
-    let messages = random_messages(size, MESSAGE_POOL);
-    let (peers, tuning) = (peers.clone(), rig.tuning());
+    let messages = Arc::new(random_messages(size, MESSAGE_POOL));
+    let peers = peers.clone();
     rig.run(async move {
-        let client = connect(addr, suite, &peers, tuning).await;
-        let start = Instant::now();
-        for i in 0..count {
+        let mut clients = Vec::with_capacity(parallel);
+        for k in 0..parallel {
+            let client = connect(addr, suite, &peers, tuning).await;
+            let n = share(k) as u64;
             client
                 .sender
-                .send(messages[i % MESSAGE_POOL].clone())
+                .send(n.to_be_bytes().to_vec())
                 .await
                 .expect("send");
+            clients.push((client, share(k)));
         }
-        client.sender.close().await.expect("close");
+        let send_all = |client: SecureSession, n: usize, messages: Arc<Vec<Vec<u8>>>| async move {
+            for i in 0..n {
+                client
+                    .sender
+                    .send(messages[i % MESSAGE_POOL].clone())
+                    .await
+                    .expect("send");
+            }
+            client.sender.close().await.expect("close");
+            client
+        };
+        let start = Instant::now();
+        // Клиентов держим до конца: удаление получателя закрыло бы чтение.
+        let mut done = Vec::with_capacity(parallel);
+        if parallel == 1 {
+            // Одно соединение — прямо в потоке замера, как `main` программы
+            // client. В задаче на рабочем потоке задача записи, разбуженная
+            // отправителем, попадала бы в тот же поток (слот LIFO планировщика
+            // tokio), и запечатывание шло бы по очереди с отправкой, а не
+            // параллельно: поток на 6–7 % ниже.
+            let (client, n) = clients.pop().expect("client");
+            done.push(send_all(client, n, messages).await);
+        } else {
+            let mut senders = JoinSet::new();
+            for (client, n) in clients {
+                senders.spawn(send_all(client, n, messages.clone()));
+            }
+            while let Some(r) = senders.join_next().await {
+                done.push(r.expect("client task"));
+            }
+        }
         let end = server.await.expect("server task");
         count as f64 / (end - start).as_secs_f64()
     })

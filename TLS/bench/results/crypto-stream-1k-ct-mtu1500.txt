@@ -1,0 +1,36 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO on
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=1 per runtime [crypto=1]
+stream [crypto=1]: warm-up 1: 446212.25 msg/s
+stream [crypto=1]: warm-up 2: 450426.27 msg/s
+stream [crypto=1]: warm-up 3: 449412.77 msg/s
+stream [crypto=1]: warm-up 4: 451001.99 msg/s
+stream [crypto=1]: run 1/5: 448803.18 msg/s
+stream [crypto=1]: run 2/5: 449554.84 msg/s
+stream [crypto=1]: run 3/5: 453952.05 msg/s
+stream [crypto=1]: run 4/5: 449270.09 msg/s
+stream [crypto=1]: run 5/5: 450029.90 msg/s
+Rig: layout=split workers=1 per runtime [crypto=2]
+stream [crypto=2]: warm-up 1: 590335.36 msg/s
+stream [crypto=2]: warm-up 2: 606079.37 msg/s
+stream [crypto=2]: warm-up 3: 588072.52 msg/s
+stream [crypto=2]: run 1/5: 606888.40 msg/s
+stream [crypto=2]: run 2/5: 622311.18 msg/s
+stream [crypto=2]: run 3/5: 601780.32 msg/s
+stream [crypto=2]: run 4/5: 625946.75 msg/s
+stream [crypto=2]: run 5/5: 622478.40 msg/s
+Rig: layout=split workers=1 per runtime [crypto=4]
+stream [crypto=4]: warm-up 1: 626246.93 msg/s
+stream [crypto=4]: warm-up 2: 629832.95 msg/s
+stream [crypto=4]: warm-up 3: 628064.95 msg/s
+stream [crypto=4]: run 1/5: 626937.10 msg/s
+stream [crypto=4]: run 2/5: 627271.74 msg/s
+stream [crypto=4]: run 3/5: 626582.71 msg/s
+stream [crypto=4]: run 4/5: 630140.82 msg/s
+stream [crypto=4]: run 5/5: 629675.05 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| crypto=1 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 450322 | 4316112 | 2078 | 0.5% | 448803 | 453952 |
+| crypto=2 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 615881 | 116472020 | 10792 | 1.8% | 601780 | 625947 |
+| crypto=4 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 628121 | 2745986 | 1657 | 0.3% | 626583 | 630141 |

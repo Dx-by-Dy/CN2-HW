@@ -16,7 +16,8 @@
 # Эксперимент final — лучшая конфигурация на loopback хоста с работающим
 # файрволом: самое близкое к боевым условиям, что есть без второй машины.
 #
-#   bench/sweep.sh [baseline] [network] [runtime] [batch] [read_buffer] [burst_gap] [queue] [final]
+#   bench/sweep.sh [baseline] [network] [runtime] [batch] [read_buffer] [burst_gap] [queue]
+#                  [crypto] [final]
 #   (без аргументов — все эксперименты)
 set -eu
 cd "$(dirname "$0")/.."
@@ -108,6 +109,21 @@ queue() {
     run queue-stream-1k stream --size 1024 $grid
 }
 
+# Параллельная криптография пачки (--crypto-threads): одно соединение, задержка,
+# клиент на current_thread и нагрузка — 6 и 12 одновременных потоков сообщений
+# (все ядра заняты) и параллельные рукопожатия.
+crypto() {
+    grid="--crypto-threads 1,2,3,4,6"
+    run crypto-stream-64 stream --size 64 --count 2000000 $grid
+    run crypto-stream-1k stream --size 1024 --count 400000 $grid
+    run crypto-stream-16k stream --size 16384 --count 50000 $grid
+    run crypto-stream-1k-ct stream --size 1024 --count 400000 --workers 1 --crypto-threads 1,2,4
+    run crypto-pingpong pingpong --workers 1,6 --crypto-threads 1,4
+    run crypto-load6-1k stream --size 1024 --count 1200000 --parallel 6 $grid
+    run crypto-load12-1k stream --size 1024 --count 2400000 --parallel 12 $grid
+    run crypto-handshake handshake --suite x25519 --parallel 12 --count 3000 --crypto-threads 1,4
+}
+
 # Лучшая конфигурация (параметры по умолчанию) с файрволом хоста. Задержка — и
 # с однопоточным рантаймом, как у программы client.
 final() {
@@ -116,7 +132,7 @@ final() {
     on host final-pingpong pingpong --workers 1,6
 }
 
-[ $# -eq 0 ] && set -- baseline network runtime batch read_buffer burst_gap queue final
+[ $# -eq 0 ] && set -- baseline network runtime batch read_buffer burst_gap queue crypto final
 for experiment in "$@"; do
     "$experiment"
 done

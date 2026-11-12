@@ -8,6 +8,10 @@
 //!   системным вызовом. Пока задача пишет, отправитель готовит следующие
 //!   сообщения — получается конвейер.
 //!
+//! Большую пачку задача записи запечатывает в несколько потоков (см.
+//! [`Tuning::crypto_threads`] и `crate::parallel`): кадры раскладываются по
+//! заранее посчитанным местам в буфере, у каждого свой номер записи.
+//!
 //! Пачка распознаётся по паузе: если `send` вызван меньше чем через [`Tuning::burst_gap`]
 //! после возврата предыдущего, сообщения идут потоком и выгоднее очередь.
 //! В пинг-понге и в чате пауза не меньше времени круга (десятки микросекунд).
@@ -30,6 +34,7 @@ use tokio::sync::{Mutex, Notify, Semaphore};
 
 use crate::Error;
 use crate::frame::MAX_FRAME_PAYLOAD;
+use crate::parallel;
 use crate::record::{ContentType, RECORD_HEADER_LEN, RecordSealer};
 use crate::session::alert_frame;
 use crate::tuning::Tuning;
@@ -65,6 +70,8 @@ struct Shared {
     batch_bytes: usize,
     /// Порог распознавания пачки, нс.
     burst_gap_ns: u64,
+    /// Потоков на запечатывание одной пачки.
+    crypto_threads: usize,
 }
 
 impl Shared {
@@ -127,6 +134,7 @@ impl SessionSender {
             last_send: AtomicU64::new(0),
             batch_bytes,
             burst_gap_ns: tuning.burst_gap.as_nanos() as u64,
+            crypto_threads: tuning.crypto_threads.max(1),
         });
         tokio::spawn(write_task(shared.clone()));
         Self {
@@ -263,21 +271,76 @@ impl Writer {
 impl Shared {
     /// Отправка всей очереди пакетами. Вызывается только под замком писателя.
     async fn drain(&self, w: &mut Writer) -> Result<(), Error> {
+        let mut batch = Vec::new();
         loop {
-            let mut taken = 0;
-            while w.out.len() < self.batch_bytes {
+            // Набрать пачку до предела пакета.
+            let mut bytes = w.out.len();
+            while bytes < self.batch_bytes {
                 let Some(data) = self.queue.lock().unwrap().pop_front() else {
                     break;
                 };
-                taken += 1;
-                w.sealer.seal_frame(ContentType::Data, &data, &mut w.out)?;
+                bytes += w.sealer.frame_len(data.len());
+                batch.push(data);
             }
-            self.space.add_permits(taken);
+            self.space.add_permits(batch.len());
+            self.seal_batch(w, &batch)?;
+            batch.clear();
             if w.out.is_empty() {
                 return Ok(());
             }
             w.flush().await?;
         }
+    }
+
+    /// Запечатать сообщения пачки в буфер писателя: большую пачку — в несколько
+    /// потоков, остальное — подряд в своём.
+    fn seal_batch(&self, w: &mut Writer, batch: &[Vec<u8>]) -> Result<(), Error> {
+        let Writer { sealer, out, .. } = w;
+        let lens: Vec<usize> = batch.iter().map(|m| sealer.frame_len(m.len())).collect();
+        let total: usize = lens.iter().sum();
+        let parts = parallel::parts(self.crypto_threads, total);
+        if parts < 2 {
+            for data in batch {
+                sealer.seal_frame(ContentType::Data, data, out)?;
+            }
+            return Ok(());
+        }
+
+        let base = sealer.next_seq();
+        let start = out.len();
+        out.resize(start + total, 0);
+        let offsets: Vec<usize> = lens
+            .iter()
+            .scan(0, |at, len| {
+                let o = *at;
+                *at += len;
+                Some(o)
+            })
+            .collect();
+        let cuts = parallel::cut_frames(lens.iter().copied(), total, parts);
+        let sealer_ref: &dyn RecordSealer = &**sealer;
+        let results = parallel::for_each_chunk(
+            &mut out[start..],
+            &offsets,
+            &cuts,
+            |first, local, chunk| -> Result<(), Error> {
+                for (j, &o) in local.iter().enumerate() {
+                    let i = first + j;
+                    sealer_ref.seal_frame_at(
+                        base + i as u64,
+                        ContentType::Data,
+                        &batch[i],
+                        &mut chunk[o..o + lens[i]],
+                    )?;
+                }
+                Ok(())
+            },
+        );
+        if let Some(e) = results.into_iter().find_map(Result::err) {
+            out.truncate(start);
+            return Err(e);
+        }
+        sealer.skip(batch.len() as u64)
     }
 
     /// Закрыть передачу и разбудить всех, кто ждёт места в очереди.

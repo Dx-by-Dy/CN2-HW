@@ -248,7 +248,7 @@ fn established<S: CipherSuite>(
     Box::new(move |writer, reader, tuning| SecureSession {
         info,
         sender: SessionSender::spawn(writer, Box::new(send), tuning),
-        receiver: SessionReceiver::new(reader, Box::new(recv)),
+        receiver: SessionReceiver::new(reader, Box::new(recv), tuning),
     })
 }
 
