@@ -15,11 +15,6 @@ impl ByteWriter {
         self
     }
 
-    pub fn u64(&mut self, v: u64) -> &mut Self {
-        self.0.extend_from_slice(&v.to_be_bytes());
-        self
-    }
-
     /// Поле с 16-битной длиной.
     pub fn bytes16(&mut self, v: &[u8]) -> &mut Self {
         let len = u16::try_from(v.len()).expect("field longer than 65535 bytes");
@@ -56,10 +51,6 @@ impl<'a> ByteReader<'a> {
 
     pub fn u8(&mut self) -> Result<u8, Error> {
         Ok(self.take(1)?[0])
-    }
-
-    pub fn u64(&mut self) -> Result<u64, Error> {
-        Ok(u64::from_be_bytes(self.take(8)?.try_into().unwrap()))
     }
 
     pub fn bytes16(&mut self) -> Result<&'a [u8], Error> {

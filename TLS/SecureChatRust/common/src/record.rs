@@ -4,15 +4,19 @@
 //! Имитовставка = MAC(ключ, привязка ‖ тип ‖ номер ‖ шифртекст), где привязка —
 //! хеш рукопожатия на этапе аутентификации и идентификатор сессии после него.
 //! IV записи = базовый IV, у которого старшие 8 байт XOR номер записи.
-
-use std::marker::PhantomData;
+//!
+//! Горячий путь не выделяет память: кадр собирается в переиспользуемый буфер
+//! отправителя, расшифровка выполняется на месте в буфере получателя,
+//! ключи AES и HMAC подготовлены один раз на сессию.
 
 use zeroize::Zeroizing;
 
 use crate::Error;
-use crate::codec::{ByteReader, ByteWriter};
 use crate::crypto::{CipherSuite, KeyDerivation, MacAlgorithm, SymmetricCipher};
-use crate::frame::{Frame, FrameKind};
+use crate::frame::{FRAME_HEADER_LEN, FrameKind, MAX_FRAME_PAYLOAD};
+
+/// Заголовок записи: тип и номер.
+pub const RECORD_HEADER_LEN: usize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -49,57 +53,59 @@ impl Direction {
     }
 }
 
-/// Ключ шифрования, базовый IV и ключ имитовставки одного направления.
-pub struct DirectionKeys {
-    pub enc_key: Zeroizing<Vec<u8>>,
-    pub iv: Vec<u8>,
-    pub mac_key: Zeroizing<Vec<u8>>,
+type CipherKey<S> = <<S as CipherSuite>::Cipher as SymmetricCipher>::Key;
+type CipherIv<S> = <<S as CipherSuite>::Cipher as SymmetricCipher>::Iv;
+type MacKey<S> = <<S as CipherSuite>::Mac as MacAlgorithm>::Key;
+
+/// Подготовленные ключ шифрования, базовый IV и ключ имитовставки одного направления.
+pub struct DirectionKeys<S: CipherSuite> {
+    enc_key: CipherKey<S>,
+    iv: CipherIv<S>,
+    mac_key: MacKey<S>,
 }
 
-impl DirectionKeys {
+impl<S: CipherSuite> DirectionKeys<S> {
     /// Выработка ключей из общего секрета; соль — хеш рукопожатия.
-    pub fn derive<S: CipherSuite>(
+    pub fn derive(
         shared_secret: &[u8],
         transcript_hash: &[u8],
         direction: Direction,
     ) -> Result<Self, Error> {
-        let (k, i, m) = (
-            <S::Cipher as SymmetricCipher>::KEY_LEN,
-            <S::Cipher as SymmetricCipher>::IV_LEN,
-            <S::Mac as MacAlgorithm>::KEY_LEN,
-        );
+        let k = <S::Cipher as SymmetricCipher>::KEY_LEN;
+        let i = CipherIv::<S>::default().as_ref().len();
+        let m = <S::Mac as MacAlgorithm>::KEY_LEN;
+        if i < 8 {
+            return Err(Error::Crypto("cipher IV must be at least 8 bytes".into()));
+        }
         let mut okm = Zeroizing::new(vec![0u8; k + i + m]);
         S::Kdf::derive(transcript_hash, shared_secret, direction.label(), &mut okm)?;
         Ok(Self {
-            enc_key: Zeroizing::new(okm[..k].to_vec()),
-            iv: okm[k..k + i].to_vec(),
-            mac_key: Zeroizing::new(okm[k + i..].to_vec()),
+            enc_key: S::Cipher::new_key(&okm[..k])?,
+            iv: S::Cipher::iv_from_slice(&okm[k..k + i])?,
+            mac_key: S::Mac::new_key(&okm[k + i..]),
         })
     }
 }
 
 /// Защита записей одного направления со своим счётчиком.
 pub struct RecordProtection<S: CipherSuite> {
-    keys: DirectionKeys,
-    binding: Vec<u8>,
+    keys: DirectionKeys<S>,
+    binding: Box<[u8]>,
     seq: u64,
-    _suite: PhantomData<S>,
 }
 
 impl<S: CipherSuite> RecordProtection<S> {
-    pub fn new(keys: DirectionKeys, binding: Vec<u8>) -> Self {
-        assert!(keys.iv.len() >= 8, "cipher IV must be at least 8 bytes");
+    pub fn new(keys: DirectionKeys<S>, binding: &[u8]) -> Self {
         Self {
             keys,
-            binding,
+            binding: binding.into(),
             seq: 0,
-            _suite: PhantomData,
         }
     }
 
     /// Смена привязки MAC (хеш рукопожатия → идентификатор сессии).
-    pub fn set_binding(&mut self, binding: Vec<u8>) {
-        self.binding = binding;
+    pub fn set_binding(&mut self, binding: &[u8]) {
+        self.binding = binding.into();
     }
 
     /// Номер следующей записи.
@@ -107,68 +113,92 @@ impl<S: CipherSuite> RecordProtection<S> {
         self.seq
     }
 
-    fn record_iv(&self, seq: u64) -> Vec<u8> {
-        let mut iv = self.keys.iv.clone();
-        for (b, s) in iv.iter_mut().zip(seq.to_be_bytes()) {
+    fn record_iv(&self, seq: u64) -> CipherIv<S> {
+        let mut iv = self.keys.iv;
+        for (b, s) in iv.as_mut().iter_mut().zip(seq.to_be_bytes()) {
             *b ^= s;
         }
         iv
     }
 
-    fn mac_parts<'a>(&'a self, header: &'a [u8], ciphertext: &'a [u8]) -> [&'a [u8]; 3] {
-        [&self.binding, header, ciphertext]
-    }
-
-    pub fn seal(&mut self, content: ContentType, plaintext: &[u8]) -> Result<Frame, Error> {
-        let seq = self.seq;
-        let ciphertext = S::Cipher::encrypt(&self.keys.enc_key, &self.record_iv(seq), plaintext)?;
-        let mut header = ByteWriter::new();
-        header.u8(content as u8).u64(seq);
-        let header = header.into_inner();
-        let tag = S::Mac::compute(&self.keys.mac_key, &self.mac_parts(&header, &ciphertext));
-        self.seq = seq
+    fn advance(&mut self) -> Result<(), Error> {
+        self.seq = self
+            .seq
             .checked_add(1)
             .ok_or_else(|| Error::Other("record sequence number overflow".into()))?;
-
-        let mut payload = header;
-        payload.extend_from_slice(&ciphertext);
-        payload.extend_from_slice(&tag);
-        Ok(Frame::new(FrameKind::Record, payload))
+        Ok(())
     }
 
-    pub fn open(&mut self, frame: &Frame) -> Result<(ContentType, Vec<u8>), Error> {
-        if frame.kind != FrameKind::Record {
-            return Err(Error::Unexpected(format!(
-                "expected Record, got {}",
-                frame.kind.name()
+    /// Запечатывает запись и кладёт в `out` готовый кадр Record вместе с заголовком кадра.
+    /// Прежнее содержимое `out` стирается, его ёмкость переиспользуется.
+    pub fn seal_frame(
+        &mut self,
+        content: ContentType,
+        plaintext: &[u8],
+        out: &mut Vec<u8>,
+    ) -> Result<(), Error> {
+        let payload_len = RECORD_HEADER_LEN + plaintext.len() + <S::Mac as MacAlgorithm>::TAG_LEN;
+        if payload_len > MAX_FRAME_PAYLOAD {
+            return Err(Error::Other(format!(
+                "message of {} bytes is too long",
+                plaintext.len()
             )));
         }
+        let seq = self.seq;
+        out.clear();
+        out.reserve(FRAME_HEADER_LEN + payload_len);
+        out.push(FrameKind::Record as u8);
+        out.extend_from_slice(&(payload_len as u32).to_be_bytes());
+        out.push(content as u8);
+        out.extend_from_slice(&seq.to_be_bytes());
+        let body = out.len();
+        out.extend_from_slice(plaintext);
+        S::Cipher::encrypt_in_place(&self.keys.enc_key, &self.record_iv(seq), &mut out[body..])?;
+        // Заголовок записи и шифртекст лежат подряд — MAC считается без копирования.
+        let tag = S::Mac::compute(
+            &self.keys.mac_key,
+            &[&self.binding, &out[FRAME_HEADER_LEN..]],
+        );
+        out.extend_from_slice(tag.as_ref());
+        self.advance()
+    }
+
+    /// То же, что [`Self::seal_frame`], но в новый буфер (для рукопожатия).
+    pub fn seal(&mut self, content: ContentType, plaintext: &[u8]) -> Result<Vec<u8>, Error> {
+        let mut out = Vec::new();
+        self.seal_frame(content, plaintext, &mut out)?;
+        Ok(out)
+    }
+
+    /// Проверка и расшифровка данных кадра Record на месте.
+    /// Возвращает тип записи и открытый текст внутри `payload`.
+    pub fn open_in_place<'a>(
+        &mut self,
+        payload: &'a mut [u8],
+    ) -> Result<(ContentType, &'a [u8]), Error> {
         let tag_len = <S::Mac as MacAlgorithm>::TAG_LEN;
-        if frame.payload.len() < 9 + tag_len {
+        if payload.len() < RECORD_HEADER_LEN + tag_len {
             return Err(Error::Malformed("record is too short".into()));
         }
-        let (body, tag) = frame.payload.split_at(frame.payload.len() - tag_len);
-        let (header, ciphertext) = body.split_at(9);
+        let split = payload.len() - tag_len;
+        let (body, tag) = payload.split_at_mut(split);
 
         // Сначала целостность, потом всё остальное.
-        S::Mac::verify(&self.keys.mac_key, &self.mac_parts(header, ciphertext), tag)?;
+        S::Mac::verify(&self.keys.mac_key, &[&self.binding, body], tag)?;
 
-        let mut r = ByteReader::new(header);
-        let content = r.u8()?;
-        let seq = r.u64()?;
+        let (header, ciphertext) = body.split_at_mut(RECORD_HEADER_LEN);
+        let seq = u64::from_be_bytes(header[1..].try_into().unwrap());
         if seq != self.seq {
             return Err(Error::BadSequence {
                 expected: self.seq,
                 got: seq,
             });
         }
-        let content = ContentType::from_u8(content)
-            .ok_or_else(|| Error::Malformed(format!("unknown record type {content}")))?;
-        let plaintext = S::Cipher::decrypt(&self.keys.enc_key, &self.record_iv(seq), ciphertext)?;
-        self.seq = seq
-            .checked_add(1)
-            .ok_or_else(|| Error::Other("record sequence number overflow".into()))?;
-        Ok((content, plaintext))
+        let content = ContentType::from_u8(header[0])
+            .ok_or_else(|| Error::Malformed(format!("unknown record type {}", header[0])))?;
+        S::Cipher::decrypt_in_place(&self.keys.enc_key, &self.record_iv(seq), ciphertext)?;
+        self.advance()?;
+        Ok((content, ciphertext))
     }
 }
 
@@ -177,69 +207,88 @@ mod tests {
     use super::*;
     use crate::crypto::X25519Suite;
 
-    fn pair(binding: &[u8]) -> (RecordProtection<X25519Suite>, RecordProtection<X25519Suite>) {
-        let keys = || {
-            DirectionKeys::derive::<X25519Suite>(
-                b"secret",
-                b"transcript",
-                Direction::ClientToServer,
-            )
-            .unwrap()
-        };
-        (
-            RecordProtection::new(keys(), binding.to_vec()),
-            RecordProtection::new(keys(), binding.to_vec()),
-        )
+    type Rp = RecordProtection<X25519Suite>;
+
+    fn pair(binding: &[u8]) -> (Rp, Rp) {
+        let keys =
+            || DirectionKeys::derive(b"secret", b"transcript", Direction::ClientToServer).unwrap();
+        (Rp::new(keys(), binding), Rp::new(keys(), binding))
+    }
+
+    /// Данные кадра без заголовка кадра.
+    fn seal(rp: &mut Rp, text: &[u8]) -> Vec<u8> {
+        let frame = rp.seal(ContentType::Data, text).unwrap();
+        assert_eq!(frame[0], FrameKind::Record as u8);
+        let len = u32::from_be_bytes(frame[1..5].try_into().unwrap()) as usize;
+        assert_eq!(len, frame.len() - FRAME_HEADER_LEN);
+        frame[FRAME_HEADER_LEN..].to_vec()
     }
 
     #[test]
     fn roundtrip_and_ciphertext_differs_per_record() {
         let (mut tx, mut rx) = pair(b"session");
-        let a = tx.seal(ContentType::Data, b"same text").unwrap();
-        let b = tx.seal(ContentType::Data, b"same text").unwrap();
+        let mut a = seal(&mut tx, b"same text");
+        let mut b = seal(&mut tx, b"same text");
         assert_ne!(
-            a.payload[9..18],
-            b.payload[9..18],
+            a[9..18],
+            b[9..18],
             "IV must change with the sequence number"
         );
         assert_eq!(
-            rx.open(&a).unwrap(),
-            (ContentType::Data, b"same text".to_vec())
+            rx.open_in_place(&mut a).unwrap(),
+            (ContentType::Data, &b"same text"[..])
         );
         assert_eq!(
-            rx.open(&b).unwrap(),
-            (ContentType::Data, b"same text".to_vec())
+            rx.open_in_place(&mut b).unwrap(),
+            (ContentType::Data, &b"same text"[..])
         );
+    }
+
+    #[test]
+    fn reused_buffer_produces_identical_frames() {
+        let (mut a, _) = pair(b"session");
+        let (mut b, _) = pair(b"session");
+        let mut buf = vec![0xffu8; 4096];
+        for text in [&b"long message ............"[..], b"short", b""] {
+            a.seal_frame(ContentType::Data, text, &mut buf).unwrap();
+            assert_eq!(buf, b.seal(ContentType::Data, text).unwrap());
+        }
     }
 
     #[test]
     fn replay_reorder_and_tampering_are_rejected() {
         let (mut tx, mut rx) = pair(b"session");
-        let first = tx.seal(ContentType::Data, b"one").unwrap();
-        let second = tx.seal(ContentType::Data, b"two").unwrap();
+        let first = seal(&mut tx, b"one");
+        let second = seal(&mut tx, b"two");
         assert!(matches!(
-            rx.open(&second),
+            rx.open_in_place(&mut second.clone()),
             Err(Error::BadSequence {
                 expected: 0,
                 got: 1
             })
         ));
-        rx.open(&first).unwrap();
-        assert!(matches!(rx.open(&first), Err(Error::BadSequence { .. })));
+        rx.open_in_place(&mut first.clone()).unwrap();
+        assert!(matches!(
+            rx.open_in_place(&mut first.clone()),
+            Err(Error::BadSequence { .. })
+        ));
 
-        for i in 0..second.payload.len() {
+        for i in 0..second.len() {
             let mut bad = second.clone();
-            bad.payload[i] ^= 0x80;
-            assert!(matches!(rx.open(&bad), Err(Error::BadMac)), "byte {i}");
+            bad[i] ^= 0x80;
+            assert!(
+                matches!(rx.open_in_place(&mut bad), Err(Error::BadMac)),
+                "byte {i}"
+            );
         }
-        rx.open(&second).unwrap();
+        rx.open_in_place(&mut second.clone()).unwrap();
     }
 
     #[test]
     fn record_from_another_session_is_rejected() {
         let (mut tx, _) = pair(b"session A");
         let (_, mut rx) = pair(b"session B");
-        let frame = tx.seal(ContentType::Data, b"hello").unwrap();
-        assert!(matches!(rx.open(&frame), Err(Error::BadMac)));
+        let mut payload = seal(&mut tx, b"hello");
+        assert!(matches!(rx.open_in_place(&mut payload), Err(Error::BadMac)));
     }
 }

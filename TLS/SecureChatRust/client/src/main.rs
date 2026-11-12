@@ -87,7 +87,7 @@ fn run(args: Args) -> Result<(), String> {
         let code = loop {
             match receiver.receive() {
                 Ok(Incoming::Message(data)) => {
-                    println!("[{name}] {}", String::from_utf8_lossy(&data))
+                    println!("[{name}] {}", String::from_utf8_lossy(data))
                 }
                 Ok(Incoming::Closed) => {
                     reader_sender.lock().unwrap().shutdown();

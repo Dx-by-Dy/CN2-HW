@@ -49,30 +49,58 @@ pub trait SignatureScheme {
     fn decode_signing_key(bytes: &[u8]) -> Result<Self::SigningKey, Error>;
 }
 
-/// Симметричный шифр с явным вектором инициализации.
+/// Симметричный шифр, сохраняющий длину (потоковый режим), с явным IV.
+///
+/// Ключ готовится один раз (`new_key`, расписание раундовых ключей),
+/// шифрование выполняется на месте, без выделения памяти.
 pub trait SymmetricCipher {
     const NAME: &'static str;
     const KEY_LEN: usize;
-    /// Длина IV; не меньше 8 байт (в IV подмешивается 64-битный номер записи).
-    const IV_LEN: usize;
 
-    fn encrypt(key: &[u8], iv: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error>;
-    fn decrypt(key: &[u8], iv: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error>;
+    /// Подготовленный ключ.
+    type Key: Send + Sync;
+    /// IV фиксированной длины, не меньше 8 байт (в него подмешивается номер записи).
+    type Iv: AsRef<[u8]> + AsMut<[u8]> + Copy + Default + Send + Sync;
+
+    fn new_key(key: &[u8]) -> Result<Self::Key, Error>;
+    fn iv_from_slice(iv: &[u8]) -> Result<Self::Iv, Error> {
+        let mut out = Self::Iv::default();
+        if iv.len() != out.as_ref().len() {
+            return Err(Error::Crypto(format!(
+                "{} IV must be {} bytes",
+                Self::NAME,
+                out.as_ref().len()
+            )));
+        }
+        out.as_mut().copy_from_slice(iv);
+        Ok(out)
+    }
+    fn encrypt_in_place(key: &Self::Key, iv: &Self::Iv, data: &mut [u8]) -> Result<(), Error>;
+    fn decrypt_in_place(key: &Self::Key, iv: &Self::Iv, data: &mut [u8]) -> Result<(), Error>;
 }
 
 /// Имитовставка (код аутентификации сообщения).
+///
+/// Ключ готовится один раз: для HMAC это состояние хеша после ipad/opad.
 pub trait MacAlgorithm {
     const NAME: &'static str;
     const KEY_LEN: usize;
     const TAG_LEN: usize;
 
+    /// Подготовленный ключ.
+    type Key: Send + Sync;
+    /// Имитовставка фиксированной длины `TAG_LEN`.
+    type Tag: AsRef<[u8]>;
+
+    fn new_key(key: &[u8]) -> Self::Key;
+
     /// Имитовставка от конкатенации `parts`.
-    fn compute(key: &[u8], parts: &[&[u8]]) -> Vec<u8>;
+    fn compute(key: &Self::Key, parts: &[&[u8]]) -> Self::Tag;
 
     /// Проверка за постоянное время.
-    fn verify(key: &[u8], parts: &[&[u8]], tag: &[u8]) -> Result<(), Error> {
+    fn verify(key: &Self::Key, parts: &[&[u8]], tag: &[u8]) -> Result<(), Error> {
         let expected = Self::compute(key, parts);
-        if expected.len() == tag.len() && bool::from(expected.ct_eq(tag)) {
+        if bool::from(expected.as_ref().ct_eq(tag)) {
             Ok(())
         } else {
             Err(Error::BadMac)
@@ -80,12 +108,13 @@ pub trait MacAlgorithm {
     }
 }
 
-/// Криптографическая хеш-функция (для хеша протокола рукопожатия).
+/// Криптографическая хеш-функция (для хеша рукопожатия).
 pub trait HashFunction {
     const NAME: &'static str;
-    const OUTPUT_LEN: usize;
 
-    fn digest(parts: &[&[u8]]) -> Vec<u8>;
+    type Output: AsRef<[u8]>;
+
+    fn digest(parts: &[&[u8]]) -> Self::Output;
 }
 
 /// Функция выработки ключей из общего секрета.

@@ -76,7 +76,10 @@ impl Frame {
 
     /// Чтение кадра из потока. Закрытие потока до заголовка — `ConnectionClosed`.
     pub fn read_from(r: &mut impl Read) -> Result<Self, Error> {
-        Self::decode(&read_raw_frame(r)?)
+        let mut payload = Vec::new();
+        let (kind, len) = read_frame_into(r, &mut payload)?;
+        payload.truncate(len);
+        Ok(Self::new(kind, payload))
     }
 
     /// Запись одним вызовом, чтобы кадр по возможности ушёл одним сегментом.
@@ -99,14 +102,32 @@ fn parse_header(header: &[u8; FRAME_HEADER_LEN]) -> Result<(FrameKind, usize), E
     Ok((kind, len))
 }
 
-/// Чтение кадра как сырых байт (заголовок + данные) с проверкой заголовка.
-pub fn read_raw_frame(r: &mut impl Read) -> Result<Vec<u8>, Error> {
+fn read_header(r: &mut impl Read) -> Result<[u8; FRAME_HEADER_LEN], Error> {
     let mut header = [0u8; FRAME_HEADER_LEN];
     match r.read_exact(&mut header[..1]) {
         Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Err(Error::ConnectionClosed),
         other => other?,
     }
     read_exact_or_closed(r, &mut header[1..])?;
+    Ok(header)
+}
+
+/// Чтение кадра в переиспользуемый буфер: данные кадра окажутся в `buf[..len]`.
+///
+/// Буфер только растёт и не обнуляется заново, поэтому в установившемся
+/// режиме чтение не выделяет память.
+pub fn read_frame_into(r: &mut impl Read, buf: &mut Vec<u8>) -> Result<(FrameKind, usize), Error> {
+    let (kind, len) = parse_header(&read_header(r)?)?;
+    if buf.len() < len {
+        buf.resize(len, 0);
+    }
+    read_exact_or_closed(r, &mut buf[..len])?;
+    Ok((kind, len))
+}
+
+/// Чтение кадра как сырых байт (заголовок + данные) с проверкой заголовка.
+pub fn read_raw_frame(r: &mut impl Read) -> Result<Vec<u8>, Error> {
+    let header = read_header(r)?;
     let (_, len) = parse_header(&header)?;
     let mut out = vec![0u8; FRAME_HEADER_LEN + len];
     out[..FRAME_HEADER_LEN].copy_from_slice(&header);

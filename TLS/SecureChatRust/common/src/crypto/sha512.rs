@@ -10,14 +10,15 @@ pub struct Sha512;
 
 impl HashFunction for Sha512 {
     const NAME: &'static str = "SHA-512";
-    const OUTPUT_LEN: usize = 64;
 
-    fn digest(parts: &[&[u8]]) -> Vec<u8> {
+    type Output = [u8; 64];
+
+    fn digest(parts: &[&[u8]]) -> [u8; 64] {
         let mut h = Sha512Impl::new();
         for p in parts {
             h.update(p);
         }
-        h.finalize().to_vec()
+        h.finalize().into()
     }
 }
 
@@ -29,13 +30,20 @@ impl MacAlgorithm for HmacSha512 {
     const KEY_LEN: usize = 64;
     const TAG_LEN: usize = 64;
 
-    fn compute(key: &[u8], parts: &[&[u8]]) -> Vec<u8> {
-        let mut mac = <Hmac<Sha512Impl> as KeyInit>::new_from_slice(key)
-            .expect("HMAC accepts keys of any length");
+    type Key = Hmac<Sha512Impl>;
+    type Tag = [u8; 64];
+
+    fn new_key(key: &[u8]) -> Self::Key {
+        <Hmac<Sha512Impl> as KeyInit>::new_from_slice(key).expect("HMAC accepts keys of any length")
+    }
+
+    fn compute(key: &Self::Key, parts: &[&[u8]]) -> [u8; 64] {
+        // Копия состояния после ipad/opad: ключ не хешируется заново на каждую запись.
+        let mut mac = key.clone();
         for p in parts {
             mac.update(p);
         }
-        mac.finalize().into_bytes().to_vec()
+        mac.finalize().into_bytes().into()
     }
 }
 

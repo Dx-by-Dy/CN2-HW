@@ -5,14 +5,14 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-aes = "0.9"
+aes = { version = "0.9", features = ["zeroize"] }
 argon2 = "0.6"
 ctr = "0.10"
 ed25519-dalek = { version = "3", features = ["zeroize"] }
 getrandom = "0.4"
 hex = "0.4"
 hkdf = "0.13"
-hmac = "0.13"
+hmac = { version = "0.13", features = ["zeroize"] }
 ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
 rpassword = "7"
 sha2 = "0.11"

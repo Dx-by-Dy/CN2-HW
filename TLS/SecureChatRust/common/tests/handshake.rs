@@ -61,17 +61,17 @@ fn all_suites_exchange_messages() {
             c.sender.send(msg.as_bytes()).unwrap();
             assert_eq!(
                 s.receiver.receive().unwrap(),
-                Incoming::Message(msg.into_bytes())
+                Incoming::Message(msg.as_bytes())
             );
         }
         s.sender.send(b"reply").unwrap();
         assert_eq!(
             c.receiver.receive().unwrap(),
-            Incoming::Message(b"reply".to_vec())
+            Incoming::Message(&b"reply"[..])
         );
         let big = vec![0xabu8; 100_000];
         s.sender.send(&big).unwrap();
-        assert_eq!(c.receiver.receive().unwrap(), Incoming::Message(big));
+        assert_eq!(c.receiver.receive().unwrap(), Incoming::Message(&big[..]));
 
         c.sender.close().unwrap();
         assert_eq!(s.receiver.receive().unwrap(), Incoming::Closed);

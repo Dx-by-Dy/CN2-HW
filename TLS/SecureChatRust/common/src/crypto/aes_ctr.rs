@@ -1,5 +1,5 @@
 use aes::Aes256;
-use ctr::cipher::{KeyIvInit, StreamCipher};
+use ctr::cipher::{InnerIvInit, KeyInit, StreamCipher};
 
 use super::SymmetricCipher;
 use crate::Error;
@@ -12,26 +12,31 @@ pub struct Aes256Ctr;
 
 type Ctr = ctr::Ctr64BE<Aes256>;
 
-fn apply(key: &[u8], iv: &[u8], data: &[u8]) -> Result<Vec<u8>, Error> {
-    let mut cipher = Ctr::new_from_slices(key, iv)
-        .map_err(|_| Error::Crypto("AES-256-CTR: bad key or IV length".into()))?;
-    let mut out = data.to_vec();
+fn apply(key: &Aes256, iv: &[u8; 16], data: &mut [u8]) -> Result<(), Error> {
+    // Копия подготовленного ключа дешевле повторного расписания раундовых ключей.
+    let mut cipher = Ctr::from_core(ctr::CtrCore::inner_iv_init(key.clone(), iv.into()));
     cipher
-        .try_apply_keystream(&mut out)
-        .map_err(|_| Error::Crypto("AES-256-CTR: keystream exhausted".into()))?;
-    Ok(out)
+        .try_apply_keystream(data)
+        .map_err(|_| Error::Crypto("AES-256-CTR: keystream exhausted".into()))
 }
 
 impl SymmetricCipher for Aes256Ctr {
     const NAME: &'static str = "AES-256-CTR";
     const KEY_LEN: usize = 32;
-    const IV_LEN: usize = 16;
 
-    fn encrypt(key: &[u8], iv: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error> {
-        apply(key, iv, plaintext)
+    type Key = Aes256;
+    type Iv = [u8; 16];
+
+    fn new_key(key: &[u8]) -> Result<Aes256, Error> {
+        Aes256::new_from_slice(key)
+            .map_err(|_| Error::Crypto("AES-256 key must be 32 bytes".into()))
     }
 
-    fn decrypt(key: &[u8], iv: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
-        apply(key, iv, ciphertext)
+    fn encrypt_in_place(key: &Aes256, iv: &[u8; 16], data: &mut [u8]) -> Result<(), Error> {
+        apply(key, iv, data)
+    }
+
+    fn decrypt_in_place(key: &Aes256, iv: &[u8; 16], data: &mut [u8]) -> Result<(), Error> {
+        apply(key, iv, data)
     }
 }

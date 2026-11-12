@@ -77,14 +77,15 @@ impl<Sig: SignatureScheme> Identity<Sig> {
         let iv = random_bytes::<16>()?;
         let (enc_key, mac_key) = file_keys(password, &salt)?;
         let secret = Sig::encode_signing_key(&self.signing_key);
-        let ciphertext = Aes256Ctr::encrypt(&enc_key, &iv, &secret)?;
+        let mut ciphertext = secret.to_vec();
+        Aes256Ctr::encrypt_in_place(&enc_key, &iv, &mut ciphertext)?;
         let header = private_header::<Sig>(&self.name, &salt, &iv);
         let mac = HmacSha512::compute(&mac_key, &[header.as_bytes(), &ciphertext]);
 
         let private = format!(
             "{header}ciphertext: {}\nmac: {}\n",
             hex::encode(&ciphertext),
-            hex::encode(&mac)
+            hex::encode(mac)
         );
         write_new(private_path, &private, true)?;
         let public = format!(
@@ -121,7 +122,8 @@ impl<Sig: SignatureScheme> Identity<Sig> {
         }
         let file_name = field("name")?;
         let salt = hex_field("salt")?;
-        let iv = hex_field("iv")?;
+        let iv = Aes256Ctr::iv_from_slice(&hex_field("iv")?)
+            .map_err(|_| Error::KeyFile("field 'iv' has wrong length".into()))?;
         let ciphertext = hex_field("ciphertext")?;
         let mac = hex_field("mac")?;
 
@@ -135,7 +137,8 @@ impl<Sig: SignatureScheme> Identity<Sig> {
             )));
         }
 
-        let secret = Zeroizing::new(Aes256Ctr::decrypt(&enc_key, &iv, &ciphertext)?);
+        let mut secret = Zeroizing::new(ciphertext);
+        Aes256Ctr::decrypt_in_place(&enc_key, &iv, &mut secret)?;
         let signing_key = Sig::decode_signing_key(&secret)?;
         let public_key = Sig::public_key(&signing_key);
         let identity = Self {
@@ -205,7 +208,10 @@ fn parse_private(text: &str) -> Result<Vec<(String, String)>, Error> {
     Ok(fields)
 }
 
-type FileKeys = (Zeroizing<Vec<u8>>, Zeroizing<Vec<u8>>);
+type FileKeys = (
+    <Aes256Ctr as SymmetricCipher>::Key,
+    <HmacSha512 as MacAlgorithm>::Key,
+);
 
 fn file_keys(password: &str, salt: &[u8]) -> Result<FileKeys, Error> {
     let params = argon2::Params::new(ARGON2_M_KIB, ARGON2_T, ARGON2_P, Some(32))
@@ -229,7 +235,7 @@ fn file_keys(password: &str, salt: &[u8]) -> Result<FileKeys, Error> {
         b"securechat key file mac",
         &mut mac_key,
     )?;
-    Ok((enc_key, mac_key))
+    Ok((Aes256Ctr::new_key(&enc_key)?, HmacSha512::new_key(&mac_key)))
 }
 
 /// Создание файла без перезаписи существующего; закрытый ключ — с правами 0600.

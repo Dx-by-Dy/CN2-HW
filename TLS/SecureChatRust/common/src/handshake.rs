@@ -16,7 +16,7 @@
 //! Подпись покрывает хеш рукопожатия, поэтому посредник не может подменить
 //! доли обмена ключами, передав настоящие открытые ключи пользователей.
 
-use std::io::BufReader;
+use std::io::{BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
 
 use crate::Error;
@@ -29,11 +29,11 @@ use crate::hello::{Hello, PROTOCOL_VERSION, validate_name};
 use crate::identity::Identity;
 use crate::record::{ContentType, Direction, DirectionKeys, RecordProtection};
 use crate::session::{
-    Role, SecureSession, SessionInfo, TcpReceiver, TcpSender, alert_error, send_alert,
+    RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo, TcpReceiver, TcpSender,
+    alert_error, send_alert,
 };
 use crate::trust::{PeerIdentity, TrustVerifier, fingerprint};
 
-const RANDOM_LEN: usize = 32;
 const CLIENT_AUTH_LABEL: &[u8] = b"securechat v1 client auth\0";
 const SERVER_AUTH_LABEL: &[u8] = b"securechat v1 server auth\0";
 
@@ -118,10 +118,16 @@ impl Transport {
         frame.write_to(&mut self.writer)
     }
 
+    /// Отправка уже закодированного кадра (запечатанной записи).
+    fn send_encoded(&mut self, frame: &[u8]) -> Result<(), Error> {
+        self.writer.write_all(frame)?;
+        Ok(())
+    }
+
     fn recv(&mut self, expected: FrameKind) -> Result<Frame, Error> {
         let frame = Frame::read_from(&mut self.reader)?;
         match frame.kind {
-            FrameKind::Alert => Err(alert_error(&frame)),
+            FrameKind::Alert => Err(alert_error(&frame.payload)),
             kind if kind == expected => Ok(frame),
             kind => Err(Error::Unexpected(format!(
                 "expected {}, got {}",
@@ -160,11 +166,13 @@ fn established<S: CipherSuite>(
         sender: Box::new(TcpSender {
             stream,
             protection: send,
+            buf: Vec::new(),
             closed: false,
         }),
         receiver: Box::new(TcpReceiver {
             reader,
             protection: recv,
+            buf: Vec::new(),
         }),
     })
 }
@@ -203,6 +211,22 @@ fn check_peer<S: CipherSuite>(
     Ok(())
 }
 
+/// Ключи обоих направлений; до конца рукопожатия MAC привязан к его хешу.
+fn session_keys<S: CipherSuite>(
+    shared: &[u8],
+    transcript: &[u8],
+    role: Role,
+) -> Result<(RecordProtection<S>, RecordProtection<S>), Error> {
+    let (out, inc) = match role {
+        Role::Client => (Direction::ClientToServer, Direction::ServerToClient),
+        Role::Server => (Direction::ServerToClient, Direction::ClientToServer),
+    };
+    Ok((
+        RecordProtection::new(DirectionKeys::derive(shared, transcript, out)?, transcript),
+        RecordProtection::new(DirectionKeys::derive(shared, transcript, inc)?, transcript),
+    ))
+}
+
 /// Сообщение, которое подписывает сторона при подтверждении личности.
 fn auth_message(label: &[u8], transcript: &[u8], randoms: &[&[u8]]) -> Vec<u8> {
     let mut m = label.to_vec();
@@ -213,26 +237,42 @@ fn auth_message(label: &[u8], transcript: &[u8], randoms: &[&[u8]]) -> Vec<u8> {
     m
 }
 
-fn split_auth<S: CipherSuite>(body: &[u8]) -> Result<(&[u8], &[u8]), Error> {
+fn send_auth<S: CipherSuite>(
+    t: &mut Transport,
+    send: &mut RecordProtection<S>,
+    random: &[u8; RANDOM_LEN],
+    signature: &[u8],
+) -> Result<(), Error> {
+    let frame = send.seal(ContentType::Auth, &[&random[..], signature].concat())?;
+    t.send_encoded(&frame)
+}
+
+/// Приём записи Auth: случайное сообщение собеседника и его подпись.
+fn recv_auth<S: CipherSuite>(
+    t: &mut Transport,
+    recv: &mut RecordProtection<S>,
+) -> Result<([u8; RANDOM_LEN], Vec<u8>), Error> {
+    let mut frame = t.recv(FrameKind::Record)?;
+    let (content, body) = recv.open_in_place(&mut frame.payload)?;
+    if content != ContentType::Auth {
+        return Err(Error::Unexpected(format!(
+            "expected Auth record, got {content:?}"
+        )));
+    }
     if body.len() != RANDOM_LEN + <S::Sig as SignatureScheme>::SIGNATURE_LEN {
         return Err(Error::Malformed(
             "authentication record has wrong length".into(),
         ));
     }
-    Ok(body.split_at(RANDOM_LEN))
+    let (random, signature) = body.split_at(RANDOM_LEN);
+    Ok((random.try_into().unwrap(), signature.to_vec()))
 }
 
-fn recv_auth<S: CipherSuite>(
-    t: &mut Transport,
-    recv: &mut RecordProtection<S>,
-) -> Result<Vec<u8>, Error> {
-    let frame = t.recv(FrameKind::Record)?;
-    match recv.open(&frame)? {
-        (ContentType::Auth, body) => Ok(body),
-        (other, _) => Err(Error::Unexpected(format!(
-            "expected Auth record, got {other:?}"
-        ))),
-    }
+fn session_id(client: &[u8; RANDOM_LEN], server: &[u8; RANDOM_LEN]) -> [u8; SESSION_ID_LEN] {
+    let mut id = [0u8; SESSION_ID_LEN];
+    id[..RANDOM_LEN].copy_from_slice(client);
+    id[RANDOM_LEN..].copy_from_slice(server);
+    id
 }
 
 fn run_client<S: CipherSuite>(
@@ -265,14 +305,8 @@ fn run_client<S: CipherSuite>(
 
     let shared = S::Kex::complete(kex_secret, &server.kex_share)?;
     let transcript = S::Hash::digest(&[&client_hello.encode(), &server_hello.encode()]);
-    let mut send = RecordProtection::<S>::new(
-        DirectionKeys::derive::<S>(&shared, &transcript, Direction::ClientToServer)?,
-        transcript.clone(),
-    );
-    let mut recv = RecordProtection::<S>::new(
-        DirectionKeys::derive::<S>(&shared, &transcript, Direction::ServerToClient)?,
-        transcript.clone(),
-    );
+    let transcript = transcript.as_ref();
+    let (mut send, mut recv) = session_keys::<S>(&shared, transcript, Role::Client)?;
     obs.stage(&format!(
         "{} key exchange complete, session keys derived",
         S::Kex::name()
@@ -281,38 +315,34 @@ fn run_client<S: CipherSuite>(
     let client_random = random_bytes::<RANDOM_LEN>()?;
     let signature = ctx.identity.sign(&auth_message(
         CLIENT_AUTH_LABEL,
-        &transcript,
+        transcript,
         &[&client_random],
     ));
-    t.send(&send.seal(
-        ContentType::Auth,
-        &[&client_random[..], &signature].concat(),
-    )?)?;
+    send_auth(t, &mut send, &client_random, &signature)?;
     obs.stage("Sent signed random message (client authentication)");
 
-    let body = recv_auth(t, &mut recv)?;
-    let (server_random, signature) = split_auth::<S>(&body)?;
+    let (server_random, signature) = recv_auth(t, &mut recv)?;
     S::Sig::verify(
         &server.identity_key,
         &auth_message(
             SERVER_AUTH_LABEL,
-            &transcript,
-            &[&client_random, server_random],
+            transcript,
+            &[&client_random, &server_random],
         ),
-        signature,
+        &signature,
     )?;
     obs.stage(&format!(
         "Server '{}' proved possession of its private key",
         server.name
     ));
 
-    let session_id = [&client_random[..], server_random].concat();
-    send.set_binding(session_id.clone());
-    recv.set_binding(session_id.clone());
+    let session_id = session_id(&client_random, &server_random);
+    send.set_binding(&session_id);
+    recv.set_binding(&session_id);
     let info = SessionInfo {
         role: Role::Client,
         peer_name: server.name,
-        peer_public_key: server.identity_key,
+        peer_public_key: server.identity_key.into_boxed_slice(),
         peer_addr: t.peer_addr,
         suite: S::ID,
         session_id,
@@ -343,25 +373,18 @@ fn run_server<S: CipherSuite>(
     obs.stage(&format!("Sent ServerHello as '{}'", ctx.identity.name()));
 
     let transcript = S::Hash::digest(&[&client_hello.encode(), &server_hello.encode()]);
-    let mut send = RecordProtection::<S>::new(
-        DirectionKeys::derive::<S>(&shared, &transcript, Direction::ServerToClient)?,
-        transcript.clone(),
-    );
-    let mut recv = RecordProtection::<S>::new(
-        DirectionKeys::derive::<S>(&shared, &transcript, Direction::ClientToServer)?,
-        transcript.clone(),
-    );
+    let transcript = transcript.as_ref();
+    let (mut send, mut recv) = session_keys::<S>(&shared, transcript, Role::Server)?;
     obs.stage(&format!(
         "{} key exchange complete, session keys derived",
         S::Kex::name()
     ));
 
-    let body = recv_auth(t, &mut recv)?;
-    let (client_random, signature) = split_auth::<S>(&body)?;
+    let (client_random, signature) = recv_auth(t, &mut recv)?;
     S::Sig::verify(
         &client.identity_key,
-        &auth_message(CLIENT_AUTH_LABEL, &transcript, &[client_random]),
-        signature,
+        &auth_message(CLIENT_AUTH_LABEL, transcript, &[&client_random]),
+        &signature,
     )?;
     obs.stage(&format!(
         "Client '{}' proved possession of its private key",
@@ -371,22 +394,19 @@ fn run_server<S: CipherSuite>(
     let server_random = random_bytes::<RANDOM_LEN>()?;
     let signature = ctx.identity.sign(&auth_message(
         SERVER_AUTH_LABEL,
-        &transcript,
-        &[client_random, &server_random],
+        transcript,
+        &[&client_random, &server_random],
     ));
-    t.send(&send.seal(
-        ContentType::Auth,
-        &[&server_random[..], &signature].concat(),
-    )?)?;
+    send_auth(t, &mut send, &server_random, &signature)?;
     obs.stage("Sent signed random message (server authentication)");
 
-    let session_id = [client_random, &server_random[..]].concat();
-    send.set_binding(session_id.clone());
-    recv.set_binding(session_id.clone());
+    let session_id = session_id(&client_random, &server_random);
+    send.set_binding(&session_id);
+    recv.set_binding(&session_id);
     let info = SessionInfo {
         role: Role::Server,
         peer_name: client.name,
-        peer_public_key: client.identity_key,
+        peer_public_key: client.identity_key.into_boxed_slice(),
         peer_addr: t.peer_addr,
         suite: S::ID,
         session_id,

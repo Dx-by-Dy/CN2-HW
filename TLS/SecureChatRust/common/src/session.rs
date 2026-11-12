@@ -1,12 +1,17 @@
 //! Установленная сессия: отправка и приём сообщений по защищённому каналу.
 
-use std::io::BufReader;
+use std::io::{BufReader, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 
 use crate::Error;
 use crate::crypto::{CipherSuite, SuiteId};
-use crate::frame::{Frame, FrameKind};
+use crate::frame::{Frame, FrameKind, read_frame_into};
 use crate::record::{ContentType, RecordProtection};
+
+/// Длина случайного сообщения каждой стороны.
+pub const RANDOM_LEN: usize = 32;
+/// Идентификатор сессии: случайные сообщения клиента и сервера.
+pub const SESSION_ID_LEN: usize = 2 * RANDOM_LEN;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -19,17 +24,17 @@ pub enum Role {
 pub struct SessionInfo {
     pub role: Role,
     pub peer_name: String,
-    pub peer_public_key: Vec<u8>,
+    pub peer_public_key: Box<[u8]>,
     pub peer_addr: SocketAddr,
     pub suite: SuiteId,
     /// Случайное сообщение клиента ‖ случайное сообщение сервера.
-    pub session_id: Vec<u8>,
+    pub session_id: [u8; SESSION_ID_LEN],
 }
 
 impl SessionInfo {
     /// Короткая запись идентификатора сессии для журнала.
     pub fn short_id(&self) -> String {
-        hex::encode(&self.session_id[..8.min(self.session_id.len())])
+        hex::encode(&self.session_id[..8])
     }
 
     /// Описание сессии для журнала.
@@ -44,10 +49,11 @@ impl SessionInfo {
     }
 }
 
-/// Что пришло от собеседника.
+/// Что пришло от собеседника. Сообщение лежит во внутреннем буфере
+/// получателя и действительно до следующего вызова `receive`.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Incoming {
-    Message(Vec<u8>),
+pub enum Incoming<'a> {
+    Message(&'a [u8]),
     /// Собеседник штатно завершил сессию.
     Closed,
 }
@@ -67,7 +73,7 @@ pub trait MessageSender: Send {
 
 /// Принимающая половина защищённого канала.
 pub trait MessageReceiver: Send {
-    fn receive(&mut self) -> Result<Incoming, Error>;
+    fn receive(&mut self) -> Result<Incoming<'_>, Error>;
 }
 
 /// Сессия, разделённая на половины для работы из разных потоков.
@@ -80,6 +86,8 @@ pub struct SecureSession {
 pub(crate) struct TcpSender<S: CipherSuite> {
     pub(crate) stream: TcpStream,
     pub(crate) protection: RecordProtection<S>,
+    /// Переиспользуемый буфер кадра.
+    pub(crate) buf: Vec<u8>,
     pub(crate) closed: bool,
 }
 
@@ -97,8 +105,9 @@ impl<S: CipherSuite> MessageSender for TcpSender<S> {
     fn send(&mut self, data: &[u8]) -> Result<(), Error> {
         self.ensure_open()?;
         self.protection
-            .seal(ContentType::Data, data)?
-            .write_to(&mut self.stream)
+            .seal_frame(ContentType::Data, data, &mut self.buf)?;
+        self.stream.write_all(&self.buf)?;
+        Ok(())
     }
 
     fn close(&mut self) -> Result<(), Error> {
@@ -106,8 +115,8 @@ impl<S: CipherSuite> MessageSender for TcpSender<S> {
         self.closed = true;
         let result = self
             .protection
-            .seal(ContentType::Close, &[])
-            .and_then(|f| f.write_to(&mut self.stream));
+            .seal_frame(ContentType::Close, &[], &mut self.buf)
+            .and_then(|()| Ok(self.stream.write_all(&self.buf)?));
         let _ = self.stream.shutdown(Shutdown::Both);
         result
     }
@@ -133,15 +142,25 @@ impl<S: CipherSuite> MessageSender for TcpSender<S> {
 pub(crate) struct TcpReceiver<S: CipherSuite> {
     pub(crate) reader: BufReader<TcpStream>,
     pub(crate) protection: RecordProtection<S>,
+    /// Переиспользуемый буфер кадра; расшифровка выполняется в нём на месте.
+    pub(crate) buf: Vec<u8>,
 }
 
 impl<S: CipherSuite> MessageReceiver for TcpReceiver<S> {
-    fn receive(&mut self) -> Result<Incoming, Error> {
-        let frame = Frame::read_from(&mut self.reader)?;
-        if frame.kind == FrameKind::Alert {
-            return Err(alert_error(&frame));
+    fn receive(&mut self) -> Result<Incoming<'_>, Error> {
+        let (kind, len) = read_frame_into(&mut self.reader, &mut self.buf)?;
+        let payload = &mut self.buf[..len];
+        match kind {
+            FrameKind::Record => {}
+            FrameKind::Alert => return Err(alert_error(payload)),
+            other => {
+                return Err(Error::Unexpected(format!(
+                    "{} after handshake",
+                    other.name()
+                )));
+            }
         }
-        match self.protection.open(&frame)? {
+        match self.protection.open_in_place(payload)? {
             (ContentType::Data, data) => Ok(Incoming::Message(data)),
             (ContentType::Close, _) => Ok(Incoming::Closed),
             (ContentType::Auth, _) => Err(Error::Unexpected(
@@ -158,6 +177,6 @@ pub(crate) fn send_alert(stream: &mut TcpStream, reason: &str) {
     let _ = Frame::new(FrameKind::Alert, reason).write_to(stream);
 }
 
-pub(crate) fn alert_error(frame: &Frame) -> Error {
-    Error::PeerAlert(String::from_utf8_lossy(&frame.payload).into_owned())
+pub(crate) fn alert_error(payload: &[u8]) -> Error {
+    Error::PeerAlert(String::from_utf8_lossy(payload).into_owned())
 }
