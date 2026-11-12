@@ -31,9 +31,10 @@ use crate::frame::{Frame, FrameKind};
 use crate::hello::{Hello, PROTOCOL_VERSION, validate_name};
 use crate::identity::Identity;
 use crate::record::{ContentType, Direction, DirectionKeys, RecordProtection};
+use crate::sender::SessionSender;
 use crate::session::{
     RANDOM_LEN, READ_BUFFER_BYTES, Role, SESSION_ID_LEN, SecureSession, SessionInfo,
-    SessionReceiver, SessionSender, alert_error, alert_frame,
+    SessionReceiver, alert_error, alert_frame,
 };
 use crate::trust::{PeerIdentity, TrustVerifier, fingerprint};
 

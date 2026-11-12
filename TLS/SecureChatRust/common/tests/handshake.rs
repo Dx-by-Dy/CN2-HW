@@ -260,3 +260,47 @@ fn key_file_roundtrip_and_wrong_password() {
         Err(Error::KeyFile(_))
     ));
 }
+
+/// `close` сразу после пачки: всё из очереди уходит раньше записи Close.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_flushes_queued_messages() {
+    let alice = Identity::generate("alice").unwrap();
+    let bob = leak("bob");
+    let (c, mut s) = pair(SuiteId::X25519, &alice, bob).await;
+    const N: u32 = 3_000;
+    for n in 0..N {
+        c.sender.send(n.to_be_bytes().to_vec()).await.unwrap();
+    }
+    c.sender.close().await.unwrap();
+    for n in 0..N {
+        assert_eq!(
+            s.receiver.receive().await.unwrap(),
+            Incoming::Message(&n.to_be_bytes()[..])
+        );
+    }
+    assert_eq!(s.receiver.receive().await.unwrap(), Incoming::Closed);
+}
+
+/// Удаление всех клонов отправителя закрывает передачу (после отправки очереди).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dropping_all_senders_closes_the_write_side() {
+    let alice = Identity::generate("alice").unwrap();
+    let bob = leak("bob");
+    let (c, mut s) = pair(SuiteId::X25519, &alice, bob).await;
+    let clone = c.sender.clone();
+    for _ in 0..100 {
+        clone.send(&b"queued"[..]).await.unwrap();
+    }
+    drop(clone);
+    drop(c.sender);
+    for _ in 0..100 {
+        assert_eq!(
+            s.receiver.receive().await.unwrap(),
+            Incoming::Message(&b"queued"[..])
+        );
+    }
+    assert!(matches!(
+        s.receiver.receive().await,
+        Err(Error::ConnectionClosed)
+    ));
+}
