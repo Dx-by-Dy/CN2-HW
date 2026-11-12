@@ -41,7 +41,7 @@ struct Args {
     /// (ITIMER_PROF на Linux ограничен частотой таймера ядра, обычно ~1000 Гц.)
     #[arg(long, default_value_t = 999)]
     frequency: i32,
-    /// Cipher suite for the handshake scenario
+    /// Cipher suite for the handshake scenario (`all` profiles every suite)
     #[arg(long, default_value = "x25519")]
     suite: SuiteId,
 }
@@ -161,8 +161,139 @@ fn classify(names: &[String]) -> Option<&'static str> {
         .map(|(c, _)| *c)
 }
 
+/// Flamegraph с читаемыми подписями: короткие имена, без служебных кадров.
+/// Ширина прямоугольника — доля сэмплов, поэтому подгонять её под подпись нельзя;
+/// вместо этого укорачиваются подписи и убираются лишние этажи стека.
+fn write_flamegraph(report: &pprof::Report, name: &str, path: &std::path::Path) {
+    let mut folded: HashMap<String, isize> = HashMap::new();
+    for (frames, &count) in &report.data {
+        // От main к вершине стека.
+        let names: Vec<String> = frames
+            .frames
+            .iter()
+            .flatten()
+            .map(|s| s.name())
+            .rev()
+            .collect();
+        *folded.entry(fold_stack(&names)).or_default() += count;
+    }
+    let lines: Vec<String> = folded
+        .iter()
+        .map(|(stack, n)| format!("{stack} {n}"))
+        .collect();
+
+    let mut options = pprof::flamegraph::Options::default();
+    options.title = format!("SecureChat: {name}");
+    options.subtitle = Some(
+        "Box width = share of CPU samples. Open the SVG in a browser and click a box to zoom."
+            .into(),
+    );
+    options.image_width = Some(1800);
+    // Прямоугольники уже 0,5 пикселя не рисуются: файл меньше, картина та же.
+    options.min_width = 0.5;
+    let file = File::create(path).expect("create flamegraph file");
+    pprof::flamegraph::from_lines(&mut options, lines.iter().map(String::as_str), file)
+        .expect("write flamegraph");
+}
+
+/// Стек в формате collapsed stacks (`a;b;c`) с короткими именами.
+fn fold_stack(root_to_leaf: &[String]) -> String {
+    // Служебные кадры у основания (запуск потока, main, catch_unwind) не нужны:
+    // стек начинается с первого кадра нашего кода, если он есть.
+    let start = root_to_leaf
+        .iter()
+        .position(|n| n.contains("bench::scenarios") || n.contains("common::"))
+        .or_else(|| root_to_leaf.iter().position(|n| n.contains("tokio::")))
+        .unwrap_or(0);
+    let mut out: Vec<String> = Vec::new();
+    for name in &root_to_leaf[start..] {
+        let Some(short) = short_name(name) else {
+            continue;
+        };
+        // Цепочка кадров tokio сворачивается в один.
+        let short = if name.contains("tokio::") {
+            "[tokio runtime]".to_string()
+        } else {
+            short
+        };
+        if out.last() != Some(&short) {
+            out.push(short);
+        }
+    }
+    if out.is_empty() {
+        out.push(
+            root_to_leaf
+                .last()
+                .and_then(|n| short_name(n))
+                .unwrap_or_else(|| "?".into()),
+        );
+    }
+    out.join(";")
+}
+
+/// Короткое имя функции или `None` для встроенных вспомогательных функций языка.
+fn short_name(name: &str) -> Option<String> {
+    const HELPERS: &[&str] = &[
+        "core::", "<core::", "<u8>", "<u64>", "<usize>", "<*", "<[", "<&",
+    ];
+    if HELPERS.iter().any(|h| name.starts_with(h)) {
+        return None;
+    }
+    // `<Type<..> as Trait<..>>::method` → `Type::method`.
+    let mut s = name.to_string();
+    if s.starts_with('<')
+        && let Some(end) = matching_angle(&s)
+    {
+        let inner = &s[1..end];
+        let ty = inner.split(" as ").next().unwrap_or(inner);
+        s = format!("{ty}{}", &s[end + 1..]);
+    }
+    let mut plain = String::new();
+    let mut depth = 0usize;
+    let mut prev = ' ';
+    for c in s.chars() {
+        match c {
+            '<' => depth += 1,
+            '>' if prev != '-' && depth > 0 => depth -= 1,
+            _ if depth == 0 => plain.push(c),
+            _ => {}
+        }
+        prev = c;
+    }
+    // Без замыканий, ссылок и длинного пути модулей: последние два сегмента.
+    let segments: Vec<&str> = plain
+        .trim_start_matches("&mut ")
+        .trim_start_matches('&')
+        .trim_start_matches("dyn ")
+        .split("::")
+        .filter(|seg| !seg.starts_with('{') && !seg.is_empty())
+        .collect();
+    let keep = segments.len().saturating_sub(2);
+    Some(segments[keep..].join("::"))
+}
+
+/// Индекс `>`, закрывающего первую `<`.
+fn matching_angle(s: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut prev = ' ';
+    for (i, c) in s.char_indices() {
+        match c {
+            '<' => depth += 1,
+            '>' if prev != '-' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+        prev = c;
+    }
+    None
+}
+
 /// Профилирование одного сценария: таблица категорий и flamegraph.
-fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) {
+fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) -> String {
     let guard = pprof::ProfilerGuardBuilder::default()
         .frequency(args.frequency)
         .build()
@@ -171,14 +302,7 @@ fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) {
     let report = guard.report().build().expect("build report");
 
     let path = args.out.join(format!("{name}.svg"));
-    let mut options = pprof::flamegraph::Options::default();
-    options.title = format!("SecureChat: {name}");
-    // Кадры уже 1 пикселя не рисуются: файл в разы меньше, картина та же.
-    options.min_width = 1.0;
-    let file = File::create(&path).expect("create flamegraph file");
-    report
-        .flamegraph_with_options(file, &mut options)
-        .expect("write flamegraph");
+    write_flamegraph(&report, name, &path);
 
     let mut totals: HashMap<&str, isize> = HashMap::new();
     let mut other: HashMap<String, isize> = HashMap::new();
@@ -221,28 +345,30 @@ fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) {
         }
     }
 
-    println!(
-        "\n### {name}: {all} samples, flamegraph: {}\n",
-        path.display()
-    );
-    println!("| Category | Samples | Share |");
-    println!("|----------|---------|-------|");
+    use std::fmt::Write as _;
+    let mut md = String::new();
+    let _ = writeln!(md, "### {name}: {all} samples, flamegraph `{name}.svg`\n");
+    let _ = writeln!(md, "| Category | Samples | Share |");
+    let _ = writeln!(md, "|----------|---------|-------|");
     let mut rows: Vec<_> = totals.into_iter().collect();
     rows.push(("other", other_total));
     rows.sort_by_key(|(_, n)| -n);
     for (c, n) in rows {
         if n > 0 {
-            println!("| {c} | {n} | {:.1}% |", 100.0 * n as f64 / all as f64);
+            let share = 100.0 * n as f64 / all as f64;
+            let _ = writeln!(md, "| {c} | {n} | {share:.1}% |");
         }
     }
+    println!("\n{md}");
     let mut top: Vec<_> = other.into_iter().collect();
     top.sort_by_key(|(_, n)| -n);
     if !top.is_empty() {
-        println!("\nTop uncategorized leaf functions:");
+        println!("Top uncategorized leaf functions:");
         for (f, n) in top.into_iter().take(8) {
             println!("  {n:>6}  {f}");
         }
     }
+    md
 }
 
 fn main() {
@@ -251,30 +377,50 @@ fn main() {
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let peers = Arc::new(Peers::new());
     let wants = |s: Scenario| args.scenario == Scenario::All || args.scenario == s;
+    let mut summary = Vec::new();
 
     if wants(Scenario::Record) {
         scenarios::record(1024, 100_000);
-        profile("record", &args, || {
+        summary.push(profile("record", &args, || {
             scenarios::record(1024, 1_000_000);
-        });
+        }));
     }
     if wants(Scenario::Stream) {
         rt.block_on(scenarios::stream(&peers, SuiteId::X25519, 1024, 100_000));
-        profile("stream", &args, || {
+        summary.push(profile("stream", &args, || {
             rt.block_on(scenarios::stream(&peers, SuiteId::X25519, 1024, 1_000_000));
-        });
+        }));
     }
     if wants(Scenario::Pingpong) {
         rt.block_on(scenarios::pingpong(&peers, SuiteId::X25519, 1024, 5_000));
-        profile("pingpong", &args, || {
+        summary.push(profile("pingpong", &args, || {
             rt.block_on(scenarios::pingpong(&peers, SuiteId::X25519, 1024, 100_000));
-        });
+        }));
     }
     if wants(Scenario::Handshake) {
-        rt.block_on(scenarios::handshakes(peers.clone(), args.suite, 300, 1));
-        let name = format!("handshake-{}", args.suite.cli_name());
-        profile(&name, &args, || {
-            rt.block_on(scenarios::handshakes(peers.clone(), args.suite, 5_000, 1));
-        });
+        // В режиме all — все наборы, иначе только выбранный.
+        let suites = if args.scenario == Scenario::All {
+            SuiteId::ALL.to_vec()
+        } else {
+            vec![args.suite]
+        };
+        for suite in suites {
+            rt.block_on(scenarios::handshakes(peers.clone(), suite, 300, 1));
+            let name = format!("handshake-{}", suite.cli_name());
+            summary.push(profile(&name, &args, || {
+                rt.block_on(scenarios::handshakes(peers.clone(), suite, 5_000, 1));
+            }));
+        }
+    }
+
+    // Сводка всех профилей одного запуска: числа в README берутся отсюда.
+    if args.scenario == Scenario::All {
+        let path = args.out.join("summary.md");
+        let text = format!(
+            "# Profiles\n\nGenerated by `target/profiling/profile all --out bench/profiles`.\n\n{}",
+            summary.join("\n")
+        );
+        std::fs::write(&path, text).expect("write summary");
+        println!("Summary written to {}", path.display());
     }
 }

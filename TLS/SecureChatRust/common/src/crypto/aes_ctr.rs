@@ -32,10 +32,16 @@ impl SymmetricCipher for Aes256Ctr {
             .map_err(|_| Error::Crypto("AES-256 key must be 32 bytes".into()))
     }
 
+    // Встраивается: в CTR шифрование и расшифровка — один код, без встраивания
+    // компоновщик склеивает их, и в профиле отправка выглядит как `decrypt`.
+    #[inline]
     fn encrypt_in_place(key: &Aes256, iv: &[u8; 16], data: &mut [u8]) -> Result<(), Error> {
         apply(key, iv, data)
     }
 
+    // Встраивается: в CTR шифрование и расшифровка — один код, без встраивания
+    // компоновщик склеивает их, и в профиле отправка выглядит как `decrypt`.
+    #[inline]
     fn decrypt_in_place(key: &Aes256, iv: &[u8; 16], data: &mut [u8]) -> Result<(), Error> {
         apply(key, iv, data)
     }
