@@ -1,0 +1,39 @@
+Loopback TCP MSS: 32741 bytes
+stream [queue=16]: warm-up 1/1: 1003783.68 msg/s
+stream [queue=16]: run 1/5: 1010516.00 msg/s
+stream [queue=16]: run 2/5: 991595.81 msg/s
+stream [queue=16]: run 3/5: 1003216.38 msg/s
+stream [queue=16]: run 4/5: 1003369.51 msg/s
+stream [queue=16]: run 5/5: 1001328.15 msg/s
+stream [queue=64]: warm-up 1/1: 1201992.32 msg/s
+stream [queue=64]: run 1/5: 1158566.24 msg/s
+stream [queue=64]: run 2/5: 1218426.37 msg/s
+stream [queue=64]: run 3/5: 1215613.95 msg/s
+stream [queue=64]: run 4/5: 1211453.58 msg/s
+stream [queue=64]: run 5/5: 1191423.04 msg/s
+stream [queue=256]: warm-up 1/1: 1218417.06 msg/s
+stream [queue=256]: run 1/5: 1222661.60 msg/s
+stream [queue=256]: run 2/5: 1227635.18 msg/s
+stream [queue=256]: run 3/5: 1233953.53 msg/s
+stream [queue=256]: run 4/5: 1218865.79 msg/s
+stream [queue=256]: run 5/5: 1234831.46 msg/s
+stream [queue=1024]: warm-up 1/1: 1198909.08 msg/s
+stream [queue=1024]: run 1/5: 1209333.34 msg/s
+stream [queue=1024]: run 2/5: 1196279.37 msg/s
+stream [queue=1024]: run 3/5: 1215744.10 msg/s
+stream [queue=1024]: run 4/5: 1175005.80 msg/s
+stream [queue=1024]: run 5/5: 1217605.09 msg/s
+stream [queue=4096]: warm-up 1/1: 1232254.88 msg/s
+stream [queue=4096]: run 1/5: 1241527.20 msg/s
+stream [queue=4096]: run 2/5: 1246946.93 msg/s
+stream [queue=4096]: run 3/5: 1241324.51 msg/s
+stream [queue=4096]: run 4/5: 1216565.71 msg/s
+stream [queue=4096]: run 5/5: 1235378.09 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| queue=16 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1002005 | 46143946 | 6793 | 0.7% | 991596 | 1010516 |
+| queue=64 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1199097 | 625187834 | 25004 | 2.1% | 1158566 | 1218426 |
+| queue=256 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1227590 | 48334053 | 6952 | 0.6% | 1218866 | 1234831 |
+| queue=1024 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1202794 | 311115333 | 17638 | 1.5% | 1175006 | 1217605 |
+| queue=4096 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1236348 | 139051672 | 11792 | 1.0% | 1216566 | 1246947 |

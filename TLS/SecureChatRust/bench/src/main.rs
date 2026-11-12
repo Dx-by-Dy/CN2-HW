@@ -68,10 +68,10 @@ struct Args {
     /// Read buffer size in bytes (suffixes K, M) [default: 64K]
     #[arg(long, value_delimiter = ',', value_parser = parse_bytes)]
     read_buffer: Vec<usize>,
-    /// Burst detection gap in microseconds [default: 10]
+    /// Burst detection gap in microseconds [default: 5]
     #[arg(long, value_delimiter = ',')]
     burst_gap: Vec<u64>,
-    /// Send queue capacity in messages [default: 1024]
+    /// Send queue capacity in messages [default: 256]
     #[arg(long, value_delimiter = ',')]
     queue: Vec<usize>,
 }

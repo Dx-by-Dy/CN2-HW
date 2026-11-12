@@ -1,0 +1,53 @@
+Loopback TCP MSS: 1448 bytes
+stream [read=4K]: warm-up 1/1: 317953.85 msg/s
+stream [read=4K]: run 1/5: 338761.86 msg/s
+stream [read=4K]: run 2/5: 341454.52 msg/s
+stream [read=4K]: run 3/5: 325296.06 msg/s
+stream [read=4K]: run 4/5: 290289.66 msg/s
+stream [read=4K]: run 5/5: 303532.80 msg/s
+stream [read=8K]: warm-up 1/1: 358129.96 msg/s
+stream [read=8K]: run 1/5: 383294.32 msg/s
+stream [read=8K]: run 2/5: 338882.38 msg/s
+stream [read=8K]: run 3/5: 372051.05 msg/s
+stream [read=8K]: run 4/5: 343882.70 msg/s
+stream [read=8K]: run 5/5: 301649.47 msg/s
+stream [read=16K]: warm-up 1/1: 393790.79 msg/s
+stream [read=16K]: run 1/5: 394574.49 msg/s
+stream [read=16K]: run 2/5: 366145.70 msg/s
+stream [read=16K]: run 3/5: 342103.65 msg/s
+stream [read=16K]: run 4/5: 336966.90 msg/s
+stream [read=16K]: run 5/5: 390295.40 msg/s
+stream [read=32K]: warm-up 1/1: 392023.36 msg/s
+stream [read=32K]: run 1/5: 388854.55 msg/s
+stream [read=32K]: run 2/5: 378026.62 msg/s
+stream [read=32K]: run 3/5: 389381.56 msg/s
+stream [read=32K]: run 4/5: 395915.94 msg/s
+stream [read=32K]: run 5/5: 394467.54 msg/s
+stream [read=64K]: warm-up 1/1: 393656.20 msg/s
+stream [read=64K]: run 1/5: 375651.55 msg/s
+stream [read=64K]: run 2/5: 386660.36 msg/s
+stream [read=64K]: run 3/5: 395168.21 msg/s
+stream [read=64K]: run 4/5: 393762.41 msg/s
+stream [read=64K]: run 5/5: 379874.55 msg/s
+stream [read=128K]: warm-up 1/1: 374226.57 msg/s
+stream [read=128K]: run 1/5: 392498.14 msg/s
+stream [read=128K]: run 2/5: 392430.93 msg/s
+stream [read=128K]: run 3/5: 394558.59 msg/s
+stream [read=128K]: run 4/5: 371750.93 msg/s
+stream [read=128K]: run 5/5: 391819.93 msg/s
+stream [read=256K]: warm-up 1/1: 391111.48 msg/s
+stream [read=256K]: run 1/5: 394560.33 msg/s
+stream [read=256K]: run 2/5: 382888.14 msg/s
+stream [read=256K]: run 3/5: 382109.36 msg/s
+stream [read=256K]: run 4/5: 366298.97 msg/s
+stream [read=256K]: run 5/5: 387385.27 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| read=4K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 319867 | 498534220 | 22328 | 7.0% | 290290 | 341455 |
+| read=8K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 347952 | 1018146267 | 31908 | 9.2% | 301649 | 383294 |
+| read=16K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 366017 | 705186013 | 26555 | 7.3% | 336967 | 394574 |
+| read=32K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 389329 | 49440997 | 7031 | 1.8% | 378027 | 395916 |
+| read=64K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 386223 | 72277298 | 8502 | 2.2% | 375652 | 395168 |
+| read=128K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 388612 | 89908724 | 9482 | 2.4% | 371751 | 394559 |
+| read=256K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 382648 | 107995977 | 10392 | 2.7% | 366299 | 394560 |

@@ -6,7 +6,8 @@
 # conntrack), которые добавляют около 3 мкс к кругу, так что сравнение честное.
 # Результаты: bench/results/<эксперимент>-<сеть>.txt (полный вывод bench).
 #
-#   bench/sweep.sh [runtime] [batch] ...   (без аргументов — все эксперименты)
+#   bench/sweep.sh [runtime] [batch] [read_buffer] [burst_gap] [queue]
+#   (без аргументов — все эксперименты)
 set -eu
 cd "$(dirname "$0")/.."
 cargo build --release -p bench
@@ -37,7 +38,28 @@ batch() {
     run batch-stream-16k stream --size 16384 --count 50000 $grid
 }
 
-[ $# -eq 0 ] && set -- runtime batch
+read_buffer() {
+    grid="--layout split --workers 0 --read-buffer 4K,8K,16K,32K,64K,128K,256K"
+    run read-stream-64 stream --size 64 --count 1000000 $grid
+    run read-stream-1k stream --size 1024 $grid
+    run read-stream-16k stream --size 16384 --count 50000 $grid
+}
+
+# Порог пачки: при 0 пачек не бывает (всё быстрым путём), при большом пороге
+# одиночные сообщения пинг-понга тоже считаются пачкой и идут через очередь.
+burst_gap() {
+    grid="--layout split --workers 1,0 --burst-gap 0,1,2,5,10,20,50,100"
+    run gap-stream stream $grid
+    run gap-pingpong pingpong $grid
+}
+
+queue() {
+    grid="--layout split --workers 0 --queue 16,64,256,1024,4096"
+    run queue-stream-64 stream --size 64 --count 1000000 $grid
+    run queue-stream-1k stream --size 1024 $grid
+}
+
+[ $# -eq 0 ] && set -- runtime batch read_buffer burst_gap queue
 for experiment in "$@"; do
     "$experiment"
 done
