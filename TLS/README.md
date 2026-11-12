@@ -125,39 +125,26 @@ target/release/client 127.0.0.1 5000 -n alice -k keys/alice.key --kex x25519
 
 ```mermaid
 flowchart TB
-    subgraph apps["Приложения"]
-        client["client<br/>одна сессия"]
-        server["server<br/>много сессий, /connect"]
-        bench["bench, profile<br/>замеры и профили"]
-    end
+    apps["Приложения<br/>client: одна сессия · server: много сессий, /connect · bench, profile"]
     subgraph lib["common: библиотека"]
         hs["handshake<br/>connect, accept"]
         io["SessionSender, SessionReceiver<br/>ввод-вывод на tokio"]
-        rec["RecordProtection, обобщен по набору S<br/>уровень записей"]
-        trust["trust, known_peers<br/>доверие к ключам (TOFU)"]
-        id["identity<br/>ключ в файле под паролем"]
-        frame["frame<br/>кадры поверх TCP"]
-        subgraph core["Криптографическое ядро"]
-            traits["трейты: KeyExchange, SignatureScheme,<br/>SymmetricCipher, MacAlgorithm,<br/>HashFunction, KeyDerivation, CipherSuite"]
-            impls["реализации: X25519, ML-KEM-768, Hybrid,<br/>Ed25519, AES-256-CTR, HMAC-SHA-512,<br/>SHA-512, HKDF-SHA-512"]
-        end
+        trust["trust, known_peers<br/>доверие к ключам"]
+        id["identity<br/>ключ под паролем"]
+        rec["RecordProtection<br/>уровень записей"]
+        core["Криптографическое ядро<br/>трейты и реализации"]
+        frame["frame<br/>кадры"]
     end
     tcp[("TCP")]
-    client --> hs
-    server --> hs
-    bench --> hs
-    client --> io
-    server --> io
-    bench --> io
+    apps --> hs
+    apps --> io
     hs --> trust
     hs --> id
     hs --> rec
     io --> rec
-    hs --> traits
-    rec --> traits
-    impls -. реализуют .-> traits
-    io --> frame
+    rec --> core
     hs --> frame
+    io --> frame
     frame --> tcp
 ```
 
@@ -386,18 +373,21 @@ flowchart LR
 **Шаг 7. Получатель** проверяет в строгом порядке и расшифровывает только проверенное:
 
 ```mermaid
-flowchart TD
-    R["Кадр Record из сокета"] --> L{"Длина не меньше<br/>9 + 64?"}
-    L -- нет --> E1(["Malformed: Alert, разрыв"])
-    L -- да --> M{"HMAC совпал?<br/>сравнение за постоянное время"}
-    M -- нет --> E2(["BadMac: Alert, разрыв"])
-    M -- да --> S{"seq равен<br/>ожидаемому?"}
-    S -- нет --> E3(["BadSequence: Alert, разрыв"])
-    S -- да --> T{"Тип записи<br/>известен и уместен?"}
-    T -- нет --> E4(["Unexpected: Alert, разрыв"])
-    T -- да --> D["Расшифровать на месте"]
-    D --> OK(["Сообщение приложению, ожидаемый seq + 1"])
+flowchart LR
+    R["Кадр Record"] --> L{"длина<br/>не меньше 73?"}
+    L -- да --> M{"HMAC<br/>совпал?"}
+    M -- да --> S{"seq<br/>ожидаемый?"}
+    S -- да --> T{"тип записи<br/>уместен?"}
+    T -- да --> D["расшифровать<br/>на месте"]
+    D --> OK(["приложению,<br/>ждать seq + 1"])
+    L -- нет --> E1(["Malformed"])
+    M -- нет --> E2(["BadMac"])
+    S -- нет --> E3(["BadSequence"])
+    T -- нет --> E4(["Unexpected"])
 ```
+
+Любой отказ заканчивается кадром Alert с причиной и разрывом соединения. HMAC сравнивается за
+постоянное время.
 
 ### 2. Взгляд атакующего
 
@@ -532,6 +522,7 @@ sequenceDiagram
 ### Как менялась скорость
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#4C72B0"}}}}%%
 xychart-beta
     title "Поток сообщений по 1 КиБ, тысяч в секунду"
     x-axis ["sync", "sync без выделений", "tokio, очередь", "tokio, быстрый путь"]
@@ -540,6 +531,7 @@ xychart-beta
 ```
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#4C72B0"}}}}%%
 xychart-beta
     title "Время круга (пинг-понг), мкс, меньше лучше"
     x-axis ["sync без выделений", "tokio, очередь", "tokio, быстрый путь"]
@@ -556,52 +548,56 @@ xychart-beta
 [`SecureChatRust/bench/profiles/`](SecureChatRust/bench/profiles/) в виде flamegraph.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pieSectionTextColor": "#ffffff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#ffffff", "pieTitleTextSize": "20px", "pieSectionTextSize": "15px", "pieLegendTextSize": "15px", "pieOpacity": "0.95", "pie1": "#C44E52", "pie2": "#937860", "pie3": "#DD8452", "pie4": "#8C8C8C"}}}%%
 pie showData title Запись в памяти, 3826 сэмплов, процент
     "SHA-512 (HMAC)" : 84.7
-    "AES-256-CTR" : 12.5
     "memcpy" : 2.6
+    "AES-256-CTR" : 12.5
     "прочее" : 0.2
 ```
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pieSectionTextColor": "#ffffff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#ffffff", "pieTitleTextSize": "20px", "pieSectionTextSize": "15px", "pieLegendTextSize": "15px", "pieOpacity": "0.95", "pie1": "#4C72B0", "pie2": "#C44E52", "pie3": "#8172B3", "pie4": "#DD8452", "pie5": "#937860"}}}%%
 pie showData title Поток сообщений, 3387 сэмплов, процент
-    "SHA-512 (HMAC)" : 77.3
-    "AES-256-CTR" : 10.7
     "ядро: read, write, epoll" : 3.7
+    "SHA-512 (HMAC)" : 77.3
     "tokio и futex" : 4.4
-    "memcpy и аллокатор" : 3.4
-    "часы" : 0.6
+    "AES-256-CTR" : 10.7
+    "memcpy, аллокатор, часы" : 4.0
 ```
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pieSectionTextColor": "#ffffff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#ffffff", "pieTitleTextSize": "20px", "pieSectionTextSize": "15px", "pieLegendTextSize": "15px", "pieOpacity": "0.95", "pie1": "#4C72B0", "pie2": "#DD8452", "pie3": "#64B5CD", "pie4": "#8C8C8C", "pie5": "#8172B3", "pie6": "#C44E52"}}}%%
 pie showData title Пинг-понг, 1860 сэмплов, процент
     "ядро: write (TCP loopback)" : 45.5
+    "AES-256-CTR" : 3.2
     "ядро: read, epoll_wait" : 13.9
+    "прочее" : 1.7
     "tokio и futex" : 15.1
     "SHA-512 (HMAC)" : 20.5
-    "AES-256-CTR" : 3.2
-    "прочее" : 1.7
 ```
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pieSectionTextColor": "#ffffff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#ffffff", "pieTitleTextSize": "20px", "pieSectionTextSize": "15px", "pieLegendTextSize": "15px", "pieOpacity": "0.95", "pie1": "#55A868", "pie2": "#C44E52", "pie3": "#DA8BC3", "pie4": "#8C8C8C", "pie5": "#4C72B0", "pie6": "#8172B3"}}}%%
 pie showData title Рукопожатие X25519, 1856 сэмплов, процент
     "X25519" : 31.2
+    "SHA-512 (HKDF, H, MAC)" : 4.1
     "Ed25519" : 25.8
+    "прочее" : 5.6
     "ядро: connect, write, read, close" : 21.0
     "tokio" : 12.5
-    "SHA-512 (HKDF, H, MAC)" : 4.1
-    "прочее" : 5.6
 ```
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pieSectionTextColor": "#ffffff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#ffffff", "pieTitleTextSize": "20px", "pieSectionTextSize": "15px", "pieLegendTextSize": "15px", "pieOpacity": "0.95", "pie1": "#B8A93B", "pie2": "#C44E52", "pie3": "#55A868", "pie4": "#8C8C8C", "pie5": "#DA8BC3", "pie6": "#8172B3", "pie7": "#4C72B0"}}}%%
 pie showData title Рукопожатие гибрид, 2959 сэмплов, процент
     "ML-KEM-768" : 38.6
-    "X25519" : 17.8
-    "Ed25519" : 16.3
-    "ядро: connect, write, read, close" : 12.8
-    "tokio" : 8.9
     "SHA-512 (HKDF, H, MAC)" : 3.3
+    "X25519" : 17.8
     "прочее" : 2.2
+    "Ed25519" : 16.3
+    "tokio" : 8.9
+    "ядро: connect, write, read, close" : 12.8
 ```
 
 Выводы:
