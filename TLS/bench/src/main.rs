@@ -78,9 +78,13 @@ struct Args {
     /// Send queue capacity in messages [default: 256]
     #[arg(long, value_delimiter = ',')]
     queue: Vec<usize>,
-    /// Threads that seal or open one batch of records [default: 1]
+    /// Threads that seal or open one batch of records; more than 1 also enlarges the batch,
+    /// read buffer and queue unless they are given explicitly [default: 1]
     #[arg(long, value_delimiter = ',')]
     crypto_threads: Vec<usize>,
+    /// Crypto threads of the server side, if different [default: as --crypto-threads]
+    #[arg(long = "server-crypto-threads", value_delimiter = ',')]
+    server_crypto: Vec<usize>,
 }
 
 /// Размер в байтах: `4096`, `16K`, `1M`.
@@ -148,45 +152,33 @@ impl Grid {
     }
 }
 
-/// Все комбинации параметров стенда и подпись для каждой.
+/// Подпись значения параметра в колонке `Config`.
+fn show<T: ToString>(v: T) -> String {
+    v.to_string()
+}
+
+fn micros(v: u64) -> String {
+    format!("{v}us")
+}
+
+/// Все комбинации параметров стенда и подпись для каждой. Это таблица
+/// параметров, поэтому выровнена вручную. Потоки криптографии идут раньше
+/// пакета, буфера и очереди: их значения по умолчанию для нескольких потоков
+/// другие, а заданные явно должны применяться поверх.
+#[rustfmt::skip]
 fn configs(args: &Args) -> Vec<(RigConfig, String)> {
+    let a = args;
+    let us = Duration::from_micros;
+    let crypto = |c: &mut RigConfig, v| c.tuning = c.tuning.with_crypto_threads(v);
     Grid::new()
-        .vary(
-            "layout",
-            &args.layout,
-            |v| v.to_string(),
-            |c, v| c.layout = v,
-        )
-        .vary(
-            "workers",
-            &args.workers,
-            |v| v.to_string(),
-            |c, v| c.workers = v,
-        )
-        .vary("batch", &args.batch, bytes, |c, v| {
-            c.tuning.write_batch_bytes = v
-        })
-        .vary("read", &args.read_buffer, bytes, |c, v| {
-            c.tuning.read_buffer_bytes = v
-        })
-        .vary(
-            "gap",
-            &args.burst_gap,
-            |v| format!("{v}us"),
-            |c, v| c.tuning.burst_gap = Duration::from_micros(v),
-        )
-        .vary(
-            "queue",
-            &args.queue,
-            |v| v.to_string(),
-            |c, v| c.tuning.send_queue_len = v,
-        )
-        .vary(
-            "crypto",
-            &args.crypto_threads,
-            |v| v.to_string(),
-            |c, v| c.tuning.crypto_threads = v,
-        )
+        .vary("layout",        &a.layout,         show,   |c, v| c.layout = v)
+        .vary("workers",       &a.workers,        show,   |c, v| c.workers = v)
+        .vary("crypto",        &a.crypto_threads, show,   crypto)
+        .vary("batch",         &a.batch,          bytes,  |c, v| c.tuning.write_batch_bytes = v)
+        .vary("read",          &a.read_buffer,    bytes,  |c, v| c.tuning.read_buffer_bytes = v)
+        .vary("gap",           &a.burst_gap,      micros, |c, v| c.tuning.burst_gap = us(v))
+        .vary("queue",         &a.queue,          show,   |c, v| c.tuning.send_queue_len = v)
+        .vary("server-crypto", &a.server_crypto,  show,   |c, v| c.server_crypto = Some(v))
         .into_configs()
 }
 
@@ -245,6 +237,7 @@ fn main() {
         || args.size == 0
         || args.queue.contains(&0)
         || args.crypto_threads.contains(&0)
+        || args.server_crypto.contains(&0)
     {
         eprintln!(
             "Error: --runs, --parallel, --size, --queue and --crypto-threads must be positive"
@@ -275,9 +268,11 @@ fn main() {
             println!("Loopback TCP MSS: {} bytes", scenarios::loopback_mss(&rig));
         }
         println!(
-            "Rig: layout={} workers={} per runtime{}",
+            "Rig: layout={} workers={} per runtime, crypto threads client={} server={}{}",
             config.layout,
             config.threads(),
+            config.tuning.crypto_threads,
+            config.server_crypto.unwrap_or(config.tuning.crypto_threads),
             if label.is_empty() {
                 String::new()
             } else {

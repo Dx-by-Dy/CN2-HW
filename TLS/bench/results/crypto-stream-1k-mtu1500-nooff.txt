@@ -1,55 +1,65 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO off
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=6 per runtime [crypto=1]
-stream [crypto=1]: warm-up 1: 393211.96 msg/s
-stream [crypto=1]: warm-up 2: 393959.30 msg/s
-stream [crypto=1]: warm-up 3: 394762.09 msg/s
-stream [crypto=1]: run 1/5: 395051.45 msg/s
-stream [crypto=1]: run 2/5: 394131.15 msg/s
-stream [crypto=1]: run 3/5: 393505.77 msg/s
-stream [crypto=1]: run 4/5: 397125.12 msg/s
-stream [crypto=1]: run 5/5: 392320.42 msg/s
-Rig: layout=split workers=6 per runtime [crypto=2]
-stream [crypto=2]: warm-up 1: 500697.01 msg/s
-stream [crypto=2]: warm-up 2: 505713.66 msg/s
-stream [crypto=2]: warm-up 3: 516233.94 msg/s
-stream [crypto=2]: run 1/5: 496488.57 msg/s
-stream [crypto=2]: run 2/5: 517741.24 msg/s
-stream [crypto=2]: run 3/5: 500084.78 msg/s
-stream [crypto=2]: run 4/5: 497123.77 msg/s
-stream [crypto=2]: run 5/5: 514056.34 msg/s
-Rig: layout=split workers=6 per runtime [crypto=3]
-stream [crypto=3]: warm-up 1: 501435.21 msg/s
-stream [crypto=3]: warm-up 2: 498924.50 msg/s
-stream [crypto=3]: warm-up 3: 502984.07 msg/s
-stream [crypto=3]: run 1/5: 502142.34 msg/s
-stream [crypto=3]: run 2/5: 500267.51 msg/s
-stream [crypto=3]: run 3/5: 499308.04 msg/s
-stream [crypto=3]: run 4/5: 499198.27 msg/s
-stream [crypto=3]: run 5/5: 502605.54 msg/s
-Rig: layout=split workers=6 per runtime [crypto=4]
-stream [crypto=4]: warm-up 1: 546195.08 msg/s
-stream [crypto=4]: warm-up 2: 548189.53 msg/s
-stream [crypto=4]: warm-up 3: 544654.93 msg/s
-stream [crypto=4]: run 1/5: 546601.64 msg/s
-stream [crypto=4]: run 2/5: 541647.97 msg/s
-stream [crypto=4]: run 3/5: 546703.36 msg/s
-stream [crypto=4]: run 4/5: 543102.76 msg/s
-stream [crypto=4]: run 5/5: 545732.55 msg/s
-Rig: layout=split workers=6 per runtime [crypto=6]
-stream [crypto=6]: warm-up 1: 575675.35 msg/s
-stream [crypto=6]: warm-up 2: 578653.34 msg/s
-stream [crypto=6]: warm-up 3: 574967.24 msg/s
-stream [crypto=6]: run 1/5: 578074.76 msg/s
-stream [crypto=6]: run 2/5: 581595.36 msg/s
-stream [crypto=6]: run 3/5: 574838.78 msg/s
-stream [crypto=6]: run 4/5: 579254.34 msg/s
-stream [crypto=6]: run 5/5: 575661.36 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [crypto=1]
+stream [crypto=1]: warm-up 1: 397472.38 msg/s
+stream [crypto=1]: warm-up 2: 397424.08 msg/s
+stream [crypto=1]: warm-up 3: 397357.40 msg/s
+stream [crypto=1]: run 1/5: 398753.31 msg/s
+stream [crypto=1]: run 2/5: 396807.35 msg/s
+stream [crypto=1]: run 3/5: 397431.35 msg/s
+stream [crypto=1]: run 4/5: 396981.34 msg/s
+stream [crypto=1]: run 5/5: 394105.95 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=2 server=2 [crypto=2]
+stream [crypto=2]: warm-up 1: 559327.86 msg/s
+stream [crypto=2]: warm-up 2: 565486.02 msg/s
+stream [crypto=2]: warm-up 3: 553927.20 msg/s
+stream [crypto=2]: run 1/5: 563107.80 msg/s
+stream [crypto=2]: run 2/5: 545364.59 msg/s
+stream [crypto=2]: run 3/5: 557667.09 msg/s
+stream [crypto=2]: run 4/5: 543934.97 msg/s
+stream [crypto=2]: run 5/5: 620055.83 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=4 server=4 [crypto=4]
+stream [crypto=4]: warm-up 1: 686005.38 msg/s
+stream [crypto=4]: warm-up 2: 688401.15 msg/s
+stream [crypto=4]: warm-up 3: 685067.20 msg/s
+stream [crypto=4]: run 1/5: 686832.07 msg/s
+stream [crypto=4]: run 2/5: 693001.07 msg/s
+stream [crypto=4]: run 3/5: 684120.47 msg/s
+stream [crypto=4]: run 4/5: 683813.23 msg/s
+stream [crypto=4]: run 5/5: 688198.49 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [crypto=6]
+stream [crypto=6]: warm-up 1: 720934.65 msg/s
+stream [crypto=6]: warm-up 2: 712612.82 msg/s
+stream [crypto=6]: warm-up 3: 719852.24 msg/s
+stream [crypto=6]: run 1/5: 749962.26 msg/s
+stream [crypto=6]: run 2/5: 743557.12 msg/s
+stream [crypto=6]: run 3/5: 714465.88 msg/s
+stream [crypto=6]: run 4/5: 729824.59 msg/s
+stream [crypto=6]: run 5/5: 748751.32 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=8 server=8 [crypto=8]
+stream [crypto=8]: warm-up 1: 686425.60 msg/s
+stream [crypto=8]: warm-up 2: 687830.42 msg/s
+stream [crypto=8]: warm-up 3: 698600.69 msg/s
+stream [crypto=8]: run 1/5: 698366.25 msg/s
+stream [crypto=8]: run 2/5: 692857.55 msg/s
+stream [crypto=8]: run 3/5: 693584.85 msg/s
+stream [crypto=8]: run 4/5: 718476.20 msg/s
+stream [crypto=8]: run 5/5: 703382.60 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=12 server=12 [crypto=12]
+stream [crypto=12]: warm-up 1: 692049.64 msg/s
+stream [crypto=12]: warm-up 2: 691936.29 msg/s
+stream [crypto=12]: warm-up 3: 695020.70 msg/s
+stream [crypto=12]: run 1/5: 700302.72 msg/s
+stream [crypto=12]: run 2/5: 693936.14 msg/s
+stream [crypto=12]: run 3/5: 692356.17 msg/s
+stream [crypto=12]: run 4/5: 730680.18 msg/s
+stream [crypto=12]: run 5/5: 702551.72 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| crypto=1 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 394427 | 3260921 | 1806 | 0.5% | 392320 | 397125 |
-| crypto=2 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 505099 | 100736589 | 10037 | 2.0% | 496489 | 517741 |
-| crypto=3 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 500704 | 2522775 | 1588 | 0.3% | 499198 | 502606 |
-| crypto=4 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 544758 | 5136325 | 2266 | 0.4% | 541648 | 546703 |
-| crypto=6 | stream 1024 B x400000 | any (same record layer) | msg/s | 5 | 577885 | 7475471 | 2734 | 0.5% | 574839 | 581595 |
+| crypto=1 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 396816 | 2875900 | 1696 | 0.4% | 394106 | 398753 |
+| crypto=2 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 566026 | 978129506 | 31275 | 5.5% | 543935 | 620056 |
+| crypto=4 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 687193 | 13934572 | 3733 | 0.5% | 683813 | 693001 |
+| crypto=6 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 737312 | 226973812 | 15066 | 2.0% | 714466 | 749962 |
+| crypto=8 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 701333 | 109689724 | 10473 | 1.5% | 692858 | 718476 |
+| crypto=12 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 703965 | 241113427 | 15528 | 2.2% | 692356 | 730680 |

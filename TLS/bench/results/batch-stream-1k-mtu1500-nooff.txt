@@ -1,76 +1,76 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO off
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=6 per runtime [batch=4K]
-stream [batch=4K]: warm-up 1: 220022.84 msg/s
-stream [batch=4K]: warm-up 2: 244551.48 msg/s
-stream [batch=4K]: warm-up 3: 255936.98 msg/s
-stream [batch=4K]: warm-up 4: 246265.07 msg/s
-stream [batch=4K]: run 1/5: 259102.50 msg/s
-stream [batch=4K]: run 2/5: 259690.93 msg/s
-stream [batch=4K]: run 3/5: 259757.04 msg/s
-stream [batch=4K]: run 4/5: 253047.14 msg/s
-stream [batch=4K]: run 5/5: 261723.13 msg/s
-Rig: layout=split workers=6 per runtime [batch=8K]
-stream [batch=8K]: warm-up 1: 320164.39 msg/s
-stream [batch=8K]: warm-up 2: 320454.04 msg/s
-stream [batch=8K]: warm-up 3: 323776.31 msg/s
-stream [batch=8K]: run 1/5: 319784.81 msg/s
-stream [batch=8K]: run 2/5: 321186.74 msg/s
-stream [batch=8K]: run 3/5: 320194.80 msg/s
-stream [batch=8K]: run 4/5: 320545.73 msg/s
-stream [batch=8K]: run 5/5: 321240.35 msg/s
-Rig: layout=split workers=6 per runtime [batch=16K]
-stream [batch=16K]: warm-up 1: 353751.42 msg/s
-stream [batch=16K]: warm-up 2: 355088.28 msg/s
-stream [batch=16K]: warm-up 3: 355270.35 msg/s
-stream [batch=16K]: run 1/5: 356716.84 msg/s
-stream [batch=16K]: run 2/5: 358744.26 msg/s
-stream [batch=16K]: run 3/5: 357742.86 msg/s
-stream [batch=16K]: run 4/5: 356691.60 msg/s
-stream [batch=16K]: run 5/5: 357332.96 msg/s
-Rig: layout=split workers=6 per runtime [batch=32K]
-stream [batch=32K]: warm-up 1: 385645.00 msg/s
-stream [batch=32K]: warm-up 2: 383875.80 msg/s
-stream [batch=32K]: warm-up 3: 384595.95 msg/s
-stream [batch=32K]: run 1/5: 385076.44 msg/s
-stream [batch=32K]: run 2/5: 384112.11 msg/s
-stream [batch=32K]: run 3/5: 381459.45 msg/s
-stream [batch=32K]: run 4/5: 387791.78 msg/s
-stream [batch=32K]: run 5/5: 388741.91 msg/s
-Rig: layout=split workers=6 per runtime [batch=64K]
-stream [batch=64K]: warm-up 1: 386168.40 msg/s
-stream [batch=64K]: warm-up 2: 379858.59 msg/s
-stream [batch=64K]: warm-up 3: 396894.80 msg/s
-stream [batch=64K]: run 1/5: 381229.16 msg/s
-stream [batch=64K]: run 2/5: 397125.15 msg/s
-stream [batch=64K]: run 3/5: 398153.46 msg/s
-stream [batch=64K]: run 4/5: 394496.56 msg/s
-stream [batch=64K]: run 5/5: 393093.75 msg/s
-Rig: layout=split workers=6 per runtime [batch=128K]
-stream [batch=128K]: warm-up 1: 395507.15 msg/s
-stream [batch=128K]: warm-up 2: 394701.67 msg/s
-stream [batch=128K]: warm-up 3: 395795.87 msg/s
-stream [batch=128K]: run 1/5: 398838.35 msg/s
-stream [batch=128K]: run 2/5: 401959.40 msg/s
-stream [batch=128K]: run 3/5: 399765.46 msg/s
-stream [batch=128K]: run 4/5: 384691.79 msg/s
-stream [batch=128K]: run 5/5: 399198.83 msg/s
-Rig: layout=split workers=6 per runtime [batch=256K]
-stream [batch=256K]: warm-up 1: 384078.54 msg/s
-stream [batch=256K]: warm-up 2: 396928.85 msg/s
-stream [batch=256K]: warm-up 3: 384646.00 msg/s
-stream [batch=256K]: run 1/5: 393268.46 msg/s
-stream [batch=256K]: run 2/5: 390267.26 msg/s
-stream [batch=256K]: run 3/5: 382835.48 msg/s
-stream [batch=256K]: run 4/5: 374315.09 msg/s
-stream [batch=256K]: run 5/5: 374338.36 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=4K]
+stream [batch=4K]: warm-up 1: 241711.07 msg/s
+stream [batch=4K]: warm-up 2: 264971.65 msg/s
+stream [batch=4K]: warm-up 3: 259899.42 msg/s
+stream [batch=4K]: warm-up 4: 265273.03 msg/s
+stream [batch=4K]: run 1/5: 266341.08 msg/s
+stream [batch=4K]: run 2/5: 263882.12 msg/s
+stream [batch=4K]: run 3/5: 266352.16 msg/s
+stream [batch=4K]: run 4/5: 259316.39 msg/s
+stream [batch=4K]: run 5/5: 250905.78 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=8K]
+stream [batch=8K]: warm-up 1: 323597.51 msg/s
+stream [batch=8K]: warm-up 2: 322980.31 msg/s
+stream [batch=8K]: warm-up 3: 321488.00 msg/s
+stream [batch=8K]: run 1/5: 323806.41 msg/s
+stream [batch=8K]: run 2/5: 323630.71 msg/s
+stream [batch=8K]: run 3/5: 323655.25 msg/s
+stream [batch=8K]: run 4/5: 323025.18 msg/s
+stream [batch=8K]: run 5/5: 323425.28 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=16K]
+stream [batch=16K]: warm-up 1: 358687.58 msg/s
+stream [batch=16K]: warm-up 2: 359096.53 msg/s
+stream [batch=16K]: warm-up 3: 357487.41 msg/s
+stream [batch=16K]: run 1/5: 357520.84 msg/s
+stream [batch=16K]: run 2/5: 356455.05 msg/s
+stream [batch=16K]: run 3/5: 358146.14 msg/s
+stream [batch=16K]: run 4/5: 357485.05 msg/s
+stream [batch=16K]: run 5/5: 357164.63 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=32K]
+stream [batch=32K]: warm-up 1: 386322.23 msg/s
+stream [batch=32K]: warm-up 2: 380170.38 msg/s
+stream [batch=32K]: warm-up 3: 387071.69 msg/s
+stream [batch=32K]: run 1/5: 383482.70 msg/s
+stream [batch=32K]: run 2/5: 383495.20 msg/s
+stream [batch=32K]: run 3/5: 385010.92 msg/s
+stream [batch=32K]: run 4/5: 386415.71 msg/s
+stream [batch=32K]: run 5/5: 383190.20 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=64K]
+stream [batch=64K]: warm-up 1: 397510.96 msg/s
+stream [batch=64K]: warm-up 2: 397974.49 msg/s
+stream [batch=64K]: warm-up 3: 394223.52 msg/s
+stream [batch=64K]: run 1/5: 398326.84 msg/s
+stream [batch=64K]: run 2/5: 395051.59 msg/s
+stream [batch=64K]: run 3/5: 394126.53 msg/s
+stream [batch=64K]: run 4/5: 397699.37 msg/s
+stream [batch=64K]: run 5/5: 396248.19 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=128K]
+stream [batch=128K]: warm-up 1: 399821.30 msg/s
+stream [batch=128K]: warm-up 2: 404546.85 msg/s
+stream [batch=128K]: warm-up 3: 403236.06 msg/s
+stream [batch=128K]: run 1/5: 401806.16 msg/s
+stream [batch=128K]: run 2/5: 403455.30 msg/s
+stream [batch=128K]: run 3/5: 404045.52 msg/s
+stream [batch=128K]: run 4/5: 398439.11 msg/s
+stream [batch=128K]: run 5/5: 403126.91 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [batch=256K]
+stream [batch=256K]: warm-up 1: 393461.32 msg/s
+stream [batch=256K]: warm-up 2: 393529.38 msg/s
+stream [batch=256K]: warm-up 3: 393896.80 msg/s
+stream [batch=256K]: run 1/5: 391192.54 msg/s
+stream [batch=256K]: run 2/5: 391137.63 msg/s
+stream [batch=256K]: run 3/5: 394603.17 msg/s
+stream [batch=256K]: run 4/5: 391232.85 msg/s
+stream [batch=256K]: run 5/5: 392426.39 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| batch=4K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 258664 | 10837258 | 3292 | 1.3% | 253047 | 261723 |
-| batch=8K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 320590 | 396382 | 630 | 0.2% | 319785 | 321240 |
-| batch=16K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 357446 | 721795 | 850 | 0.2% | 356692 | 358744 |
-| batch=32K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 385436 | 8543423 | 2923 | 0.8% | 381459 | 388742 |
-| batch=64K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 392820 | 46053388 | 6786 | 1.7% | 381229 | 398153 |
-| batch=128K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396891 | 47972541 | 6926 | 1.7% | 384692 | 401959 |
-| batch=256K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 383005 | 77183272 | 8785 | 2.3% | 374315 | 393268 |
+| batch=4K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 261360 | 42390227 | 6511 | 2.5% | 250906 | 266352 |
+| batch=8K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 323509 | 91436 | 302 | 0.1% | 323025 | 323806 |
+| batch=16K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 357354 | 379117 | 616 | 0.2% | 356455 | 358146 |
+| batch=32K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 384319 | 1881786 | 1372 | 0.4% | 383190 | 386416 |
+| batch=64K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396291 | 3087756 | 1757 | 0.4% | 394127 | 398327 |
+| batch=128K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 402175 | 5034263 | 2244 | 0.6% | 398439 | 404046 |
+| batch=256K | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 392119 | 2218067 | 1489 | 0.4% | 391138 | 394603 |

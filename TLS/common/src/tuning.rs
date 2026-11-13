@@ -19,6 +19,14 @@ pub const BURST_GAP: Duration = Duration::from_micros(5);
 pub const READ_BUFFER_BYTES: usize = 64 * 1024;
 /// Потоков на криптографию одной пачки кадров (1 — всё в своём потоке).
 pub const CRYPTO_THREADS: usize = 1;
+/// Пакет записи и буфер чтения при нескольких потоках криптографии: куски
+/// крупнее, передач потокам и системных вызовов на сообщение меньше. 512 КиБ
+/// против 64 КиБ — +23 % потока 1 КиБ при 6 потоках, дальше рост мал.
+pub const PARALLEL_BATCH_BYTES: usize = 512 * 1024;
+/// Очередь отправки при нескольких потоках криптографии: пачка мелких сообщений
+/// не упирается в число мест (64 B: +24 % против 256). Худший расход памяти —
+/// ёмкость × длина сообщения; правильнее ограничивать очередь в байтах.
+pub const PARALLEL_QUEUE_LEN: usize = 1024;
 
 /// Параметры ввода-вывода одной сессии.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +57,22 @@ impl Default for Tuning {
 }
 
 impl Tuning {
+    /// Параметры для `threads` потоков криптографии на пачку. При нескольких
+    /// потоках пакет записи и буфер чтения не меньше [`PARALLEL_BATCH_BYTES`],
+    /// очередь не меньше [`PARALLEL_QUEUE_LEN`] (замеры — в `bench/README.md`).
+    pub fn with_crypto_threads(self, threads: usize) -> Self {
+        let mut t = Self {
+            crypto_threads: threads,
+            ..self
+        };
+        if threads > 1 {
+            t.write_batch_bytes = t.write_batch_bytes.max(PARALLEL_BATCH_BYTES);
+            t.read_buffer_bytes = t.read_buffer_bytes.max(PARALLEL_BATCH_BYTES);
+            t.send_queue_len = t.send_queue_len.max(PARALLEL_QUEUE_LEN);
+        }
+        t
+    }
+
     /// Проверка: нулевой пакет или очередь означали бы вечное ожидание.
     pub fn validate(&self) -> Result<(), String> {
         if self.write_batch_bytes == 0

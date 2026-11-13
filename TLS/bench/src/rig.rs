@@ -53,6 +53,8 @@ pub struct RigConfig {
     /// поровну между рантаймами (см. [`RigConfig::threads`]).
     pub workers: usize,
     pub tuning: Tuning,
+    /// Потоков криптографии на пачку у сервера, если не как у клиента.
+    pub server_crypto: Option<usize>,
 }
 
 impl Default for RigConfig {
@@ -61,6 +63,7 @@ impl Default for RigConfig {
             layout: Layout::Split,
             workers: 0,
             tuning: Tuning::default(),
+            server_crypto: None,
         }
     }
 }
@@ -165,8 +168,18 @@ impl Rig {
         }
     }
 
+    /// Параметры клиентской стороны.
     pub fn tuning(&self) -> Tuning {
         self.config.tuning
+    }
+
+    /// Параметры серверной стороны: те же, кроме потоков криптографии, если они заданы.
+    pub fn server_tuning(&self) -> Tuning {
+        let mut tuning = self.config.tuning;
+        if let Some(n) = self.config.server_crypto {
+            tuning.crypto_threads = n;
+        }
+        tuning
     }
 
     /// Выполнить замер в рантайме клиента и дождаться результата.

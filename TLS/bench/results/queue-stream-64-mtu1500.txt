@@ -1,55 +1,55 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO on
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=6 per runtime [queue=16]
-stream [queue=16]: warm-up 1: 1030776.34 msg/s
-stream [queue=16]: warm-up 2: 993417.88 msg/s
-stream [queue=16]: warm-up 3: 933866.13 msg/s
-stream [queue=16]: run 1/5: 1014885.97 msg/s
-stream [queue=16]: run 2/5: 1003554.64 msg/s
-stream [queue=16]: run 3/5: 1026472.75 msg/s
-stream [queue=16]: run 4/5: 1015650.26 msg/s
-stream [queue=16]: run 5/5: 981337.50 msg/s
-Rig: layout=split workers=6 per runtime [queue=64]
-stream [queue=64]: warm-up 1: 1218244.97 msg/s
-stream [queue=64]: warm-up 2: 1235363.45 msg/s
-stream [queue=64]: warm-up 3: 1237334.18 msg/s
-stream [queue=64]: run 1/5: 1232978.07 msg/s
-stream [queue=64]: run 2/5: 1224356.02 msg/s
-stream [queue=64]: run 3/5: 1226799.45 msg/s
-stream [queue=64]: run 4/5: 1233909.07 msg/s
-stream [queue=64]: run 5/5: 1207151.33 msg/s
-Rig: layout=split workers=6 per runtime [queue=256]
-stream [queue=256]: warm-up 1: 1243889.01 msg/s
-stream [queue=256]: warm-up 2: 1242518.96 msg/s
-stream [queue=256]: warm-up 3: 1230499.30 msg/s
-stream [queue=256]: run 1/5: 1233945.70 msg/s
-stream [queue=256]: run 2/5: 1232230.48 msg/s
-stream [queue=256]: run 3/5: 1229189.50 msg/s
-stream [queue=256]: run 4/5: 1223987.84 msg/s
-stream [queue=256]: run 5/5: 1240159.96 msg/s
-Rig: layout=split workers=6 per runtime [queue=1024]
-stream [queue=1024]: warm-up 1: 1233152.68 msg/s
-stream [queue=1024]: warm-up 2: 1244011.53 msg/s
-stream [queue=1024]: warm-up 3: 1242285.88 msg/s
-stream [queue=1024]: run 1/5: 1245591.24 msg/s
-stream [queue=1024]: run 2/5: 1226146.22 msg/s
-stream [queue=1024]: run 3/5: 1207961.08 msg/s
-stream [queue=1024]: run 4/5: 1221816.22 msg/s
-stream [queue=1024]: run 5/5: 1232839.47 msg/s
-Rig: layout=split workers=6 per runtime [queue=4096]
-stream [queue=4096]: warm-up 1: 1245691.87 msg/s
-stream [queue=4096]: warm-up 2: 1230596.18 msg/s
-stream [queue=4096]: warm-up 3: 1240203.25 msg/s
-stream [queue=4096]: run 1/5: 1236228.09 msg/s
-stream [queue=4096]: run 2/5: 1237313.85 msg/s
-stream [queue=4096]: run 3/5: 1238164.77 msg/s
-stream [queue=4096]: run 4/5: 1241067.53 msg/s
-stream [queue=4096]: run 5/5: 1214724.79 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [queue=16]
+stream [queue=16]: warm-up 1: 1016589.75 msg/s
+stream [queue=16]: warm-up 2: 947798.10 msg/s
+stream [queue=16]: warm-up 3: 969471.60 msg/s
+stream [queue=16]: run 1/5: 954590.28 msg/s
+stream [queue=16]: run 2/5: 957449.69 msg/s
+stream [queue=16]: run 3/5: 949326.81 msg/s
+stream [queue=16]: run 4/5: 954480.83 msg/s
+stream [queue=16]: run 5/5: 949432.92 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [queue=64]
+stream [queue=64]: warm-up 1: 1299922.71 msg/s
+stream [queue=64]: warm-up 2: 1309071.04 msg/s
+stream [queue=64]: warm-up 3: 1285437.50 msg/s
+stream [queue=64]: run 1/5: 1274189.73 msg/s
+stream [queue=64]: run 2/5: 1267998.09 msg/s
+stream [queue=64]: run 3/5: 1268114.75 msg/s
+stream [queue=64]: run 4/5: 1270756.87 msg/s
+stream [queue=64]: run 5/5: 1288377.39 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [queue=256]
+stream [queue=256]: warm-up 1: 1302412.61 msg/s
+stream [queue=256]: warm-up 2: 1311457.20 msg/s
+stream [queue=256]: warm-up 3: 1308081.56 msg/s
+stream [queue=256]: run 1/5: 1289575.22 msg/s
+stream [queue=256]: run 2/5: 1288017.83 msg/s
+stream [queue=256]: run 3/5: 1294578.68 msg/s
+stream [queue=256]: run 4/5: 1303123.54 msg/s
+stream [queue=256]: run 5/5: 1292294.74 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [queue=1024]
+stream [queue=1024]: warm-up 1: 1310461.98 msg/s
+stream [queue=1024]: warm-up 2: 1290277.56 msg/s
+stream [queue=1024]: warm-up 3: 1291713.80 msg/s
+stream [queue=1024]: run 1/5: 1292910.52 msg/s
+stream [queue=1024]: run 2/5: 1299321.46 msg/s
+stream [queue=1024]: run 3/5: 1288925.61 msg/s
+stream [queue=1024]: run 4/5: 1294404.72 msg/s
+stream [queue=1024]: run 5/5: 1294410.05 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [queue=4096]
+stream [queue=4096]: warm-up 1: 1310006.79 msg/s
+stream [queue=4096]: warm-up 2: 1302506.83 msg/s
+stream [queue=4096]: warm-up 3: 1308090.23 msg/s
+stream [queue=4096]: run 1/5: 1313331.82 msg/s
+stream [queue=4096]: run 2/5: 1310722.34 msg/s
+stream [queue=4096]: run 3/5: 1295483.95 msg/s
+stream [queue=4096]: run 4/5: 1305605.19 msg/s
+stream [queue=4096]: run 5/5: 1290749.74 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| queue=16 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1008380 | 294278299 | 17155 | 1.7% | 981337 | 1026473 |
-| queue=64 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1225039 | 116310384 | 10785 | 0.9% | 1207151 | 1233909 |
-| queue=256 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1231903 | 35617499 | 5968 | 0.5% | 1223988 | 1240160 |
-| queue=1024 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1226871 | 192432793 | 13872 | 1.1% | 1207961 | 1245591 |
-| queue=4096 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1233500 | 113381011 | 10648 | 0.9% | 1214725 | 1241068 |
+| queue=16 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 953056 | 12680559 | 3561 | 0.4% | 949327 | 957450 |
+| queue=64 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1273887 | 71964677 | 8483 | 0.7% | 1267998 | 1288377 |
+| queue=256 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1293518 | 35171271 | 5931 | 0.5% | 1288018 | 1303124 |
+| queue=1024 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1293994 | 13896543 | 3728 | 0.3% | 1288926 | 1299321 |
+| queue=4096 | stream 64 B x1000000 | any (same record layer) | msg/s | 5 | 1303179 | 94892106 | 9741 | 0.7% | 1290750 | 1313332 |

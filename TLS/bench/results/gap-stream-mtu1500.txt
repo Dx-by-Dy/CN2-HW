@@ -1,165 +1,165 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO on
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=1 per runtime [workers=1 gap=0us]
-stream [workers=1 gap=0us]: warm-up 1: 143258.52 msg/s
-stream [workers=1 gap=0us]: warm-up 2: 130987.09 msg/s
-stream [workers=1 gap=0us]: warm-up 3: 133805.52 msg/s
-stream [workers=1 gap=0us]: run 1/5: 139130.17 msg/s
-stream [workers=1 gap=0us]: run 2/5: 165221.57 msg/s
-stream [workers=1 gap=0us]: run 3/5: 163550.46 msg/s
-stream [workers=1 gap=0us]: run 4/5: 155414.23 msg/s
-stream [workers=1 gap=0us]: run 5/5: 142465.61 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=1us]
-stream [workers=1 gap=1us]: warm-up 1: 445371.53 msg/s
-stream [workers=1 gap=1us]: warm-up 2: 451250.50 msg/s
-stream [workers=1 gap=1us]: warm-up 3: 446795.35 msg/s
-stream [workers=1 gap=1us]: run 1/5: 448499.02 msg/s
-stream [workers=1 gap=1us]: run 2/5: 445310.98 msg/s
-stream [workers=1 gap=1us]: run 3/5: 447172.12 msg/s
-stream [workers=1 gap=1us]: run 4/5: 445469.22 msg/s
-stream [workers=1 gap=1us]: run 5/5: 442496.91 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=2us]
-stream [workers=1 gap=2us]: warm-up 1: 450098.39 msg/s
-stream [workers=1 gap=2us]: warm-up 2: 452277.83 msg/s
-stream [workers=1 gap=2us]: warm-up 3: 451866.66 msg/s
-stream [workers=1 gap=2us]: run 1/5: 450802.25 msg/s
-stream [workers=1 gap=2us]: run 2/5: 450570.76 msg/s
-stream [workers=1 gap=2us]: run 3/5: 450826.02 msg/s
-stream [workers=1 gap=2us]: run 4/5: 451785.89 msg/s
-stream [workers=1 gap=2us]: run 5/5: 450822.30 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=5us]
-stream [workers=1 gap=5us]: warm-up 1: 446357.34 msg/s
-stream [workers=1 gap=5us]: warm-up 2: 449444.87 msg/s
-stream [workers=1 gap=5us]: warm-up 3: 446087.39 msg/s
-stream [workers=1 gap=5us]: run 1/5: 447526.81 msg/s
-stream [workers=1 gap=5us]: run 2/5: 446807.03 msg/s
-stream [workers=1 gap=5us]: run 3/5: 447332.75 msg/s
-stream [workers=1 gap=5us]: run 4/5: 445567.62 msg/s
-stream [workers=1 gap=5us]: run 5/5: 448498.75 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=10us]
-stream [workers=1 gap=10us]: warm-up 1: 451325.15 msg/s
-stream [workers=1 gap=10us]: warm-up 2: 450606.01 msg/s
-stream [workers=1 gap=10us]: warm-up 3: 451081.97 msg/s
-stream [workers=1 gap=10us]: run 1/5: 451101.94 msg/s
-stream [workers=1 gap=10us]: run 2/5: 452154.48 msg/s
-stream [workers=1 gap=10us]: run 3/5: 449611.51 msg/s
-stream [workers=1 gap=10us]: run 4/5: 450232.77 msg/s
-stream [workers=1 gap=10us]: run 5/5: 452214.85 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=20us]
-stream [workers=1 gap=20us]: warm-up 1: 444388.41 msg/s
-stream [workers=1 gap=20us]: warm-up 2: 446870.12 msg/s
-stream [workers=1 gap=20us]: warm-up 3: 446581.88 msg/s
-stream [workers=1 gap=20us]: run 1/5: 448171.02 msg/s
-stream [workers=1 gap=20us]: run 2/5: 444535.11 msg/s
-stream [workers=1 gap=20us]: run 3/5: 447742.07 msg/s
-stream [workers=1 gap=20us]: run 4/5: 445652.35 msg/s
-stream [workers=1 gap=20us]: run 5/5: 446912.99 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=50us]
-stream [workers=1 gap=50us]: warm-up 1: 450269.03 msg/s
-stream [workers=1 gap=50us]: warm-up 2: 451047.42 msg/s
-stream [workers=1 gap=50us]: warm-up 3: 450678.51 msg/s
-stream [workers=1 gap=50us]: run 1/5: 450351.12 msg/s
-stream [workers=1 gap=50us]: run 2/5: 462650.55 msg/s
-stream [workers=1 gap=50us]: run 3/5: 448438.48 msg/s
-stream [workers=1 gap=50us]: run 4/5: 450587.27 msg/s
-stream [workers=1 gap=50us]: run 5/5: 449638.71 msg/s
-Rig: layout=split workers=1 per runtime [workers=1 gap=100us]
-stream [workers=1 gap=100us]: warm-up 1: 445257.12 msg/s
-stream [workers=1 gap=100us]: warm-up 2: 438560.89 msg/s
-stream [workers=1 gap=100us]: warm-up 3: 445773.75 msg/s
-stream [workers=1 gap=100us]: run 1/5: 447192.86 msg/s
-stream [workers=1 gap=100us]: run 2/5: 444967.40 msg/s
-stream [workers=1 gap=100us]: run 3/5: 446417.31 msg/s
-stream [workers=1 gap=100us]: run 4/5: 444338.83 msg/s
-stream [workers=1 gap=100us]: run 5/5: 447134.17 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=0us]
-stream [workers=6 gap=0us]: warm-up 1: 163672.17 msg/s
-stream [workers=6 gap=0us]: warm-up 2: 154708.82 msg/s
-stream [workers=6 gap=0us]: warm-up 3: 161436.63 msg/s
-stream [workers=6 gap=0us]: run 1/5: 164749.05 msg/s
-stream [workers=6 gap=0us]: run 2/5: 164545.59 msg/s
-stream [workers=6 gap=0us]: run 3/5: 164532.96 msg/s
-stream [workers=6 gap=0us]: run 4/5: 156621.35 msg/s
-stream [workers=6 gap=0us]: run 5/5: 156294.68 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=1us]
-stream [workers=6 gap=1us]: warm-up 1: 468267.35 msg/s
-stream [workers=6 gap=1us]: warm-up 2: 470206.45 msg/s
-stream [workers=6 gap=1us]: warm-up 3: 468913.41 msg/s
-stream [workers=6 gap=1us]: run 1/5: 470285.07 msg/s
-stream [workers=6 gap=1us]: run 2/5: 468769.76 msg/s
-stream [workers=6 gap=1us]: run 3/5: 470013.38 msg/s
-stream [workers=6 gap=1us]: run 4/5: 466609.90 msg/s
-stream [workers=6 gap=1us]: run 5/5: 469763.64 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=2us]
-stream [workers=6 gap=2us]: warm-up 1: 466664.78 msg/s
-stream [workers=6 gap=2us]: warm-up 2: 468044.10 msg/s
-stream [workers=6 gap=2us]: warm-up 3: 469272.07 msg/s
-stream [workers=6 gap=2us]: run 1/5: 456029.47 msg/s
-stream [workers=6 gap=2us]: run 2/5: 470063.48 msg/s
-stream [workers=6 gap=2us]: run 3/5: 470686.10 msg/s
-stream [workers=6 gap=2us]: run 4/5: 467052.29 msg/s
-stream [workers=6 gap=2us]: run 5/5: 450787.54 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=5us]
-stream [workers=6 gap=5us]: warm-up 1: 450966.34 msg/s
-stream [workers=6 gap=5us]: warm-up 2: 470977.87 msg/s
-stream [workers=6 gap=5us]: warm-up 3: 466061.24 msg/s
-stream [workers=6 gap=5us]: run 1/5: 464656.81 msg/s
-stream [workers=6 gap=5us]: run 2/5: 464860.87 msg/s
-stream [workers=6 gap=5us]: run 3/5: 452878.36 msg/s
-stream [workers=6 gap=5us]: run 4/5: 459765.85 msg/s
-stream [workers=6 gap=5us]: run 5/5: 457344.69 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=10us]
-stream [workers=6 gap=10us]: warm-up 1: 470173.80 msg/s
-stream [workers=6 gap=10us]: warm-up 2: 470250.14 msg/s
-stream [workers=6 gap=10us]: warm-up 3: 467586.07 msg/s
-stream [workers=6 gap=10us]: run 1/5: 459690.14 msg/s
-stream [workers=6 gap=10us]: run 2/5: 459445.34 msg/s
-stream [workers=6 gap=10us]: run 3/5: 457619.29 msg/s
-stream [workers=6 gap=10us]: run 4/5: 454011.48 msg/s
-stream [workers=6 gap=10us]: run 5/5: 458400.99 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=20us]
-stream [workers=6 gap=20us]: warm-up 1: 471222.90 msg/s
-stream [workers=6 gap=20us]: warm-up 2: 470462.75 msg/s
-stream [workers=6 gap=20us]: warm-up 3: 474447.01 msg/s
-stream [workers=6 gap=20us]: run 1/5: 469183.30 msg/s
-stream [workers=6 gap=20us]: run 2/5: 467982.45 msg/s
-stream [workers=6 gap=20us]: run 3/5: 460161.58 msg/s
-stream [workers=6 gap=20us]: run 4/5: 458641.32 msg/s
-stream [workers=6 gap=20us]: run 5/5: 460373.66 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=50us]
-stream [workers=6 gap=50us]: warm-up 1: 468102.38 msg/s
-stream [workers=6 gap=50us]: warm-up 2: 466318.42 msg/s
-stream [workers=6 gap=50us]: warm-up 3: 458035.85 msg/s
-stream [workers=6 gap=50us]: run 1/5: 456045.27 msg/s
-stream [workers=6 gap=50us]: run 2/5: 461312.63 msg/s
-stream [workers=6 gap=50us]: run 3/5: 468367.45 msg/s
-stream [workers=6 gap=50us]: run 4/5: 456144.99 msg/s
-stream [workers=6 gap=50us]: run 5/5: 464667.99 msg/s
-Rig: layout=split workers=6 per runtime [workers=6 gap=100us]
-stream [workers=6 gap=100us]: warm-up 1: 468532.72 msg/s
-stream [workers=6 gap=100us]: warm-up 2: 468114.68 msg/s
-stream [workers=6 gap=100us]: warm-up 3: 461565.14 msg/s
-stream [workers=6 gap=100us]: run 1/5: 458937.76 msg/s
-stream [workers=6 gap=100us]: run 2/5: 461209.67 msg/s
-stream [workers=6 gap=100us]: run 3/5: 468893.54 msg/s
-stream [workers=6 gap=100us]: run 4/5: 469762.43 msg/s
-stream [workers=6 gap=100us]: run 5/5: 471299.94 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=0us]
+stream [workers=1 gap=0us]: warm-up 1: 158461.50 msg/s
+stream [workers=1 gap=0us]: warm-up 2: 164008.21 msg/s
+stream [workers=1 gap=0us]: warm-up 3: 162746.20 msg/s
+stream [workers=1 gap=0us]: run 1/5: 137501.38 msg/s
+stream [workers=1 gap=0us]: run 2/5: 160072.15 msg/s
+stream [workers=1 gap=0us]: run 3/5: 144229.68 msg/s
+stream [workers=1 gap=0us]: run 4/5: 139401.84 msg/s
+stream [workers=1 gap=0us]: run 5/5: 163990.88 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=1us]
+stream [workers=1 gap=1us]: warm-up 1: 449922.29 msg/s
+stream [workers=1 gap=1us]: warm-up 2: 450596.06 msg/s
+stream [workers=1 gap=1us]: warm-up 3: 451644.93 msg/s
+stream [workers=1 gap=1us]: run 1/5: 450805.23 msg/s
+stream [workers=1 gap=1us]: run 2/5: 451254.27 msg/s
+stream [workers=1 gap=1us]: run 3/5: 448369.55 msg/s
+stream [workers=1 gap=1us]: run 4/5: 451528.82 msg/s
+stream [workers=1 gap=1us]: run 5/5: 450173.53 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=2us]
+stream [workers=1 gap=2us]: warm-up 1: 450821.45 msg/s
+stream [workers=1 gap=2us]: warm-up 2: 451741.03 msg/s
+stream [workers=1 gap=2us]: warm-up 3: 450946.17 msg/s
+stream [workers=1 gap=2us]: run 1/5: 450983.92 msg/s
+stream [workers=1 gap=2us]: run 2/5: 451583.10 msg/s
+stream [workers=1 gap=2us]: run 3/5: 448394.56 msg/s
+stream [workers=1 gap=2us]: run 4/5: 450937.12 msg/s
+stream [workers=1 gap=2us]: run 5/5: 450890.35 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=5us]
+stream [workers=1 gap=5us]: warm-up 1: 448786.50 msg/s
+stream [workers=1 gap=5us]: warm-up 2: 448950.55 msg/s
+stream [workers=1 gap=5us]: warm-up 3: 449851.01 msg/s
+stream [workers=1 gap=5us]: run 1/5: 450084.75 msg/s
+stream [workers=1 gap=5us]: run 2/5: 450270.19 msg/s
+stream [workers=1 gap=5us]: run 3/5: 450346.49 msg/s
+stream [workers=1 gap=5us]: run 4/5: 451209.35 msg/s
+stream [workers=1 gap=5us]: run 5/5: 450259.30 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=10us]
+stream [workers=1 gap=10us]: warm-up 1: 450442.71 msg/s
+stream [workers=1 gap=10us]: warm-up 2: 450848.21 msg/s
+stream [workers=1 gap=10us]: warm-up 3: 451005.19 msg/s
+stream [workers=1 gap=10us]: run 1/5: 451379.92 msg/s
+stream [workers=1 gap=10us]: run 2/5: 451095.71 msg/s
+stream [workers=1 gap=10us]: run 3/5: 451201.58 msg/s
+stream [workers=1 gap=10us]: run 4/5: 450728.56 msg/s
+stream [workers=1 gap=10us]: run 5/5: 451693.55 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=20us]
+stream [workers=1 gap=20us]: warm-up 1: 450599.71 msg/s
+stream [workers=1 gap=20us]: warm-up 2: 449965.62 msg/s
+stream [workers=1 gap=20us]: warm-up 3: 450284.19 msg/s
+stream [workers=1 gap=20us]: run 1/5: 450685.26 msg/s
+stream [workers=1 gap=20us]: run 2/5: 450487.98 msg/s
+stream [workers=1 gap=20us]: run 3/5: 451732.32 msg/s
+stream [workers=1 gap=20us]: run 4/5: 452196.78 msg/s
+stream [workers=1 gap=20us]: run 5/5: 452389.96 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=50us]
+stream [workers=1 gap=50us]: warm-up 1: 446683.60 msg/s
+stream [workers=1 gap=50us]: warm-up 2: 451935.09 msg/s
+stream [workers=1 gap=50us]: warm-up 3: 451566.40 msg/s
+stream [workers=1 gap=50us]: run 1/5: 451451.27 msg/s
+stream [workers=1 gap=50us]: run 2/5: 451065.32 msg/s
+stream [workers=1 gap=50us]: run 3/5: 451283.46 msg/s
+stream [workers=1 gap=50us]: run 4/5: 450970.56 msg/s
+stream [workers=1 gap=50us]: run 5/5: 451318.10 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=100us]
+stream [workers=1 gap=100us]: warm-up 1: 450705.04 msg/s
+stream [workers=1 gap=100us]: warm-up 2: 445772.63 msg/s
+stream [workers=1 gap=100us]: warm-up 3: 449961.27 msg/s
+stream [workers=1 gap=100us]: run 1/5: 449996.54 msg/s
+stream [workers=1 gap=100us]: run 2/5: 451131.78 msg/s
+stream [workers=1 gap=100us]: run 3/5: 450184.24 msg/s
+stream [workers=1 gap=100us]: run 4/5: 451250.85 msg/s
+stream [workers=1 gap=100us]: run 5/5: 449010.65 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=0us]
+stream [workers=6 gap=0us]: warm-up 1: 149186.55 msg/s
+stream [workers=6 gap=0us]: warm-up 2: 147264.36 msg/s
+stream [workers=6 gap=0us]: warm-up 3: 163143.84 msg/s
+stream [workers=6 gap=0us]: run 1/5: 164744.40 msg/s
+stream [workers=6 gap=0us]: run 2/5: 165149.81 msg/s
+stream [workers=6 gap=0us]: run 3/5: 164037.00 msg/s
+stream [workers=6 gap=0us]: run 4/5: 140661.61 msg/s
+stream [workers=6 gap=0us]: run 5/5: 131004.89 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=1us]
+stream [workers=6 gap=1us]: warm-up 1: 470812.08 msg/s
+stream [workers=6 gap=1us]: warm-up 2: 467271.08 msg/s
+stream [workers=6 gap=1us]: warm-up 3: 464193.90 msg/s
+stream [workers=6 gap=1us]: run 1/5: 467728.86 msg/s
+stream [workers=6 gap=1us]: run 2/5: 458448.06 msg/s
+stream [workers=6 gap=1us]: run 3/5: 463809.43 msg/s
+stream [workers=6 gap=1us]: run 4/5: 466897.48 msg/s
+stream [workers=6 gap=1us]: run 5/5: 470393.17 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=2us]
+stream [workers=6 gap=2us]: warm-up 1: 466704.68 msg/s
+stream [workers=6 gap=2us]: warm-up 2: 471000.73 msg/s
+stream [workers=6 gap=2us]: warm-up 3: 465795.84 msg/s
+stream [workers=6 gap=2us]: run 1/5: 469301.62 msg/s
+stream [workers=6 gap=2us]: run 2/5: 469687.63 msg/s
+stream [workers=6 gap=2us]: run 3/5: 470926.04 msg/s
+stream [workers=6 gap=2us]: run 4/5: 470804.55 msg/s
+stream [workers=6 gap=2us]: run 5/5: 470527.92 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=5us]
+stream [workers=6 gap=5us]: warm-up 1: 467136.48 msg/s
+stream [workers=6 gap=5us]: warm-up 2: 469979.94 msg/s
+stream [workers=6 gap=5us]: warm-up 3: 470739.14 msg/s
+stream [workers=6 gap=5us]: run 1/5: 464190.51 msg/s
+stream [workers=6 gap=5us]: run 2/5: 469521.73 msg/s
+stream [workers=6 gap=5us]: run 3/5: 470994.41 msg/s
+stream [workers=6 gap=5us]: run 4/5: 466560.70 msg/s
+stream [workers=6 gap=5us]: run 5/5: 470892.64 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=10us]
+stream [workers=6 gap=10us]: warm-up 1: 469264.74 msg/s
+stream [workers=6 gap=10us]: warm-up 2: 461048.69 msg/s
+stream [workers=6 gap=10us]: warm-up 3: 470950.99 msg/s
+stream [workers=6 gap=10us]: run 1/5: 469583.21 msg/s
+stream [workers=6 gap=10us]: run 2/5: 464294.21 msg/s
+stream [workers=6 gap=10us]: run 3/5: 470017.06 msg/s
+stream [workers=6 gap=10us]: run 4/5: 470465.65 msg/s
+stream [workers=6 gap=10us]: run 5/5: 471138.49 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=20us]
+stream [workers=6 gap=20us]: warm-up 1: 468848.80 msg/s
+stream [workers=6 gap=20us]: warm-up 2: 470753.74 msg/s
+stream [workers=6 gap=20us]: warm-up 3: 467690.14 msg/s
+stream [workers=6 gap=20us]: run 1/5: 470713.82 msg/s
+stream [workers=6 gap=20us]: run 2/5: 473887.23 msg/s
+stream [workers=6 gap=20us]: run 3/5: 469303.43 msg/s
+stream [workers=6 gap=20us]: run 4/5: 470985.08 msg/s
+stream [workers=6 gap=20us]: run 5/5: 471329.66 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=50us]
+stream [workers=6 gap=50us]: warm-up 1: 467613.35 msg/s
+stream [workers=6 gap=50us]: warm-up 2: 470965.62 msg/s
+stream [workers=6 gap=50us]: warm-up 3: 468143.89 msg/s
+stream [workers=6 gap=50us]: run 1/5: 468951.28 msg/s
+stream [workers=6 gap=50us]: run 2/5: 468294.84 msg/s
+stream [workers=6 gap=50us]: run 3/5: 472710.35 msg/s
+stream [workers=6 gap=50us]: run 4/5: 468042.64 msg/s
+stream [workers=6 gap=50us]: run 5/5: 469026.63 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=100us]
+stream [workers=6 gap=100us]: warm-up 1: 470272.20 msg/s
+stream [workers=6 gap=100us]: warm-up 2: 474716.65 msg/s
+stream [workers=6 gap=100us]: warm-up 3: 469989.88 msg/s
+stream [workers=6 gap=100us]: run 1/5: 471097.86 msg/s
+stream [workers=6 gap=100us]: run 2/5: 466641.24 msg/s
+stream [workers=6 gap=100us]: run 3/5: 464847.31 msg/s
+stream [workers=6 gap=100us]: run 4/5: 470873.11 msg/s
+stream [workers=6 gap=100us]: run 5/5: 471677.82 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| workers=1 gap=0us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 153156 | 142432615 | 11935 | 7.8% | 139130 | 165222 |
-| workers=1 gap=1us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 445790 | 5106455 | 2260 | 0.5% | 442497 | 448499 |
-| workers=1 gap=2us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 450961 | 223848 | 473 | 0.1% | 450571 | 451786 |
-| workers=1 gap=5us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 447147 | 1154003 | 1074 | 0.2% | 445568 | 448499 |
-| workers=1 gap=10us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 451063 | 1328927 | 1153 | 0.3% | 449612 | 452215 |
-| workers=1 gap=20us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 446603 | 2258040 | 1503 | 0.3% | 444535 | 448171 |
-| workers=1 gap=50us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 452333 | 33963446 | 5828 | 1.3% | 448438 | 462651 |
-| workers=1 gap=100us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 446010 | 1677156 | 1295 | 0.3% | 444339 | 447193 |
-| workers=6 gap=0us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 161349 | 19953232 | 4467 | 2.8% | 156295 | 164749 |
-| workers=6 gap=1us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 469088 | 2247018 | 1499 | 0.3% | 466610 | 470285 |
-| workers=6 gap=2us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 462924 | 80773355 | 8987 | 1.9% | 450788 | 470686 |
-| workers=6 gap=5us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 459901 | 25772141 | 5077 | 1.1% | 452878 | 464861 |
-| workers=6 gap=10us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 457833 | 5255233 | 2292 | 0.5% | 454011 | 459690 |
-| workers=6 gap=20us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 463268 | 24162500 | 4916 | 1.1% | 458641 | 469183 |
-| workers=6 gap=50us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 461308 | 28869592 | 5373 | 1.2% | 456045 | 468367 |
-| workers=6 gap=100us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 466021 | 30859584 | 5555 | 1.2% | 458938 | 471300 |
+| workers=1 gap=0us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 149039 | 148602577 | 12190 | 8.2% | 137501 | 163991 |
+| workers=1 gap=1us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 450426 | 1584693 | 1259 | 0.3% | 448370 | 451529 |
+| workers=1 gap=2us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 450558 | 1541730 | 1242 | 0.3% | 448395 | 451583 |
+| workers=1 gap=5us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 450434 | 197037 | 444 | 0.1% | 450085 | 451209 |
+| workers=1 gap=10us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 451220 | 126782 | 356 | 0.1% | 450729 | 451694 |
+| workers=1 gap=20us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 451498 | 754871 | 869 | 0.2% | 450488 | 452390 |
+| workers=1 gap=50us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 451218 | 38314 | 196 | 0.0% | 450971 | 451451 |
+| workers=1 gap=100us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 450315 | 840700 | 917 | 0.2% | 449011 | 451251 |
+| workers=6 gap=0us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 153120 | 260828302 | 16150 | 10.5% | 131005 | 165150 |
+| workers=6 gap=1us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 465455 | 20860438 | 4567 | 1.0% | 458448 | 470393 |
+| workers=6 gap=2us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 470250 | 514364 | 717 | 0.2% | 469302 | 470926 |
+| workers=6 gap=5us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 468432 | 8825048 | 2971 | 0.6% | 464191 | 470994 |
+| workers=6 gap=10us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 469100 | 7547632 | 2747 | 0.6% | 464294 | 471138 |
+| workers=6 gap=20us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 471244 | 2776989 | 1666 | 0.4% | 469303 | 473887 |
+| workers=6 gap=50us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 469405 | 3590719 | 1895 | 0.4% | 468043 | 472710 |
+| workers=6 gap=100us | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 469027 | 9471278 | 3078 | 0.7% | 464847 | 471678 |

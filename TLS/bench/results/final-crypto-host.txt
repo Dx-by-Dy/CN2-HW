@@ -1,0 +1,25 @@
+Network: host loopback (firewall active)
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [crypto=1]
+stream [crypto=1]: warm-up 1: 437195.49 msg/s
+stream [crypto=1]: warm-up 2: 455240.99 msg/s
+stream [crypto=1]: warm-up 3: 470325.55 msg/s
+stream [crypto=1]: run 1/5: 465351.44 msg/s
+stream [crypto=1]: run 2/5: 474519.75 msg/s
+stream [crypto=1]: run 3/5: 453604.78 msg/s
+stream [crypto=1]: run 4/5: 464903.51 msg/s
+stream [crypto=1]: run 5/5: 454124.12 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [crypto=6]
+stream [crypto=6]: warm-up 1: 1168127.50 msg/s
+stream [crypto=6]: warm-up 2: 1144149.98 msg/s
+stream [crypto=6]: warm-up 3: 1147701.58 msg/s
+stream [crypto=6]: run 1/5: 1138546.41 msg/s
+stream [crypto=6]: run 2/5: 1150378.03 msg/s
+stream [crypto=6]: run 3/5: 1137963.84 msg/s
+stream [crypto=6]: run 4/5: 1135497.89 msg/s
+stream [crypto=6]: run 5/5: 1144643.77 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| crypto=1 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 462501 | 76915594 | 8770 | 1.9% | 453605 | 474520 |
+| crypto=6 | stream 1024 B x1000000 | any (same record layer) | msg/s | 5 | 1141406 | 36477979 | 6040 | 0.5% | 1135498 | 1150378 |

@@ -1,0 +1,35 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO on
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=256]
+stream [queue=256]: warm-up 1: 2497788.04 msg/s
+stream [queue=256]: warm-up 2: 2494140.36 msg/s
+stream [queue=256]: warm-up 3: 2467199.29 msg/s
+stream [queue=256]: run 1/5: 2498521.44 msg/s
+stream [queue=256]: run 2/5: 2479014.56 msg/s
+stream [queue=256]: run 3/5: 2496636.84 msg/s
+stream [queue=256]: run 4/5: 2485791.23 msg/s
+stream [queue=256]: run 5/5: 2483001.38 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=1024]
+stream [queue=1024]: warm-up 1: 3127813.26 msg/s
+stream [queue=1024]: warm-up 2: 3129571.94 msg/s
+stream [queue=1024]: warm-up 3: 3106985.76 msg/s
+stream [queue=1024]: run 1/5: 3092809.23 msg/s
+stream [queue=1024]: run 2/5: 3115939.26 msg/s
+stream [queue=1024]: run 3/5: 3118628.90 msg/s
+stream [queue=1024]: run 4/5: 3109624.11 msg/s
+stream [queue=1024]: run 5/5: 3092151.55 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=4096]
+stream [queue=4096]: warm-up 1: 3465955.95 msg/s
+stream [queue=4096]: warm-up 2: 3503349.66 msg/s
+stream [queue=4096]: warm-up 3: 3548461.71 msg/s
+stream [queue=4096]: run 1/5: 3542103.69 msg/s
+stream [queue=4096]: run 2/5: 3545293.80 msg/s
+stream [queue=4096]: run 3/5: 3529352.10 msg/s
+stream [queue=4096]: run 4/5: 3540374.83 msg/s
+stream [queue=4096]: run 5/5: 3522228.06 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| queue=256 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 2488593 | 73535009 | 8575 | 0.3% | 2479015 | 2498521 |
+| queue=1024 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 3105831 | 159261194 | 12620 | 0.4% | 3092152 | 3118629 |
+| queue=4096 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 3535870 | 94136533 | 9702 | 0.3% | 3522228 | 3545294 |

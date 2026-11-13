@@ -109,19 +109,24 @@ queue() {
     run queue-stream-1k stream --size 1024 $grid
 }
 
-# Параллельная криптография пачки (--crypto-threads): одно соединение, задержка,
-# клиент на current_thread и нагрузка — 6 и 12 одновременных потоков сообщений
-# (все ядра заняты) и параллельные рукопожатия.
+# Параллельная криптография пачки (--crypto-threads; при нескольких потоках пачка
+# и буфер чтения 512K, очередь 1024): одно соединение, размер пачки и очередь
+# при 6 потоках, задержка, однопоточные рантаймы и нагрузка — 6 и 12 одновременных
+# потоков сообщений (все ядра заняты) и параллельные рукопожатия.
 crypto() {
-    grid="--crypto-threads 1,2,3,4,6"
-    run crypto-stream-64 stream --size 64 --count 2000000 $grid
-    run crypto-stream-1k stream --size 1024 --count 400000 $grid
-    run crypto-stream-16k stream --size 16384 --count 50000 $grid
-    run crypto-stream-1k-ct stream --size 1024 --count 400000 --workers 1 --crypto-threads 1,2,4
-    run crypto-pingpong pingpong --workers 1,6 --crypto-threads 1,4
-    run crypto-load6-1k stream --size 1024 --count 1200000 --parallel 6 $grid
-    run crypto-load12-1k stream --size 1024 --count 2400000 --parallel 12 $grid
-    run crypto-handshake handshake --suite x25519 --parallel 12 --count 3000 --crypto-threads 1,4
+    grid="--crypto-threads 1,2,4,6,8,12"
+    run crypto-stream-64 stream --size 64 --count 3000000 $grid
+    run crypto-stream-1k stream --size 1024 --count 1000000 $grid
+    run crypto-stream-16k stream --size 16384 --count 100000 $grid
+    run crypto-stream-1k-ct stream --size 1024 --count 1000000 --workers 1 --crypto-threads 1,2,4,6
+    run crypto-batch-1k stream --size 1024 --count 1000000 --crypto-threads 6 \
+        --batch 64K,256K,512K,1M --read-buffer 64K,512K,1M
+    run crypto-queue-64 stream --size 64 --count 3000000 --crypto-threads 6 --queue 256,1024,4096
+    run crypto-pingpong pingpong --workers 1,6 --crypto-threads 1,6
+    grid="--crypto-threads 1,2,4,6"
+    run crypto-load6-1k stream --size 1024 --count 2000000 --parallel 6 $grid
+    run crypto-load12-1k stream --size 1024 --count 3000000 --parallel 12 $grid
+    run crypto-handshake handshake --suite x25519 --parallel 12 --count 3000 --crypto-threads 1,6
 }
 
 # Лучшая конфигурация (параметры по умолчанию) с файрволом хоста. Задержка — и
@@ -130,6 +135,11 @@ final() {
     on host final-all all
     on host final-parallel handshake --parallel 12 --count 3000
     on host final-pingpong pingpong --workers 1,6
+    # Параллельная криптография на итоговом стенде: по умолчанию для 6 потоков
+    # (пачка 512K) и с прежними пачкой, буфером и очередью — для сводки по этапам.
+    on host final-crypto stream --count 1000000 --crypto-threads 1,6
+    on host final-crypto-64k stream --count 1000000 --crypto-threads 6 \
+        --batch 64K --read-buffer 64K --queue 256
 }
 
 [ $# -eq 0 ] && set -- baseline network runtime batch read_buffer burst_gap queue crypto final

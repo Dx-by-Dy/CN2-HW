@@ -1,12 +1,114 @@
 //! Параллельная обработка пачки кадров: запечатывание при отправке и открытие
 //! при приёме.
 //!
+//! Пул потоков свой на каждое число потоков и роль стороны (клиент, сервер), в нём
+//! ровно `threads - 1` потоков: первый кусок считает вызывающий поток. Лишние
+//! потоки пула не нужны: простаивающий поток rayon какое-то время крутится в
+//! ожидании работы и отнимает процессор у других. Сервер со многими сессиями
+//! делит один пул, а клиент и сервер в одном процессе (стенд `bench`) не мешают
+//! друг другу, как два отдельных процесса.
+//!
+//! Перед разрезанием пачки сессия занимает свободные потоки пула ([`helpers`]) и
+//! режет пачку на столько кусков, сколько потоков получила, плюс свой. Если пул
+//! занят другими сессиями, она считает всё сама и никого не ждёт: иначе её куски
+//! стояли бы в очереди пула за чужими (под нагрузкой с пулом из одного потока
+//! поток падал на 38 %).
+//!
 //! Записи независимы: у каждой свой номер, IV и имитовставка. Поэтому пачку
 //! можно разрезать по границам кадров на куски и обработать их в разных потоках.
 //! Работает пул rayon: первый кусок выполняет вызывающий поток, остальные — пул.
 //! Передача куска другому потоку стоит единиц микросекунд, поэтому пачка режется
 //! только тогда, когда на каждый кусок приходится не меньше [`MIN_CHUNK_BYTES`].
 //! Одиночные сообщения (пинг-понг, чат) обрабатываются как раньше, в своём потоке.
+
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use rayon::ThreadPool;
+
+use crate::session::Role;
+
+/// Пул потоков криптографии и число его свободных потоков.
+pub(crate) struct CryptoPool {
+    pool: ThreadPool,
+    free: AtomicUsize,
+}
+
+/// Занятые потоки пула; при удалении возвращаются.
+pub(crate) struct Helpers {
+    pool: &'static CryptoPool,
+    count: usize,
+}
+
+impl Helpers {
+    /// На сколько кусков резать пачку: по куску на поток пула и один свой.
+    pub(crate) fn parts(&self) -> usize {
+        self.count + 1
+    }
+}
+
+impl Drop for Helpers {
+    fn drop(&mut self) {
+        self.pool.free.fetch_add(self.count, Ordering::Release);
+    }
+}
+
+/// Пулы, созданные в процессе: (потоков на пачку, роль, пул).
+static POOLS: Mutex<Vec<(usize, Role, &'static CryptoPool)>> = Mutex::new(Vec::new());
+
+/// Пул для `threads` потоков на пачку у стороны `role`; при `threads < 2` — нет.
+pub(crate) fn pool(threads: usize, role: Role) -> Option<&'static CryptoPool> {
+    if threads < 2 {
+        return None;
+    }
+    let mut pools = POOLS.lock().unwrap();
+    if let Some(&(_, _, pool)) = pools.iter().find(|(t, r, _)| *t == threads && *r == role) {
+        return Some(pool);
+    }
+    let side = match role {
+        Role::Client => "client",
+        Role::Server => "server",
+    };
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads - 1)
+        .thread_name(move |i| format!("crypto-{side}-{i}"))
+        .build()
+        .expect("crypto thread pool");
+    let pool: &'static CryptoPool = Box::leak(Box::new(CryptoPool {
+        pool,
+        free: AtomicUsize::new(threads - 1),
+    }));
+    pools.push((threads, role, pool));
+    Some(pool)
+}
+
+/// Потоки пула для пачки из `bytes` байт при `threads` потоках на пачку: столько,
+/// сколько выгодно (см. [`parts`]) и сколько сейчас свободно. `None` — считать
+/// пачку в своём потоке.
+pub(crate) fn helpers(
+    pool: Option<&'static CryptoPool>,
+    threads: usize,
+    bytes: usize,
+) -> Option<Helpers> {
+    let pool = pool?;
+    let want = parts(threads, bytes) - 1;
+    let mut free = pool.free.load(Ordering::Relaxed);
+    loop {
+        let count = want.min(free);
+        if count == 0 {
+            return None;
+        }
+        match pool.free.compare_exchange_weak(
+            free,
+            free - count,
+            Ordering::Acquire,
+            Ordering::Relaxed,
+        ) {
+            Ok(_) => return Some(Helpers { pool, count }),
+            Err(now) => free = now,
+        }
+    }
+}
 
 /// Наименьший кусок пачки, который выгодно отдать другому потоку.
 /// Криптография 8 КиБ — около 15 мкс, передача потоку — единицы мкс.
@@ -42,6 +144,7 @@ pub(crate) fn cut_frames(
 /// [`cut_frames`]). `work(first_frame, chunk_offsets, chunk)` обрабатывает кусок:
 /// смещения в нём уже отсчитаны от начала куска. Результаты кусков — по порядку.
 pub(crate) fn for_each_chunk<T, F>(
+    helpers: &Helpers,
     buf: &mut [u8],
     offsets: &[usize],
     cuts: &[usize],
@@ -74,7 +177,8 @@ where
         let local: Vec<usize> = offsets[first..last].iter().map(|o| o - base).collect();
         work(first, &local, chunk)
     };
-    rayon::in_place_scope(|scope| {
+    debug_assert!(chunks.len() <= helpers.parts());
+    helpers.pool.pool.in_place_scope(|scope| {
         let mut slots = results.iter_mut();
         let mut chunks = chunks.into_iter();
         let (head_slot, head) = (slots.next(), chunks.next());
@@ -114,12 +218,20 @@ mod tests {
         let mut buf: Vec<u8> = (0..60).collect();
         let offsets = [0, 10, 20, 30, 40, 50];
         let cuts = [2, 4];
-        let out = for_each_chunk(&mut buf, &offsets, &cuts, |first, local, chunk| {
-            for &o in local {
-                chunk[o] = 200;
-            }
-            (first, local.to_vec(), chunk.len())
-        });
+        let helpers = helpers(pool(3, Role::Client), 3, 1 << 20).unwrap();
+        assert_eq!(helpers.parts(), 3);
+        let out = for_each_chunk(
+            &helpers,
+            &mut buf,
+            &offsets,
+            &cuts,
+            |first, local, chunk| {
+                for &o in local {
+                    chunk[o] = 200;
+                }
+                (first, local.to_vec(), chunk.len())
+            },
+        );
         assert_eq!(
             out,
             vec![

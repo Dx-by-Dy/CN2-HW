@@ -33,8 +33,8 @@ use crate::identity::Identity;
 use crate::record::{ContentType, Direction, DirectionKeys, RecordProtection};
 use crate::sender::SessionSender;
 use crate::session::{
-    RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo, SessionReceiver, alert_error,
-    alert_frame,
+    INITIAL_READ_BYTES, RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo,
+    SessionReceiver, alert_error, alert_frame,
 };
 use crate::trust::{PeerIdentity, TrustVerifier, fingerprint};
 use crate::tuning::Tuning;
@@ -187,7 +187,11 @@ impl Transport {
         let peer_addr = stream.peer_addr()?;
         let (reader, writer) = stream.into_split();
         Ok(Self {
-            reader: BufReader::with_capacity(tuning.read_buffer_bytes.max(1), reader),
+            // Сообщения рукопожатия маленькие; буфер сессии потом растёт сам.
+            reader: BufReader::with_capacity(
+                INITIAL_READ_BYTES.min(tuning.read_buffer_bytes.max(1)),
+                reader,
+            ),
             writer,
             peer_addr,
             tuning,
@@ -245,10 +249,13 @@ fn established<S: CipherSuite>(
     send: RecordProtection<S>,
     recv: RecordProtection<S>,
 ) -> Established {
-    Box::new(move |writer, reader, tuning| SecureSession {
-        info,
-        sender: SessionSender::spawn(writer, Box::new(send), tuning),
-        receiver: SessionReceiver::new(reader, Box::new(recv), tuning),
+    Box::new(move |writer, reader, tuning| {
+        let role = info.role;
+        SecureSession {
+            info,
+            sender: SessionSender::spawn(writer, Box::new(send), tuning, role),
+            receiver: SessionReceiver::new(reader, Box::new(recv), tuning, role),
+        }
     })
 }
 

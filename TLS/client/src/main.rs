@@ -38,6 +38,11 @@ struct Args {
     /// Key exchange: x25519 (ECDH), mlkem768 (post-quantum), hybrid (both)
     #[arg(long, default_value = "hybrid")]
     kex: SuiteId,
+    /// Threads that seal or open one batch of records: 1 = all in the session's own thread;
+    /// more speeds up a single heavy stream and also enlarges the write batch, read buffer
+    /// and send queue (best: physical cores per side, see bench/README.md)
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=256))]
+    crypto_threads: u16,
 }
 
 // Одна сессия, важна задержка: однопоточный рантайм быстрее на круге на 11 %
@@ -76,7 +81,7 @@ async fn run(args: Args) -> Result<(), String> {
         identity: &identity,
         verifier: &verifier,
         observer: &observer,
-        tuning: Tuning::default(),
+        tuning: Tuning::default().with_crypto_threads(args.crypto_threads.into()),
     };
     let SecureSession {
         info,

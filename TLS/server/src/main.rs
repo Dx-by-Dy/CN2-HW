@@ -9,10 +9,10 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use clap::Parser;
-use common::KnownPeers;
 use common::console::{Console, default_known_peers, load_identity};
 use common::crypto::SuiteId;
 use common::trust::KnownPeersVerifier;
+use common::{KnownPeers, Tuning};
 use tokio::net::TcpListener;
 
 use node::Node;
@@ -40,6 +40,11 @@ struct Args {
     /// Address to listen on
     #[arg(long, default_value = "0.0.0.0")]
     bind: String,
+    /// Threads that seal or open one batch of records: 1 = all in the session's own thread;
+    /// more speeds up a single heavy stream and also enlarges the write batch, read buffer
+    /// and send queue (best: physical cores per side, see bench/README.md)
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=256))]
+    crypto_threads: u16,
 }
 
 #[tokio::main]
@@ -80,7 +85,8 @@ async fn main() -> ExitCode {
 
     let (console, mut commands) = Console::start();
     let verifier = Arc::new(KnownPeersVerifier::new(known, Arc::new(console)));
-    let node = Arc::new(Node::new(identity, verifier, args.kex));
+    let tuning = Tuning::default().with_crypto_threads(args.crypto_threads.into());
+    let node = Arc::new(Node::new(identity, verifier, args.kex, tuning));
 
     let acceptor = node.clone();
     tokio::spawn(async move {

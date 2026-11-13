@@ -1,75 +1,75 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO on
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=6 per runtime [read=4K]
-stream [read=4K]: warm-up 1: 38931.45 msg/s
-stream [read=4K]: warm-up 2: 39208.31 msg/s
-stream [read=4K]: warm-up 3: 39107.56 msg/s
-stream [read=4K]: run 1/5: 38905.01 msg/s
-stream [read=4K]: run 2/5: 39167.09 msg/s
-stream [read=4K]: run 3/5: 39180.24 msg/s
-stream [read=4K]: run 4/5: 38207.60 msg/s
-stream [read=4K]: run 5/5: 39111.10 msg/s
-Rig: layout=split workers=6 per runtime [read=8K]
-stream [read=8K]: warm-up 1: 39136.99 msg/s
-stream [read=8K]: warm-up 2: 38764.97 msg/s
-stream [read=8K]: warm-up 3: 39082.74 msg/s
-stream [read=8K]: run 1/5: 39094.34 msg/s
-stream [read=8K]: run 2/5: 39044.79 msg/s
-stream [read=8K]: run 3/5: 38901.45 msg/s
-stream [read=8K]: run 4/5: 38959.52 msg/s
-stream [read=8K]: run 5/5: 38658.54 msg/s
-Rig: layout=split workers=6 per runtime [read=16K]
-stream [read=16K]: warm-up 1: 39261.19 msg/s
-stream [read=16K]: warm-up 2: 39514.90 msg/s
-stream [read=16K]: warm-up 3: 39070.16 msg/s
-stream [read=16K]: run 1/5: 39171.51 msg/s
-stream [read=16K]: run 2/5: 39392.59 msg/s
-stream [read=16K]: run 3/5: 40033.21 msg/s
-stream [read=16K]: run 4/5: 39914.65 msg/s
-stream [read=16K]: run 5/5: 40049.88 msg/s
-Rig: layout=split workers=6 per runtime [read=32K]
-stream [read=32K]: warm-up 1: 39295.58 msg/s
-stream [read=32K]: warm-up 2: 40086.91 msg/s
-stream [read=32K]: warm-up 3: 39450.21 msg/s
-stream [read=32K]: run 1/5: 39466.86 msg/s
-stream [read=32K]: run 2/5: 40428.12 msg/s
-stream [read=32K]: run 3/5: 39158.06 msg/s
-stream [read=32K]: run 4/5: 39999.45 msg/s
-stream [read=32K]: run 5/5: 40650.07 msg/s
-Rig: layout=split workers=6 per runtime [read=64K]
-stream [read=64K]: warm-up 1: 39925.07 msg/s
-stream [read=64K]: warm-up 2: 39080.01 msg/s
-stream [read=64K]: warm-up 3: 40737.59 msg/s
-stream [read=64K]: run 1/5: 39038.33 msg/s
-stream [read=64K]: run 2/5: 38832.60 msg/s
-stream [read=64K]: run 3/5: 38880.88 msg/s
-stream [read=64K]: run 4/5: 39101.75 msg/s
-stream [read=64K]: run 5/5: 39142.31 msg/s
-Rig: layout=split workers=6 per runtime [read=128K]
-stream [read=128K]: warm-up 1: 39360.63 msg/s
-stream [read=128K]: warm-up 2: 39242.09 msg/s
-stream [read=128K]: warm-up 3: 39492.37 msg/s
-stream [read=128K]: run 1/5: 39190.35 msg/s
-stream [read=128K]: run 2/5: 39097.06 msg/s
-stream [read=128K]: run 3/5: 39185.79 msg/s
-stream [read=128K]: run 4/5: 39088.67 msg/s
-stream [read=128K]: run 5/5: 39069.15 msg/s
-Rig: layout=split workers=6 per runtime [read=256K]
-stream [read=256K]: warm-up 1: 39470.81 msg/s
-stream [read=256K]: warm-up 2: 39605.26 msg/s
-stream [read=256K]: warm-up 3: 38903.80 msg/s
-stream [read=256K]: run 1/5: 39398.56 msg/s
-stream [read=256K]: run 2/5: 39476.67 msg/s
-stream [read=256K]: run 3/5: 38950.12 msg/s
-stream [read=256K]: run 4/5: 39035.08 msg/s
-stream [read=256K]: run 5/5: 39090.64 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=4K]
+stream [read=4K]: warm-up 1: 39812.88 msg/s
+stream [read=4K]: warm-up 2: 40127.85 msg/s
+stream [read=4K]: warm-up 3: 39820.50 msg/s
+stream [read=4K]: run 1/5: 39133.33 msg/s
+stream [read=4K]: run 2/5: 39090.48 msg/s
+stream [read=4K]: run 3/5: 39224.79 msg/s
+stream [read=4K]: run 4/5: 39953.73 msg/s
+stream [read=4K]: run 5/5: 39537.64 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=8K]
+stream [read=8K]: warm-up 1: 39136.23 msg/s
+stream [read=8K]: warm-up 2: 39200.94 msg/s
+stream [read=8K]: warm-up 3: 39103.81 msg/s
+stream [read=8K]: run 1/5: 39146.89 msg/s
+stream [read=8K]: run 2/5: 39099.02 msg/s
+stream [read=8K]: run 3/5: 39128.02 msg/s
+stream [read=8K]: run 4/5: 39140.81 msg/s
+stream [read=8K]: run 5/5: 39186.02 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=16K]
+stream [read=16K]: warm-up 1: 39223.55 msg/s
+stream [read=16K]: warm-up 2: 39360.93 msg/s
+stream [read=16K]: warm-up 3: 39166.54 msg/s
+stream [read=16K]: run 1/5: 39250.62 msg/s
+stream [read=16K]: run 2/5: 40271.19 msg/s
+stream [read=16K]: run 3/5: 40118.50 msg/s
+stream [read=16K]: run 4/5: 39650.18 msg/s
+stream [read=16K]: run 5/5: 39225.80 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=32K]
+stream [read=32K]: warm-up 1: 39386.73 msg/s
+stream [read=32K]: warm-up 2: 39619.06 msg/s
+stream [read=32K]: warm-up 3: 40017.72 msg/s
+stream [read=32K]: run 1/5: 38911.80 msg/s
+stream [read=32K]: run 2/5: 39065.50 msg/s
+stream [read=32K]: run 3/5: 38987.91 msg/s
+stream [read=32K]: run 4/5: 39470.43 msg/s
+stream [read=32K]: run 5/5: 39952.51 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=64K]
+stream [read=64K]: warm-up 1: 39179.96 msg/s
+stream [read=64K]: warm-up 2: 39107.21 msg/s
+stream [read=64K]: warm-up 3: 39107.21 msg/s
+stream [read=64K]: run 1/5: 39036.40 msg/s
+stream [read=64K]: run 2/5: 38983.27 msg/s
+stream [read=64K]: run 3/5: 39186.05 msg/s
+stream [read=64K]: run 4/5: 38523.01 msg/s
+stream [read=64K]: run 5/5: 38876.52 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=128K]
+stream [read=128K]: warm-up 1: 39475.29 msg/s
+stream [read=128K]: warm-up 2: 39418.40 msg/s
+stream [read=128K]: warm-up 3: 39332.11 msg/s
+stream [read=128K]: run 1/5: 39200.26 msg/s
+stream [read=128K]: run 2/5: 39007.26 msg/s
+stream [read=128K]: run 3/5: 39311.54 msg/s
+stream [read=128K]: run 4/5: 39189.69 msg/s
+stream [read=128K]: run 5/5: 39262.97 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [read=256K]
+stream [read=256K]: warm-up 1: 39197.21 msg/s
+stream [read=256K]: warm-up 2: 39169.71 msg/s
+stream [read=256K]: warm-up 3: 39703.80 msg/s
+stream [read=256K]: run 1/5: 39746.47 msg/s
+stream [read=256K]: run 2/5: 39639.28 msg/s
+stream [read=256K]: run 3/5: 39199.08 msg/s
+stream [read=256K]: run 4/5: 39179.91 msg/s
+stream [read=256K]: run 5/5: 38553.85 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| read=4K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 38914 | 168216 | 410 | 1.1% | 38208 | 39180 |
-| read=8K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 38932 | 28887 | 170 | 0.4% | 38659 | 39094 |
-| read=16K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39712 | 163139 | 404 | 1.0% | 39172 | 40050 |
-| read=32K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39941 | 395319 | 629 | 1.6% | 39158 | 40650 |
-| read=64K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 38999 | 18571 | 136 | 0.3% | 38833 | 39142 |
-| read=128K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39126 | 3295 | 57.40 | 0.1% | 39069 | 39190 |
-| read=256K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39190 | 54272 | 233 | 0.6% | 38950 | 39477 |
+| read=4K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39388 | 130613 | 361 | 0.9% | 39090 | 39954 |
+| read=8K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39140 | 997 | 31.58 | 0.1% | 39099 | 39186 |
+| read=16K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39703 | 232659 | 482 | 1.2% | 39226 | 40271 |
+| read=32K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39278 | 188848 | 435 | 1.1% | 38912 | 39953 |
+| read=64K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 38921 | 61956 | 249 | 0.6% | 38523 | 39186 |
+| read=128K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39194 | 13375 | 116 | 0.3% | 39007 | 39312 |
+| read=256K | stream 16384 B x50000 | any (same record layer) | msg/s | 5 | 39264 | 222302 | 471 | 1.2% | 38554 | 39746 |

@@ -1,67 +1,67 @@
 Network: host loopback (firewall active)
 Loopback TCP MSS: 32741 bytes
-Rig: layout=split workers=6 per runtime
-handshake x25519: warm-up 1: 3230.35 conn/s
-handshake x25519: warm-up 2: 3195.87 conn/s
-handshake x25519: warm-up 3: 3237.65 conn/s
-handshake x25519: warm-up 4: 3247.78 conn/s
-handshake x25519: warm-up 5: 3233.70 conn/s
-handshake x25519: warm-up 6: 3190.68 conn/s
-handshake x25519: warm-up 7: 3209.11 conn/s
-handshake x25519: warm-up 8: 3237.03 conn/s
-handshake x25519: warm-up 9: 3246.36 conn/s
-handshake x25519: warm-up 10: 3253.38 conn/s
-handshake x25519: run 1/5: 3242.21 conn/s
-handshake x25519: run 2/5: 3243.52 conn/s
-handshake x25519: run 3/5: 3251.26 conn/s
-handshake x25519: run 4/5: 3219.16 conn/s
-handshake x25519: run 5/5: 3234.61 conn/s
-handshake mlkem768: warm-up 1: 2389.49 conn/s
-handshake mlkem768: warm-up 2: 2352.93 conn/s
-handshake mlkem768: warm-up 3: 2393.30 conn/s
-handshake mlkem768: run 1/5: 2380.91 conn/s
-handshake mlkem768: run 2/5: 2385.74 conn/s
-handshake mlkem768: run 3/5: 2383.35 conn/s
-handshake mlkem768: run 4/5: 2382.53 conn/s
-handshake mlkem768: run 5/5: 2374.14 conn/s
-handshake hybrid: warm-up 1: 1879.79 conn/s
-handshake hybrid: warm-up 2: 1885.18 conn/s
-handshake hybrid: warm-up 3: 1896.69 conn/s
-handshake hybrid: run 1/5: 1884.12 conn/s
-handshake hybrid: run 2/5: 1891.77 conn/s
-handshake hybrid: run 3/5: 1907.52 conn/s
-handshake hybrid: run 4/5: 1861.98 conn/s
-handshake hybrid: run 5/5: 1879.07 conn/s
-stream: warm-up 1: 452995.38 msg/s
-stream: warm-up 2: 458838.05 msg/s
-stream: warm-up 3: 454922.78 msg/s
-stream: run 1/5: 452948.30 msg/s
-stream: run 2/5: 446754.63 msg/s
-stream: run 3/5: 455187.11 msg/s
-stream: run 4/5: 448391.77 msg/s
-stream: run 5/5: 454595.32 msg/s
-pingpong: warm-up 1: 27.53 us
-pingpong: warm-up 2: 27.69 us
-pingpong: warm-up 3: 27.70 us
-pingpong: run 1/5: 27.51 us
-pingpong: run 2/5: 27.60 us
-pingpong: run 3/5: 27.62 us
-pingpong: run 4/5: 27.59 us
-pingpong: run 5/5: 27.63 us
-record: warm-up 1: 3887.00 ns/msg
-record: warm-up 2: 3859.39 ns/msg
-record: warm-up 3: 3859.54 ns/msg
-record: run 1/5: 3860.51 ns/msg
-record: run 2/5: 3872.61 ns/msg
-record: run 3/5: 3860.80 ns/msg
-record: run 4/5: 3861.52 ns/msg
-record: run 5/5: 3861.15 ns/msg
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1
+handshake x25519: warm-up 1: 3190.75 conn/s
+handshake x25519: warm-up 2: 3238.98 conn/s
+handshake x25519: warm-up 3: 3264.34 conn/s
+handshake x25519: warm-up 4: 3178.01 conn/s
+handshake x25519: warm-up 5: 3262.25 conn/s
+handshake x25519: warm-up 6: 3280.83 conn/s
+handshake x25519: warm-up 7: 3280.04 conn/s
+handshake x25519: warm-up 8: 3250.47 conn/s
+handshake x25519: warm-up 9: 3272.11 conn/s
+handshake x25519: warm-up 10: 3267.78 conn/s
+handshake x25519: run 1/5: 3280.81 conn/s
+handshake x25519: run 2/5: 3274.39 conn/s
+handshake x25519: run 3/5: 3254.38 conn/s
+handshake x25519: run 4/5: 3266.53 conn/s
+handshake x25519: run 5/5: 3243.62 conn/s
+handshake mlkem768: warm-up 1: 2394.50 conn/s
+handshake mlkem768: warm-up 2: 2407.44 conn/s
+handshake mlkem768: warm-up 3: 2396.44 conn/s
+handshake mlkem768: run 1/5: 2410.54 conn/s
+handshake mlkem768: run 2/5: 2395.79 conn/s
+handshake mlkem768: run 3/5: 2412.17 conn/s
+handshake mlkem768: run 4/5: 2378.03 conn/s
+handshake mlkem768: run 5/5: 2380.13 conn/s
+handshake hybrid: warm-up 1: 1919.57 conn/s
+handshake hybrid: warm-up 2: 1877.68 conn/s
+handshake hybrid: warm-up 3: 1908.34 conn/s
+handshake hybrid: run 1/5: 1906.53 conn/s
+handshake hybrid: run 2/5: 1890.82 conn/s
+handshake hybrid: run 3/5: 1901.92 conn/s
+handshake hybrid: run 4/5: 1886.75 conn/s
+handshake hybrid: run 5/5: 1892.71 conn/s
+stream: warm-up 1: 455906.08 msg/s
+stream: warm-up 2: 450756.11 msg/s
+stream: warm-up 3: 450534.13 msg/s
+stream: run 1/5: 450507.55 msg/s
+stream: run 2/5: 452803.49 msg/s
+stream: run 3/5: 458065.06 msg/s
+stream: run 4/5: 454320.99 msg/s
+stream: run 5/5: 454544.28 msg/s
+pingpong: warm-up 1: 27.57 us
+pingpong: warm-up 2: 27.58 us
+pingpong: warm-up 3: 27.49 us
+pingpong: run 1/5: 27.64 us
+pingpong: run 2/5: 27.31 us
+pingpong: run 3/5: 27.33 us
+pingpong: run 4/5: 27.40 us
+pingpong: run 5/5: 27.40 us
+record: warm-up 1: 3841.42 ns/msg
+record: warm-up 2: 3843.44 ns/msg
+record: warm-up 3: 3844.66 ns/msg
+record: run 1/5: 3843.46 ns/msg
+record: run 2/5: 3844.10 ns/msg
+record: run 3/5: 3847.63 ns/msg
+record: run 4/5: 3841.30 ns/msg
+record: run 5/5: 3840.12 ns/msg
 
 | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |------|-------|------|------|------|----------|---------|----|-----|-----|
-| handshake x1000, parallel 1 | x25519 | conn/s | 5 | 3238 | 148 | 12.15 | 0.4% | 3219 | 3251 |
-| handshake x1000, parallel 1 | mlkem768 | conn/s | 5 | 2381 | 19.22 | 4.38 | 0.2% | 2374 | 2386 |
-| handshake x1000, parallel 1 | hybrid | conn/s | 5 | 1885 | 280 | 16.72 | 0.9% | 1862 | 1908 |
-| stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 451575 | 14356159 | 3789 | 0.8% | 446755 | 455187 |
-| ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 27.59 | 0.00 | 0.05 | 0.2% | 27.51 | 27.63 |
-| record seal+open 1024 B x200000 | any (same record layer) | ns/msg | 5 | 3863 | 27.14 | 5.21 | 0.1% | 3861 | 3873 |
+| handshake x1000, parallel 1 | x25519 | conn/s | 5 | 3264 | 226 | 15.04 | 0.5% | 3244 | 3281 |
+| handshake x1000, parallel 1 | mlkem768 | conn/s | 5 | 2395 | 261 | 16.17 | 0.7% | 2378 | 2412 |
+| handshake x1000, parallel 1 | hybrid | conn/s | 5 | 1896 | 67.21 | 8.20 | 0.4% | 1887 | 1907 |
+| stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 454048 | 7635282 | 2763 | 0.6% | 450508 | 458065 |
+| ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 27.42 | 0.02 | 0.13 | 0.5% | 27.31 | 27.64 |
+| record seal+open 1024 B x200000 | any (same record layer) | ns/msg | 5 | 3843 | 8.39 | 2.90 | 0.1% | 3840 | 3848 |

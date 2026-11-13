@@ -77,6 +77,9 @@ pub enum Incoming<'a> {
     Closed,
 }
 
+/// Начальный размер буфера чтения сессии (дальше растёт до предела).
+pub(crate) const INITIAL_READ_BYTES: usize = 16 * 1024;
+
 /// Открытая запись, ещё не отданная `receive`.
 enum Opened {
     /// Сообщение: где лежит открытый текст в буфере получателя.
@@ -99,10 +102,17 @@ pub struct SessionReceiver {
     ready: VecDeque<Opened>,
     /// Ошибка, которую отдать, когда `ready` опустеет.
     pending: Option<Error>,
-    /// Сколько читать за один вызов, байт.
+    /// Сколько читать за один вызов сейчас, байт: начинается с
+    /// [`INITIAL_READ_BYTES`] и удваивается, пока чтение заполняет буфер целиком,
+    /// до `read_limit`. Короткой сессии (рукопожатие и пара записей) большой
+    /// буфер не нужен, а его выделение и обнуление стоили бы ей заметно.
     read_chunk: usize,
+    /// Предел буфера чтения ([`Tuning::read_buffer_bytes`]).
+    read_limit: usize,
     /// Потоков на открытие одной пачки.
     crypto_threads: usize,
+    /// Пул для кусков пачки (нет при одном потоке).
+    pool: Option<&'static parallel::CryptoPool>,
     /// Смещения и длины данных кадров текущей пачки (переиспользуются).
     offsets: Vec<usize>,
     lens: Vec<usize>,
@@ -114,8 +124,10 @@ impl SessionReceiver {
         reader: BufReader<OwnedReadHalf>,
         opener: Box<dyn RecordOpener>,
         tuning: &Tuning,
+        role: Role,
     ) -> Self {
-        let read_chunk = tuning.read_buffer_bytes.max(FRAME_HEADER_LEN);
+        let read_limit = tuning.read_buffer_bytes.max(FRAME_HEADER_LEN);
+        let read_chunk = INITIAL_READ_BYTES.min(read_limit);
         let mut buf = reader.buffer().to_vec();
         let end = buf.len();
         buf.resize(end.max(read_chunk), 0);
@@ -128,7 +140,9 @@ impl SessionReceiver {
             ready: VecDeque::new(),
             pending: None,
             read_chunk,
+            read_limit,
             crypto_threads: tuning.crypto_threads.max(1),
+            pool: parallel::pool(tuning.crypto_threads, role),
             offsets: Vec::new(),
             lens: Vec::new(),
         }
@@ -176,7 +190,12 @@ impl SessionReceiver {
             if self.buf.len() < size {
                 self.buf.resize(size, 0);
             }
+            let room = self.buf.len() - self.end;
             let n = self.reader.read(&mut self.buf[self.end..]).await?;
+            if n == room && self.read_chunk < self.read_limit {
+                // Данные идут потоком: в следующий раз читать вдвое больше.
+                self.read_chunk = (self.read_chunk * 2).min(self.read_limit);
+            }
             if n == 0 {
                 return Err(if self.end == 0 {
                     Error::ConnectionClosed
@@ -216,7 +235,6 @@ impl SessionReceiver {
         let region = self.pos..at;
         let base = self.opener.next_seq();
         let total = at - self.pos;
-        let parts = parallel::parts(self.crypto_threads, total);
         let (offsets, lens) = (&self.offsets, &self.lens);
         let opener: &dyn RecordOpener = &*self.opener;
         // Открыть кадры одного куска; результат — тип записи и длина открытого текста.
@@ -232,15 +250,18 @@ impl SessionReceiver {
                 })
                 .collect::<Vec<_>>()
         };
-        let results: Vec<Result<(ContentType, usize), Error>> = if parts < 2 {
-            open(0, offsets, &mut self.buf[region.clone()])
-        } else {
-            let cuts =
-                parallel::cut_frames(lens.iter().map(|l| FRAME_HEADER_LEN + l), total, parts);
-            parallel::for_each_chunk(&mut self.buf[region.clone()], offsets, &cuts, open)
-                .into_iter()
-                .flatten()
-                .collect()
+        let helpers = parallel::helpers(self.pool, self.crypto_threads, total);
+        let results: Vec<Result<(ContentType, usize), Error>> = match helpers {
+            Some(helpers) => {
+                let frames = lens.iter().map(|l| FRAME_HEADER_LEN + l);
+                let cuts = parallel::cut_frames(frames, total, helpers.parts());
+                let chunks = &mut self.buf[region.clone()];
+                parallel::for_each_chunk(&helpers, chunks, offsets, &cuts, open)
+                    .into_iter()
+                    .flatten()
+                    .collect()
+            }
+            None => open(0, offsets, &mut self.buf[region.clone()]),
         };
 
         // Отдать по порядку до первой ошибки или Close; дальше сессия не читается.

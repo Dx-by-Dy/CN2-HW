@@ -18,6 +18,8 @@ pub struct Node {
     identity: Identity,
     verifier: Arc<dyn TrustVerifier>,
     default_suite: SuiteId,
+    /// Параметры ввода-вывода всех сессий узла.
+    tuning: Tuning,
     peers: Mutex<BTreeMap<String, Peer>>,
     /// Собеседник, которому уходят строки без команды.
     current: Mutex<Option<String>>,
@@ -28,11 +30,13 @@ impl Node {
         identity: Identity,
         verifier: Arc<dyn TrustVerifier>,
         default_suite: SuiteId,
+        tuning: Tuning,
     ) -> Self {
         Self {
             identity,
             verifier,
             default_suite,
+            tuning,
             peers: Mutex::default(),
             current: Mutex::default(),
         }
@@ -70,7 +74,7 @@ impl Node {
             identity: &self.identity,
             verifier: self.verifier.as_ref(),
             observer: &observer,
-            tuning: Tuning::default(),
+            tuning: self.tuning,
         };
         let result = match outgoing {
             Some(suite) => handshake::connect(stream, suite, &ctx).await,

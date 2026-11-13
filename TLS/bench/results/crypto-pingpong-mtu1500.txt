@@ -1,50 +1,50 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO on
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=1 per runtime [workers=1 crypto=1]
-pingpong [workers=1 crypto=1]: warm-up 1: 21.32 us
-pingpong [workers=1 crypto=1]: warm-up 2: 21.16 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 crypto=1]
+pingpong [workers=1 crypto=1]: warm-up 1: 21.22 us
+pingpong [workers=1 crypto=1]: warm-up 2: 21.32 us
 pingpong [workers=1 crypto=1]: warm-up 3: 21.20 us
-pingpong [workers=1 crypto=1]: warm-up 4: 21.09 us
-pingpong [workers=1 crypto=1]: warm-up 5: 21.43 us
-pingpong [workers=1 crypto=1]: warm-up 6: 21.18 us
+pingpong [workers=1 crypto=1]: warm-up 4: 21.06 us
+pingpong [workers=1 crypto=1]: warm-up 5: 21.10 us
+pingpong [workers=1 crypto=1]: warm-up 6: 21.16 us
 pingpong [workers=1 crypto=1]: warm-up 7: 21.14 us
-pingpong [workers=1 crypto=1]: warm-up 8: 21.40 us
-pingpong [workers=1 crypto=1]: run 1/5: 21.18 us
-pingpong [workers=1 crypto=1]: run 2/5: 21.20 us
-pingpong [workers=1 crypto=1]: run 3/5: 21.11 us
-pingpong [workers=1 crypto=1]: run 4/5: 21.57 us
-pingpong [workers=1 crypto=1]: run 5/5: 21.40 us
-Rig: layout=split workers=1 per runtime [workers=1 crypto=4]
-pingpong [workers=1 crypto=4]: warm-up 1: 21.18 us
-pingpong [workers=1 crypto=4]: warm-up 2: 21.31 us
-pingpong [workers=1 crypto=4]: warm-up 3: 21.15 us
-pingpong [workers=1 crypto=4]: run 1/5: 21.10 us
-pingpong [workers=1 crypto=4]: run 2/5: 21.21 us
-pingpong [workers=1 crypto=4]: run 3/5: 21.32 us
-pingpong [workers=1 crypto=4]: run 4/5: 21.18 us
-pingpong [workers=1 crypto=4]: run 5/5: 22.25 us
-Rig: layout=split workers=6 per runtime [workers=6 crypto=1]
-pingpong [workers=6 crypto=1]: warm-up 1: 24.17 us
-pingpong [workers=6 crypto=1]: warm-up 2: 23.83 us
-pingpong [workers=6 crypto=1]: warm-up 3: 23.94 us
-pingpong [workers=6 crypto=1]: run 1/5: 23.74 us
-pingpong [workers=6 crypto=1]: run 2/5: 23.91 us
+pingpong [workers=1 crypto=1]: warm-up 8: 21.06 us
+pingpong [workers=1 crypto=1]: run 1/5: 21.07 us
+pingpong [workers=1 crypto=1]: run 2/5: 21.15 us
+pingpong [workers=1 crypto=1]: run 3/5: 21.10 us
+pingpong [workers=1 crypto=1]: run 4/5: 21.09 us
+pingpong [workers=1 crypto=1]: run 5/5: 21.05 us
+Rig: layout=split workers=1 per runtime, crypto threads client=6 server=6 [workers=1 crypto=6]
+pingpong [workers=1 crypto=6]: warm-up 1: 21.34 us
+pingpong [workers=1 crypto=6]: warm-up 2: 21.17 us
+pingpong [workers=1 crypto=6]: warm-up 3: 21.12 us
+pingpong [workers=1 crypto=6]: run 1/5: 21.21 us
+pingpong [workers=1 crypto=6]: run 2/5: 21.21 us
+pingpong [workers=1 crypto=6]: run 3/5: 21.23 us
+pingpong [workers=1 crypto=6]: run 4/5: 21.20 us
+pingpong [workers=1 crypto=6]: run 5/5: 21.20 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 crypto=1]
+pingpong [workers=6 crypto=1]: warm-up 1: 24.00 us
+pingpong [workers=6 crypto=1]: warm-up 2: 24.06 us
+pingpong [workers=6 crypto=1]: warm-up 3: 23.86 us
+pingpong [workers=6 crypto=1]: run 1/5: 23.95 us
+pingpong [workers=6 crypto=1]: run 2/5: 23.76 us
 pingpong [workers=6 crypto=1]: run 3/5: 23.76 us
-pingpong [workers=6 crypto=1]: run 4/5: 23.89 us
-pingpong [workers=6 crypto=1]: run 5/5: 24.10 us
-Rig: layout=split workers=6 per runtime [workers=6 crypto=4]
-pingpong [workers=6 crypto=4]: warm-up 1: 23.81 us
-pingpong [workers=6 crypto=4]: warm-up 2: 23.72 us
-pingpong [workers=6 crypto=4]: warm-up 3: 23.84 us
-pingpong [workers=6 crypto=4]: run 1/5: 23.72 us
-pingpong [workers=6 crypto=4]: run 2/5: 23.83 us
-pingpong [workers=6 crypto=4]: run 3/5: 24.25 us
-pingpong [workers=6 crypto=4]: run 4/5: 23.74 us
-pingpong [workers=6 crypto=4]: run 5/5: 23.81 us
+pingpong [workers=6 crypto=1]: run 4/5: 23.90 us
+pingpong [workers=6 crypto=1]: run 5/5: 23.81 us
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [workers=6 crypto=6]
+pingpong [workers=6 crypto=6]: warm-up 1: 23.99 us
+pingpong [workers=6 crypto=6]: warm-up 2: 23.72 us
+pingpong [workers=6 crypto=6]: warm-up 3: 23.73 us
+pingpong [workers=6 crypto=6]: run 1/5: 23.77 us
+pingpong [workers=6 crypto=6]: run 2/5: 23.72 us
+pingpong [workers=6 crypto=6]: run 3/5: 23.89 us
+pingpong [workers=6 crypto=6]: run 4/5: 23.72 us
+pingpong [workers=6 crypto=6]: run 5/5: 23.74 us
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| workers=1 crypto=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.29 | 0.04 | 0.19 | 0.9% | 21.11 | 21.57 |
-| workers=1 crypto=4 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.41 | 0.23 | 0.47 | 2.2% | 21.10 | 22.25 |
-| workers=6 crypto=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.88 | 0.02 | 0.14 | 0.6% | 23.74 | 24.10 |
-| workers=6 crypto=4 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.87 | 0.05 | 0.22 | 0.9% | 23.72 | 24.25 |
+| workers=1 crypto=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.09 | 0.00 | 0.04 | 0.2% | 21.05 | 21.15 |
+| workers=1 crypto=6 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.21 | 0.00 | 0.01 | 0.1% | 21.20 | 21.23 |
+| workers=6 crypto=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.83 | 0.01 | 0.08 | 0.3% | 23.76 | 23.95 |
+| workers=6 crypto=6 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.77 | 0.00 | 0.07 | 0.3% | 23.72 | 23.89 |

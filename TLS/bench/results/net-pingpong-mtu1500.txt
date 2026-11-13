@@ -1,30 +1,30 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO on
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=1 per runtime [workers=1]
-pingpong [workers=1]: warm-up 1: 21.11 us
-pingpong [workers=1]: warm-up 2: 21.15 us
-pingpong [workers=1]: warm-up 3: 21.09 us
-pingpong [workers=1]: warm-up 4: 21.14 us
-pingpong [workers=1]: warm-up 5: 21.28 us
-pingpong [workers=1]: warm-up 6: 21.18 us
-pingpong [workers=1]: warm-up 7: 21.07 us
-pingpong [workers=1]: warm-up 8: 21.20 us
-pingpong [workers=1]: run 1/5: 21.26 us
-pingpong [workers=1]: run 2/5: 21.10 us
-pingpong [workers=1]: run 3/5: 21.12 us
-pingpong [workers=1]: run 4/5: 21.40 us
-pingpong [workers=1]: run 5/5: 21.31 us
-Rig: layout=split workers=6 per runtime [workers=6]
-pingpong [workers=6]: warm-up 1: 23.83 us
-pingpong [workers=6]: warm-up 2: 23.78 us
-pingpong [workers=6]: warm-up 3: 23.72 us
-pingpong [workers=6]: run 1/5: 23.68 us
-pingpong [workers=6]: run 2/5: 23.65 us
-pingpong [workers=6]: run 3/5: 23.97 us
-pingpong [workers=6]: run 4/5: 23.93 us
-pingpong [workers=6]: run 5/5: 23.88 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1]
+pingpong [workers=1]: warm-up 1: 21.26 us
+pingpong [workers=1]: warm-up 2: 21.16 us
+pingpong [workers=1]: warm-up 3: 21.11 us
+pingpong [workers=1]: warm-up 4: 21.39 us
+pingpong [workers=1]: warm-up 5: 21.11 us
+pingpong [workers=1]: warm-up 6: 21.22 us
+pingpong [workers=1]: warm-up 7: 21.21 us
+pingpong [workers=1]: warm-up 8: 21.23 us
+pingpong [workers=1]: run 1/5: 21.19 us
+pingpong [workers=1]: run 2/5: 21.19 us
+pingpong [workers=1]: run 3/5: 21.30 us
+pingpong [workers=1]: run 4/5: 21.25 us
+pingpong [workers=1]: run 5/5: 21.07 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6]
+pingpong [workers=6]: warm-up 1: 23.78 us
+pingpong [workers=6]: warm-up 2: 24.02 us
+pingpong [workers=6]: warm-up 3: 24.24 us
+pingpong [workers=6]: run 1/5: 23.83 us
+pingpong [workers=6]: run 2/5: 23.84 us
+pingpong [workers=6]: run 3/5: 23.77 us
+pingpong [workers=6]: run 4/5: 23.83 us
+pingpong [workers=6]: run 5/5: 23.95 us
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| workers=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.24 | 0.02 | 0.13 | 0.6% | 21.10 | 21.40 |
-| workers=6 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.82 | 0.02 | 0.15 | 0.6% | 23.65 | 23.97 |
+| workers=1 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.20 | 0.01 | 0.08 | 0.4% | 21.07 | 21.30 |
+| workers=6 | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.84 | 0.00 | 0.07 | 0.3% | 23.77 | 23.95 |

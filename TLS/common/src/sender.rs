@@ -36,7 +36,7 @@ use crate::Error;
 use crate::frame::MAX_FRAME_PAYLOAD;
 use crate::parallel;
 use crate::record::{ContentType, RECORD_HEADER_LEN, RecordSealer};
-use crate::session::alert_frame;
+use crate::session::{Role, alert_frame};
 use crate::tuning::Tuning;
 
 /// Наибольшая длина сообщения (с запасом на заголовок записи и имитовставку).
@@ -72,6 +72,8 @@ struct Shared {
     burst_gap_ns: u64,
     /// Потоков на запечатывание одной пачки.
     crypto_threads: usize,
+    /// Пул для кусков пачки (нет при одном потоке).
+    pool: Option<&'static parallel::CryptoPool>,
 }
 
 impl Shared {
@@ -115,6 +117,7 @@ impl SessionSender {
         stream: OwnedWriteHalf,
         sealer: Box<dyn RecordSealer>,
         tuning: &Tuning,
+        role: Role,
     ) -> Self {
         let batch_bytes = tuning.write_batch_bytes.max(1);
         let queue_len = tuning.send_queue_len.max(1);
@@ -122,7 +125,8 @@ impl SessionSender {
             writer: Mutex::new(Writer {
                 stream,
                 sealer,
-                out: Vec::with_capacity(2 * batch_bytes),
+                // Растёт по мере надобности: короткой сессии большой буфер не нужен.
+                out: Vec::new(),
                 done: false,
             }),
             queue: StdMutex::new(VecDeque::with_capacity(queue_len)),
@@ -135,6 +139,7 @@ impl SessionSender {
             batch_bytes,
             burst_gap_ns: tuning.burst_gap.as_nanos() as u64,
             crypto_threads: tuning.crypto_threads.max(1),
+            pool: parallel::pool(tuning.crypto_threads, role),
         });
         tokio::spawn(write_task(shared.clone()));
         Self {
@@ -298,14 +303,12 @@ impl Shared {
         let Writer { sealer, out, .. } = w;
         let lens: Vec<usize> = batch.iter().map(|m| sealer.frame_len(m.len())).collect();
         let total: usize = lens.iter().sum();
-        let parts = parallel::parts(self.crypto_threads, total);
-        if parts < 2 {
+        let Some(helpers) = parallel::helpers(self.pool, self.crypto_threads, total) else {
             for data in batch {
                 sealer.seal_frame(ContentType::Data, data, out)?;
             }
             return Ok(());
-        }
-
+        };
         let base = sealer.next_seq();
         let start = out.len();
         out.resize(start + total, 0);
@@ -317,9 +320,10 @@ impl Shared {
                 Some(o)
             })
             .collect();
-        let cuts = parallel::cut_frames(lens.iter().copied(), total, parts);
+        let cuts = parallel::cut_frames(lens.iter().copied(), total, helpers.parts());
         let sealer_ref: &dyn RecordSealer = &**sealer;
         let results = parallel::for_each_chunk(
+            &helpers,
             &mut out[start..],
             &offsets,
             &cuts,

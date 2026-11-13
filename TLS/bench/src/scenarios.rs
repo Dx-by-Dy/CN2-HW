@@ -44,11 +44,11 @@ where
 {
     let (listener, addr) = bind();
     let peers = peers.clone();
-    let tuning = rig.tuning();
+    let server_tuning = rig.server_tuning();
     let task = rig.server.spawn(async move {
         let listener = TcpListener::from_std(listener).expect("listener");
         let (stream, _) = listener.accept().await.expect("accept");
-        let session = handshake::accept(stream, &peers.server_ctx(tuning))
+        let session = handshake::accept(stream, &peers.server_ctx(server_tuning))
             .await
             .expect("server handshake");
         body(session).await
@@ -82,7 +82,7 @@ pub fn handshakes(
     parallel: usize,
 ) -> f64 {
     let (listener, addr) = bind();
-    let tuning = rig.tuning();
+    let (tuning, server_tuning) = (rig.tuning(), rig.server_tuning());
 
     let server_peers = peers.clone();
     let server = rig.server.spawn(async move {
@@ -92,7 +92,7 @@ pub fn handshakes(
             let (stream, _) = listener.accept().await.expect("accept");
             let peers = server_peers.clone();
             sessions.spawn(async move {
-                let mut s = handshake::accept(stream, &peers.server_ctx(tuning))
+                let mut s = handshake::accept(stream, &peers.server_ctx(server_tuning))
                     .await
                     .expect("server handshake");
                 expect_close(&mut s).await;
@@ -145,7 +145,7 @@ pub fn stream(
 ) -> f64 {
     let share = move |k: usize| count / parallel + usize::from(k < count % parallel);
     let (listener, addr) = bind();
-    let tuning = rig.tuning();
+    let (tuning, server_tuning) = (rig.tuning(), rig.server_tuning());
     let server_peers = peers.clone();
     let server = rig.server.spawn(async move {
         let listener = TcpListener::from_std(listener).expect("listener");
@@ -154,7 +154,7 @@ pub fn stream(
             let (stream, _) = listener.accept().await.expect("accept");
             let peers = server_peers.clone();
             sessions.spawn(async move {
-                let mut s = handshake::accept(stream, &peers.server_ctx(tuning))
+                let mut s = handshake::accept(stream, &peers.server_ctx(server_tuning))
                     .await
                     .expect("server handshake");
                 // Сколько сообщений ждать, клиент сообщает первым сообщением.

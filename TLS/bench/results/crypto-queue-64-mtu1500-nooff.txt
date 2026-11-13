@@ -1,0 +1,35 @@
+Network: netns loopback, MTU 1500, TSO/GSO/GRO off
+Loopback TCP MSS: 1448 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=256]
+stream [queue=256]: warm-up 1: 2099521.35 msg/s
+stream [queue=256]: warm-up 2: 2101612.74 msg/s
+stream [queue=256]: warm-up 3: 2092082.36 msg/s
+stream [queue=256]: run 1/5: 2102363.82 msg/s
+stream [queue=256]: run 2/5: 2107198.44 msg/s
+stream [queue=256]: run 3/5: 2106095.58 msg/s
+stream [queue=256]: run 4/5: 2082950.85 msg/s
+stream [queue=256]: run 5/5: 2097331.72 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=1024]
+stream [queue=1024]: warm-up 1: 2910356.61 msg/s
+stream [queue=1024]: warm-up 2: 2807810.75 msg/s
+stream [queue=1024]: warm-up 3: 2919633.99 msg/s
+stream [queue=1024]: run 1/5: 2755228.78 msg/s
+stream [queue=1024]: run 2/5: 2944210.62 msg/s
+stream [queue=1024]: run 3/5: 2740943.12 msg/s
+stream [queue=1024]: run 4/5: 2808485.82 msg/s
+stream [queue=1024]: run 5/5: 2819184.90 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [queue=4096]
+stream [queue=4096]: warm-up 1: 3204235.83 msg/s
+stream [queue=4096]: warm-up 2: 3146376.32 msg/s
+stream [queue=4096]: warm-up 3: 2890158.45 msg/s
+stream [queue=4096]: run 1/5: 2937956.13 msg/s
+stream [queue=4096]: run 2/5: 2941812.20 msg/s
+stream [queue=4096]: run 3/5: 2947414.93 msg/s
+stream [queue=4096]: run 4/5: 2925500.40 msg/s
+stream [queue=4096]: run 5/5: 3210399.50 msg/s
+
+| Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|--------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| queue=256 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 2099188 | 97264591 | 9862 | 0.5% | 2082951 | 2107198 |
+| queue=1024 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 2813611 | 6450674689 | 80316 | 2.9% | 2740943 | 2944211 |
+| queue=4096 | stream 64 B x3000000 | any (same record layer) | msg/s | 5 | 2992617 | 14886504554 | 122010 | 4.1% | 2925500 | 3210399 |

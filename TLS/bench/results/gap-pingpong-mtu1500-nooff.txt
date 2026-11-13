@@ -1,170 +1,169 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO off
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=1 per runtime [workers=1 gap=0us]
-pingpong [workers=1 gap=0us]: warm-up 1: 21.13 us
-pingpong [workers=1 gap=0us]: warm-up 2: 21.18 us
-pingpong [workers=1 gap=0us]: warm-up 3: 21.43 us
-pingpong [workers=1 gap=0us]: warm-up 4: 21.23 us
-pingpong [workers=1 gap=0us]: warm-up 5: 21.23 us
-pingpong [workers=1 gap=0us]: warm-up 6: 21.26 us
-pingpong [workers=1 gap=0us]: warm-up 7: 21.19 us
-pingpong [workers=1 gap=0us]: warm-up 8: 21.12 us
-pingpong [workers=1 gap=0us]: run 1/5: 21.21 us
-pingpong [workers=1 gap=0us]: run 2/5: 21.22 us
-pingpong [workers=1 gap=0us]: run 3/5: 21.30 us
-pingpong [workers=1 gap=0us]: run 4/5: 21.26 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=0us]
+pingpong [workers=1 gap=0us]: warm-up 1: 23.13 us
+pingpong [workers=1 gap=0us]: warm-up 2: 21.29 us
+pingpong [workers=1 gap=0us]: warm-up 3: 21.29 us
+pingpong [workers=1 gap=0us]: warm-up 4: 21.18 us
+pingpong [workers=1 gap=0us]: warm-up 5: 21.26 us
+pingpong [workers=1 gap=0us]: warm-up 6: 23.47 us
+pingpong [workers=1 gap=0us]: warm-up 7: 22.80 us
+pingpong [workers=1 gap=0us]: run 1/5: 21.13 us
+pingpong [workers=1 gap=0us]: run 2/5: 21.06 us
+pingpong [workers=1 gap=0us]: run 3/5: 21.11 us
+pingpong [workers=1 gap=0us]: run 4/5: 21.08 us
 pingpong [workers=1 gap=0us]: run 5/5: 21.19 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=1us]
-pingpong [workers=1 gap=1us]: warm-up 1: 21.27 us
-pingpong [workers=1 gap=1us]: warm-up 2: 21.16 us
-pingpong [workers=1 gap=1us]: warm-up 3: 21.22 us
-pingpong [workers=1 gap=1us]: run 1/5: 21.35 us
-pingpong [workers=1 gap=1us]: run 2/5: 21.28 us
-pingpong [workers=1 gap=1us]: run 3/5: 21.16 us
-pingpong [workers=1 gap=1us]: run 4/5: 21.10 us
-pingpong [workers=1 gap=1us]: run 5/5: 21.47 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=2us]
-pingpong [workers=1 gap=2us]: warm-up 1: 21.44 us
-pingpong [workers=1 gap=2us]: warm-up 2: 21.35 us
-pingpong [workers=1 gap=2us]: warm-up 3: 21.22 us
-pingpong [workers=1 gap=2us]: run 1/5: 21.28 us
-pingpong [workers=1 gap=2us]: run 2/5: 21.51 us
-pingpong [workers=1 gap=2us]: run 3/5: 21.20 us
-pingpong [workers=1 gap=2us]: run 4/5: 21.27 us
-pingpong [workers=1 gap=2us]: run 5/5: 21.36 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=5us]
-pingpong [workers=1 gap=5us]: warm-up 1: 21.43 us
-pingpong [workers=1 gap=5us]: warm-up 2: 21.20 us
-pingpong [workers=1 gap=5us]: warm-up 3: 21.30 us
-pingpong [workers=1 gap=5us]: run 1/5: 21.31 us
-pingpong [workers=1 gap=5us]: run 2/5: 21.19 us
-pingpong [workers=1 gap=5us]: run 3/5: 21.40 us
-pingpong [workers=1 gap=5us]: run 4/5: 21.44 us
-pingpong [workers=1 gap=5us]: run 5/5: 21.48 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=10us]
-pingpong [workers=1 gap=10us]: warm-up 1: 21.44 us
-pingpong [workers=1 gap=10us]: warm-up 2: 21.29 us
-pingpong [workers=1 gap=10us]: warm-up 3: 21.45 us
-pingpong [workers=1 gap=10us]: run 1/5: 21.35 us
-pingpong [workers=1 gap=10us]: run 2/5: 21.32 us
-pingpong [workers=1 gap=10us]: run 3/5: 21.23 us
-pingpong [workers=1 gap=10us]: run 4/5: 21.21 us
-pingpong [workers=1 gap=10us]: run 5/5: 21.13 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=20us]
-pingpong [workers=1 gap=20us]: warm-up 1: 21.87 us
-pingpong [workers=1 gap=20us]: warm-up 2: 21.60 us
-pingpong [workers=1 gap=20us]: warm-up 3: 21.48 us
-pingpong [workers=1 gap=20us]: run 1/5: 21.57 us
-pingpong [workers=1 gap=20us]: run 2/5: 21.80 us
-pingpong [workers=1 gap=20us]: run 3/5: 21.54 us
-pingpong [workers=1 gap=20us]: run 4/5: 21.48 us
-pingpong [workers=1 gap=20us]: run 5/5: 21.48 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=50us]
-pingpong [workers=1 gap=50us]: warm-up 1: 21.71 us
-pingpong [workers=1 gap=50us]: warm-up 2: 21.72 us
-pingpong [workers=1 gap=50us]: warm-up 3: 21.75 us
-pingpong [workers=1 gap=50us]: run 1/5: 21.76 us
-pingpong [workers=1 gap=50us]: run 2/5: 21.70 us
-pingpong [workers=1 gap=50us]: run 3/5: 21.71 us
-pingpong [workers=1 gap=50us]: run 4/5: 21.86 us
-pingpong [workers=1 gap=50us]: run 5/5: 21.68 us
-Rig: layout=split workers=1 per runtime [workers=1 gap=100us]
-pingpong [workers=1 gap=100us]: warm-up 1: 21.63 us
-pingpong [workers=1 gap=100us]: warm-up 2: 22.18 us
-pingpong [workers=1 gap=100us]: warm-up 3: 21.78 us
-pingpong [workers=1 gap=100us]: run 1/5: 21.63 us
-pingpong [workers=1 gap=100us]: run 2/5: 21.68 us
-pingpong [workers=1 gap=100us]: run 3/5: 21.85 us
-pingpong [workers=1 gap=100us]: run 4/5: 21.53 us
-pingpong [workers=1 gap=100us]: run 5/5: 21.81 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=0us]
-pingpong [workers=6 gap=0us]: warm-up 1: 23.80 us
-pingpong [workers=6 gap=0us]: warm-up 2: 23.82 us
-pingpong [workers=6 gap=0us]: warm-up 3: 23.93 us
-pingpong [workers=6 gap=0us]: run 1/5: 23.77 us
-pingpong [workers=6 gap=0us]: run 2/5: 24.28 us
-pingpong [workers=6 gap=0us]: run 3/5: 24.38 us
-pingpong [workers=6 gap=0us]: run 4/5: 23.89 us
-pingpong [workers=6 gap=0us]: run 5/5: 23.91 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=1us]
-pingpong [workers=6 gap=1us]: warm-up 1: 23.81 us
-pingpong [workers=6 gap=1us]: warm-up 2: 23.83 us
-pingpong [workers=6 gap=1us]: warm-up 3: 23.88 us
-pingpong [workers=6 gap=1us]: run 1/5: 23.79 us
-pingpong [workers=6 gap=1us]: run 2/5: 23.93 us
-pingpong [workers=6 gap=1us]: run 3/5: 24.16 us
-pingpong [workers=6 gap=1us]: run 4/5: 24.09 us
-pingpong [workers=6 gap=1us]: run 5/5: 23.94 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=2us]
-pingpong [workers=6 gap=2us]: warm-up 1: 23.97 us
-pingpong [workers=6 gap=2us]: warm-up 2: 24.07 us
-pingpong [workers=6 gap=2us]: warm-up 3: 24.19 us
-pingpong [workers=6 gap=2us]: run 1/5: 24.09 us
-pingpong [workers=6 gap=2us]: run 2/5: 24.00 us
-pingpong [workers=6 gap=2us]: run 3/5: 23.94 us
-pingpong [workers=6 gap=2us]: run 4/5: 23.84 us
-pingpong [workers=6 gap=2us]: run 5/5: 24.08 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=5us]
-pingpong [workers=6 gap=5us]: warm-up 1: 23.91 us
-pingpong [workers=6 gap=5us]: warm-up 2: 23.97 us
-pingpong [workers=6 gap=5us]: warm-up 3: 23.96 us
-pingpong [workers=6 gap=5us]: run 1/5: 23.86 us
-pingpong [workers=6 gap=5us]: run 2/5: 23.74 us
-pingpong [workers=6 gap=5us]: run 3/5: 24.41 us
-pingpong [workers=6 gap=5us]: run 4/5: 24.30 us
-pingpong [workers=6 gap=5us]: run 5/5: 24.19 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=10us]
-pingpong [workers=6 gap=10us]: warm-up 1: 24.32 us
-pingpong [workers=6 gap=10us]: warm-up 2: 24.09 us
-pingpong [workers=6 gap=10us]: warm-up 3: 24.19 us
-pingpong [workers=6 gap=10us]: run 1/5: 24.22 us
-pingpong [workers=6 gap=10us]: run 2/5: 24.25 us
-pingpong [workers=6 gap=10us]: run 3/5: 23.95 us
-pingpong [workers=6 gap=10us]: run 4/5: 23.95 us
-pingpong [workers=6 gap=10us]: run 5/5: 24.06 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=20us]
-pingpong [workers=6 gap=20us]: warm-up 1: 26.53 us
-pingpong [workers=6 gap=20us]: warm-up 2: 26.32 us
-pingpong [workers=6 gap=20us]: warm-up 3: 26.42 us
-pingpong [workers=6 gap=20us]: run 1/5: 26.38 us
-pingpong [workers=6 gap=20us]: run 2/5: 26.91 us
-pingpong [workers=6 gap=20us]: run 3/5: 26.64 us
-pingpong [workers=6 gap=20us]: run 4/5: 26.41 us
-pingpong [workers=6 gap=20us]: run 5/5: 26.61 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=50us]
-pingpong [workers=6 gap=50us]: warm-up 1: 28.96 us
-pingpong [workers=6 gap=50us]: warm-up 2: 28.48 us
-pingpong [workers=6 gap=50us]: warm-up 3: 28.77 us
-pingpong [workers=6 gap=50us]: run 1/5: 28.71 us
-pingpong [workers=6 gap=50us]: run 2/5: 28.74 us
-pingpong [workers=6 gap=50us]: run 3/5: 28.95 us
-pingpong [workers=6 gap=50us]: run 4/5: 28.65 us
-pingpong [workers=6 gap=50us]: run 5/5: 28.65 us
-Rig: layout=split workers=6 per runtime [workers=6 gap=100us]
-pingpong [workers=6 gap=100us]: warm-up 1: 28.27 us
-pingpong [workers=6 gap=100us]: warm-up 2: 28.53 us
-pingpong [workers=6 gap=100us]: warm-up 3: 28.49 us
-pingpong [workers=6 gap=100us]: run 1/5: 28.40 us
-pingpong [workers=6 gap=100us]: run 2/5: 28.43 us
-pingpong [workers=6 gap=100us]: run 3/5: 28.58 us
-pingpong [workers=6 gap=100us]: run 4/5: 28.52 us
-pingpong [workers=6 gap=100us]: run 5/5: 28.39 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=1us]
+pingpong [workers=1 gap=1us]: warm-up 1: 21.08 us
+pingpong [workers=1 gap=1us]: warm-up 2: 21.07 us
+pingpong [workers=1 gap=1us]: warm-up 3: 21.15 us
+pingpong [workers=1 gap=1us]: run 1/5: 21.24 us
+pingpong [workers=1 gap=1us]: run 2/5: 21.09 us
+pingpong [workers=1 gap=1us]: run 3/5: 21.03 us
+pingpong [workers=1 gap=1us]: run 4/5: 21.07 us
+pingpong [workers=1 gap=1us]: run 5/5: 21.24 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=2us]
+pingpong [workers=1 gap=2us]: warm-up 1: 21.24 us
+pingpong [workers=1 gap=2us]: warm-up 2: 21.27 us
+pingpong [workers=1 gap=2us]: warm-up 3: 21.25 us
+pingpong [workers=1 gap=2us]: run 1/5: 21.12 us
+pingpong [workers=1 gap=2us]: run 2/5: 21.20 us
+pingpong [workers=1 gap=2us]: run 3/5: 21.16 us
+pingpong [workers=1 gap=2us]: run 4/5: 21.10 us
+pingpong [workers=1 gap=2us]: run 5/5: 21.17 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=5us]
+pingpong [workers=1 gap=5us]: warm-up 1: 21.49 us
+pingpong [workers=1 gap=5us]: warm-up 2: 21.29 us
+pingpong [workers=1 gap=5us]: warm-up 3: 21.41 us
+pingpong [workers=1 gap=5us]: run 1/5: 21.15 us
+pingpong [workers=1 gap=5us]: run 2/5: 21.04 us
+pingpong [workers=1 gap=5us]: run 3/5: 21.08 us
+pingpong [workers=1 gap=5us]: run 4/5: 21.16 us
+pingpong [workers=1 gap=5us]: run 5/5: 21.19 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=10us]
+pingpong [workers=1 gap=10us]: warm-up 1: 21.03 us
+pingpong [workers=1 gap=10us]: warm-up 2: 21.00 us
+pingpong [workers=1 gap=10us]: warm-up 3: 21.00 us
+pingpong [workers=1 gap=10us]: run 1/5: 21.03 us
+pingpong [workers=1 gap=10us]: run 2/5: 20.99 us
+pingpong [workers=1 gap=10us]: run 3/5: 21.05 us
+pingpong [workers=1 gap=10us]: run 4/5: 21.06 us
+pingpong [workers=1 gap=10us]: run 5/5: 21.18 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=20us]
+pingpong [workers=1 gap=20us]: warm-up 1: 21.40 us
+pingpong [workers=1 gap=20us]: warm-up 2: 21.45 us
+pingpong [workers=1 gap=20us]: warm-up 3: 21.51 us
+pingpong [workers=1 gap=20us]: run 1/5: 21.51 us
+pingpong [workers=1 gap=20us]: run 2/5: 21.44 us
+pingpong [workers=1 gap=20us]: run 3/5: 21.31 us
+pingpong [workers=1 gap=20us]: run 4/5: 21.35 us
+pingpong [workers=1 gap=20us]: run 5/5: 21.37 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=50us]
+pingpong [workers=1 gap=50us]: warm-up 1: 21.69 us
+pingpong [workers=1 gap=50us]: warm-up 2: 21.71 us
+pingpong [workers=1 gap=50us]: warm-up 3: 21.64 us
+pingpong [workers=1 gap=50us]: run 1/5: 21.75 us
+pingpong [workers=1 gap=50us]: run 2/5: 21.67 us
+pingpong [workers=1 gap=50us]: run 3/5: 21.69 us
+pingpong [workers=1 gap=50us]: run 4/5: 21.66 us
+pingpong [workers=1 gap=50us]: run 5/5: 21.61 us
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1 gap=100us]
+pingpong [workers=1 gap=100us]: warm-up 1: 21.59 us
+pingpong [workers=1 gap=100us]: warm-up 2: 21.74 us
+pingpong [workers=1 gap=100us]: warm-up 3: 21.72 us
+pingpong [workers=1 gap=100us]: run 1/5: 21.75 us
+pingpong [workers=1 gap=100us]: run 2/5: 21.87 us
+pingpong [workers=1 gap=100us]: run 3/5: 21.77 us
+pingpong [workers=1 gap=100us]: run 4/5: 21.56 us
+pingpong [workers=1 gap=100us]: run 5/5: 21.63 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=0us]
+pingpong [workers=6 gap=0us]: warm-up 1: 23.79 us
+pingpong [workers=6 gap=0us]: warm-up 2: 23.84 us
+pingpong [workers=6 gap=0us]: warm-up 3: 23.72 us
+pingpong [workers=6 gap=0us]: run 1/5: 23.61 us
+pingpong [workers=6 gap=0us]: run 2/5: 23.63 us
+pingpong [workers=6 gap=0us]: run 3/5: 23.76 us
+pingpong [workers=6 gap=0us]: run 4/5: 23.77 us
+pingpong [workers=6 gap=0us]: run 5/5: 23.88 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=1us]
+pingpong [workers=6 gap=1us]: warm-up 1: 23.69 us
+pingpong [workers=6 gap=1us]: warm-up 2: 23.72 us
+pingpong [workers=6 gap=1us]: warm-up 3: 23.84 us
+pingpong [workers=6 gap=1us]: run 1/5: 23.87 us
+pingpong [workers=6 gap=1us]: run 2/5: 23.86 us
+pingpong [workers=6 gap=1us]: run 3/5: 23.68 us
+pingpong [workers=6 gap=1us]: run 4/5: 23.81 us
+pingpong [workers=6 gap=1us]: run 5/5: 23.70 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=2us]
+pingpong [workers=6 gap=2us]: warm-up 1: 23.74 us
+pingpong [workers=6 gap=2us]: warm-up 2: 23.94 us
+pingpong [workers=6 gap=2us]: warm-up 3: 23.94 us
+pingpong [workers=6 gap=2us]: run 1/5: 23.74 us
+pingpong [workers=6 gap=2us]: run 2/5: 23.77 us
+pingpong [workers=6 gap=2us]: run 3/5: 23.90 us
+pingpong [workers=6 gap=2us]: run 4/5: 23.93 us
+pingpong [workers=6 gap=2us]: run 5/5: 23.97 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=5us]
+pingpong [workers=6 gap=5us]: warm-up 1: 23.98 us
+pingpong [workers=6 gap=5us]: warm-up 2: 23.91 us
+pingpong [workers=6 gap=5us]: warm-up 3: 23.95 us
+pingpong [workers=6 gap=5us]: run 1/5: 23.87 us
+pingpong [workers=6 gap=5us]: run 2/5: 23.88 us
+pingpong [workers=6 gap=5us]: run 3/5: 23.82 us
+pingpong [workers=6 gap=5us]: run 4/5: 23.72 us
+pingpong [workers=6 gap=5us]: run 5/5: 23.82 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=10us]
+pingpong [workers=6 gap=10us]: warm-up 1: 23.73 us
+pingpong [workers=6 gap=10us]: warm-up 2: 23.80 us
+pingpong [workers=6 gap=10us]: warm-up 3: 23.96 us
+pingpong [workers=6 gap=10us]: run 1/5: 23.80 us
+pingpong [workers=6 gap=10us]: run 2/5: 23.84 us
+pingpong [workers=6 gap=10us]: run 3/5: 23.83 us
+pingpong [workers=6 gap=10us]: run 4/5: 23.96 us
+pingpong [workers=6 gap=10us]: run 5/5: 23.70 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=20us]
+pingpong [workers=6 gap=20us]: warm-up 1: 26.50 us
+pingpong [workers=6 gap=20us]: warm-up 2: 26.58 us
+pingpong [workers=6 gap=20us]: warm-up 3: 26.18 us
+pingpong [workers=6 gap=20us]: run 1/5: 26.74 us
+pingpong [workers=6 gap=20us]: run 2/5: 26.68 us
+pingpong [workers=6 gap=20us]: run 3/5: 26.76 us
+pingpong [workers=6 gap=20us]: run 4/5: 26.31 us
+pingpong [workers=6 gap=20us]: run 5/5: 26.09 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=50us]
+pingpong [workers=6 gap=50us]: warm-up 1: 28.87 us
+pingpong [workers=6 gap=50us]: warm-up 2: 28.80 us
+pingpong [workers=6 gap=50us]: warm-up 3: 28.96 us
+pingpong [workers=6 gap=50us]: run 1/5: 28.89 us
+pingpong [workers=6 gap=50us]: run 2/5: 28.88 us
+pingpong [workers=6 gap=50us]: run 3/5: 28.63 us
+pingpong [workers=6 gap=50us]: run 4/5: 28.41 us
+pingpong [workers=6 gap=50us]: run 5/5: 29.07 us
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6 gap=100us]
+pingpong [workers=6 gap=100us]: warm-up 1: 28.20 us
+pingpong [workers=6 gap=100us]: warm-up 2: 28.39 us
+pingpong [workers=6 gap=100us]: warm-up 3: 28.21 us
+pingpong [workers=6 gap=100us]: run 1/5: 28.44 us
+pingpong [workers=6 gap=100us]: run 2/5: 28.11 us
+pingpong [workers=6 gap=100us]: run 3/5: 28.14 us
+pingpong [workers=6 gap=100us]: run 4/5: 28.06 us
+pingpong [workers=6 gap=100us]: run 5/5: 28.17 us
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| workers=1 gap=0us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.24 | 0.00 | 0.04 | 0.2% | 21.19 | 21.30 |
-| workers=1 gap=1us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.27 | 0.02 | 0.15 | 0.7% | 21.10 | 21.47 |
-| workers=1 gap=2us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.32 | 0.01 | 0.12 | 0.5% | 21.20 | 21.51 |
-| workers=1 gap=5us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.36 | 0.01 | 0.11 | 0.5% | 21.19 | 21.48 |
-| workers=1 gap=10us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.25 | 0.01 | 0.09 | 0.4% | 21.13 | 21.35 |
-| workers=1 gap=20us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.57 | 0.02 | 0.13 | 0.6% | 21.48 | 21.80 |
-| workers=1 gap=50us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.74 | 0.01 | 0.07 | 0.3% | 21.68 | 21.86 |
-| workers=1 gap=100us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.70 | 0.02 | 0.13 | 0.6% | 21.53 | 21.85 |
-| workers=6 gap=0us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 24.05 | 0.07 | 0.27 | 1.1% | 23.77 | 24.38 |
-| workers=6 gap=1us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.98 | 0.02 | 0.15 | 0.6% | 23.79 | 24.16 |
-| workers=6 gap=2us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.99 | 0.01 | 0.11 | 0.4% | 23.84 | 24.09 |
-| workers=6 gap=5us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 24.10 | 0.08 | 0.29 | 1.2% | 23.74 | 24.41 |
-| workers=6 gap=10us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 24.09 | 0.02 | 0.14 | 0.6% | 23.95 | 24.25 |
-| workers=6 gap=20us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 26.59 | 0.05 | 0.21 | 0.8% | 26.38 | 26.91 |
-| workers=6 gap=50us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 28.74 | 0.02 | 0.13 | 0.4% | 28.65 | 28.95 |
-| workers=6 gap=100us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 28.46 | 0.01 | 0.08 | 0.3% | 28.39 | 28.58 |
+| workers=1 gap=0us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.11 | 0.00 | 0.05 | 0.2% | 21.06 | 21.19 |
+| workers=1 gap=1us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.13 | 0.01 | 0.10 | 0.5% | 21.03 | 21.24 |
+| workers=1 gap=2us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.15 | 0.00 | 0.04 | 0.2% | 21.10 | 21.20 |
+| workers=1 gap=5us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.12 | 0.00 | 0.06 | 0.3% | 21.04 | 21.19 |
+| workers=1 gap=10us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.06 | 0.01 | 0.07 | 0.3% | 20.99 | 21.18 |
+| workers=1 gap=20us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.40 | 0.01 | 0.08 | 0.4% | 21.31 | 21.51 |
+| workers=1 gap=50us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.68 | 0.00 | 0.05 | 0.2% | 21.61 | 21.75 |
+| workers=1 gap=100us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 21.72 | 0.01 | 0.12 | 0.6% | 21.56 | 21.87 |
+| workers=6 gap=0us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.73 | 0.01 | 0.11 | 0.5% | 23.61 | 23.88 |
+| workers=6 gap=1us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.78 | 0.01 | 0.09 | 0.4% | 23.68 | 23.87 |
+| workers=6 gap=2us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.86 | 0.01 | 0.10 | 0.4% | 23.74 | 23.97 |
+| workers=6 gap=5us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.82 | 0.00 | 0.06 | 0.3% | 23.72 | 23.88 |
+| workers=6 gap=10us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 23.83 | 0.01 | 0.09 | 0.4% | 23.70 | 23.96 |
+| workers=6 gap=20us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 26.51 | 0.09 | 0.30 | 1.1% | 26.09 | 26.76 |
+| workers=6 gap=50us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 28.78 | 0.07 | 0.26 | 0.9% | 28.41 | 29.07 |
+| workers=6 gap=100us | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 28.18 | 0.02 | 0.15 | 0.5% | 28.06 | 28.44 |

@@ -1,48 +1,48 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO off
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=1 per runtime [workers=1]
-stream [workers=1]: warm-up 1: 379313.57 msg/s
-stream [workers=1]: warm-up 2: 379367.45 msg/s
-stream [workers=1]: warm-up 3: 378194.37 msg/s
-stream [workers=1]: warm-up 4: 379054.12 msg/s
-stream [workers=1]: warm-up 5: 378622.89 msg/s
-stream [workers=1]: warm-up 6: 378294.96 msg/s
-stream [workers=1]: run 1/5: 377889.18 msg/s
-stream [workers=1]: run 2/5: 378545.55 msg/s
-stream [workers=1]: run 3/5: 376991.63 msg/s
-stream [workers=1]: run 4/5: 379152.08 msg/s
-stream [workers=1]: run 5/5: 378198.39 msg/s
-Rig: layout=split workers=2 per runtime [workers=2]
-stream [workers=2]: warm-up 1: 397026.84 msg/s
-stream [workers=2]: warm-up 2: 391658.94 msg/s
-stream [workers=2]: warm-up 3: 396594.55 msg/s
-stream [workers=2]: run 1/5: 396845.53 msg/s
-stream [workers=2]: run 2/5: 399578.43 msg/s
-stream [workers=2]: run 3/5: 397807.56 msg/s
-stream [workers=2]: run 4/5: 398920.82 msg/s
-stream [workers=2]: run 5/5: 397813.88 msg/s
-Rig: layout=split workers=4 per runtime [workers=4]
-stream [workers=4]: warm-up 1: 395815.45 msg/s
-stream [workers=4]: warm-up 2: 398696.06 msg/s
-stream [workers=4]: warm-up 3: 397469.62 msg/s
-stream [workers=4]: run 1/5: 396510.44 msg/s
-stream [workers=4]: run 2/5: 398469.30 msg/s
-stream [workers=4]: run 3/5: 397325.00 msg/s
-stream [workers=4]: run 4/5: 399193.33 msg/s
-stream [workers=4]: run 5/5: 395909.00 msg/s
-Rig: layout=split workers=6 per runtime [workers=6]
-stream [workers=6]: warm-up 1: 397859.29 msg/s
-stream [workers=6]: warm-up 2: 395917.70 msg/s
-stream [workers=6]: warm-up 3: 397488.03 msg/s
-stream [workers=6]: run 1/5: 398946.62 msg/s
-stream [workers=6]: run 2/5: 397139.77 msg/s
-stream [workers=6]: run 3/5: 392613.30 msg/s
-stream [workers=6]: run 4/5: 398232.58 msg/s
-stream [workers=6]: run 5/5: 397678.84 msg/s
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1 [workers=1]
+stream [workers=1]: warm-up 1: 310136.76 msg/s
+stream [workers=1]: warm-up 2: 365722.34 msg/s
+stream [workers=1]: warm-up 3: 377368.84 msg/s
+stream [workers=1]: warm-up 4: 377771.10 msg/s
+stream [workers=1]: warm-up 5: 376181.44 msg/s
+stream [workers=1]: warm-up 6: 377544.14 msg/s
+stream [workers=1]: run 1/5: 378419.25 msg/s
+stream [workers=1]: run 2/5: 378640.82 msg/s
+stream [workers=1]: run 3/5: 377231.61 msg/s
+stream [workers=1]: run 4/5: 392445.91 msg/s
+stream [workers=1]: run 5/5: 375100.59 msg/s
+Rig: layout=split workers=2 per runtime, crypto threads client=1 server=1 [workers=2]
+stream [workers=2]: warm-up 1: 396762.80 msg/s
+stream [workers=2]: warm-up 2: 395903.24 msg/s
+stream [workers=2]: warm-up 3: 394665.33 msg/s
+stream [workers=2]: run 1/5: 397644.47 msg/s
+stream [workers=2]: run 2/5: 395778.87 msg/s
+stream [workers=2]: run 3/5: 393099.06 msg/s
+stream [workers=2]: run 4/5: 397310.05 msg/s
+stream [workers=2]: run 5/5: 397643.48 msg/s
+Rig: layout=split workers=4 per runtime, crypto threads client=1 server=1 [workers=4]
+stream [workers=4]: warm-up 1: 397167.76 msg/s
+stream [workers=4]: warm-up 2: 396153.32 msg/s
+stream [workers=4]: warm-up 3: 384408.14 msg/s
+stream [workers=4]: run 1/5: 396936.75 msg/s
+stream [workers=4]: run 2/5: 390292.10 msg/s
+stream [workers=4]: run 3/5: 397504.41 msg/s
+stream [workers=4]: run 4/5: 398267.08 msg/s
+stream [workers=4]: run 5/5: 395937.56 msg/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [workers=6]
+stream [workers=6]: warm-up 1: 398057.00 msg/s
+stream [workers=6]: warm-up 2: 396501.11 msg/s
+stream [workers=6]: warm-up 3: 396202.44 msg/s
+stream [workers=6]: run 1/5: 396337.50 msg/s
+stream [workers=6]: run 2/5: 391646.28 msg/s
+stream [workers=6]: run 3/5: 398585.09 msg/s
+stream [workers=6]: run 4/5: 397232.34 msg/s
+stream [workers=6]: run 5/5: 396632.83 msg/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| workers=1 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 378155 | 643168 | 802 | 0.2% | 376992 | 379152 |
-| workers=2 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 398193 | 1139276 | 1067 | 0.3% | 396846 | 399578 |
-| workers=4 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 397481 | 1836575 | 1355 | 0.3% | 395909 | 399193 |
-| workers=6 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396922 | 6250452 | 2500 | 0.6% | 392613 | 398947 |
+| workers=1 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 380368 | 47559781 | 6896 | 1.8% | 375101 | 392446 |
+| workers=2 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396295 | 3787561 | 1946 | 0.5% | 393099 | 397644 |
+| workers=4 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 395788 | 10159718 | 3187 | 0.8% | 390292 | 398267 |
+| workers=6 | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 396087 | 6908233 | 2628 | 0.7% | 391646 | 398585 |

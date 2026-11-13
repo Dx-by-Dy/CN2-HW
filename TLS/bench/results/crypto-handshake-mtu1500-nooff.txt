@@ -1,44 +1,46 @@
 Network: netns loopback, MTU 1500, TSO/GSO/GRO off
 Loopback TCP MSS: 1448 bytes
-Rig: layout=split workers=6 per runtime [crypto=1]
-handshake x25519 [crypto=1]: warm-up 1: 21079.28 conn/s
-handshake x25519 [crypto=1]: warm-up 2: 22662.87 conn/s
-handshake x25519 [crypto=1]: warm-up 3: 21798.00 conn/s
-handshake x25519 [crypto=1]: warm-up 4: 21548.56 conn/s
-handshake x25519 [crypto=1]: warm-up 5: 22066.49 conn/s
-handshake x25519 [crypto=1]: warm-up 6: 21832.62 conn/s
-handshake x25519 [crypto=1]: warm-up 7: 21965.03 conn/s
-handshake x25519 [crypto=1]: warm-up 8: 21984.33 conn/s
-handshake x25519 [crypto=1]: warm-up 9: 22066.93 conn/s
-handshake x25519 [crypto=1]: warm-up 10: 21791.04 conn/s
-handshake x25519 [crypto=1]: warm-up 11: 22189.26 conn/s
-handshake x25519 [crypto=1]: warm-up 12: 21987.86 conn/s
-handshake x25519 [crypto=1]: warm-up 13: 21592.43 conn/s
-handshake x25519 [crypto=1]: warm-up 14: 22772.11 conn/s
-handshake x25519 [crypto=1]: warm-up 15: 21022.85 conn/s
-handshake x25519 [crypto=1]: warm-up 16: 22331.74 conn/s
-handshake x25519 [crypto=1]: warm-up 17: 22155.15 conn/s
-handshake x25519 [crypto=1]: warm-up 18: 22829.54 conn/s
-handshake x25519 [crypto=1]: warm-up 19: 22179.71 conn/s
-handshake x25519 [crypto=1]: warm-up 20: 22425.16 conn/s
-handshake x25519 [crypto=1]: warm-up 21: 21162.80 conn/s
-handshake x25519 [crypto=1]: warm-up 22: 22482.14 conn/s
-handshake x25519 [crypto=1]: run 1/5: 22571.82 conn/s
-handshake x25519 [crypto=1]: run 2/5: 21862.60 conn/s
-handshake x25519 [crypto=1]: run 3/5: 22497.52 conn/s
-handshake x25519 [crypto=1]: run 4/5: 21206.51 conn/s
-handshake x25519 [crypto=1]: run 5/5: 22151.65 conn/s
-Rig: layout=split workers=6 per runtime [crypto=4]
-handshake x25519 [crypto=4]: warm-up 1: 22871.21 conn/s
-handshake x25519 [crypto=4]: warm-up 2: 22365.06 conn/s
-handshake x25519 [crypto=4]: warm-up 3: 23218.88 conn/s
-handshake x25519 [crypto=4]: run 1/5: 22923.32 conn/s
-handshake x25519 [crypto=4]: run 2/5: 22661.22 conn/s
-handshake x25519 [crypto=4]: run 3/5: 22707.93 conn/s
-handshake x25519 [crypto=4]: run 4/5: 22196.15 conn/s
-handshake x25519 [crypto=4]: run 5/5: 22899.56 conn/s
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1 [crypto=1]
+handshake x25519 [crypto=1]: warm-up 1: 22375.48 conn/s
+handshake x25519 [crypto=1]: warm-up 2: 23610.54 conn/s
+handshake x25519 [crypto=1]: warm-up 3: 23514.36 conn/s
+handshake x25519 [crypto=1]: warm-up 4: 24296.05 conn/s
+handshake x25519 [crypto=1]: warm-up 5: 23630.36 conn/s
+handshake x25519 [crypto=1]: warm-up 6: 23471.34 conn/s
+handshake x25519 [crypto=1]: warm-up 7: 23825.81 conn/s
+handshake x25519 [crypto=1]: warm-up 8: 24108.42 conn/s
+handshake x25519 [crypto=1]: warm-up 9: 23525.34 conn/s
+handshake x25519 [crypto=1]: warm-up 10: 23302.38 conn/s
+handshake x25519 [crypto=1]: warm-up 11: 23550.90 conn/s
+handshake x25519 [crypto=1]: warm-up 12: 24023.22 conn/s
+handshake x25519 [crypto=1]: warm-up 13: 23388.77 conn/s
+handshake x25519 [crypto=1]: warm-up 14: 24242.39 conn/s
+handshake x25519 [crypto=1]: warm-up 15: 23720.13 conn/s
+handshake x25519 [crypto=1]: warm-up 16: 23505.49 conn/s
+handshake x25519 [crypto=1]: warm-up 17: 24048.75 conn/s
+handshake x25519 [crypto=1]: warm-up 18: 24078.03 conn/s
+handshake x25519 [crypto=1]: warm-up 19: 23376.62 conn/s
+handshake x25519 [crypto=1]: warm-up 20: 23684.60 conn/s
+handshake x25519 [crypto=1]: warm-up 21: 24162.96 conn/s
+handshake x25519 [crypto=1]: warm-up 22: 24098.53 conn/s
+handshake x25519 [crypto=1]: warm-up 23: 24291.54 conn/s
+handshake x25519 [crypto=1]: warm-up 24: 23801.90 conn/s
+handshake x25519 [crypto=1]: run 1/5: 24451.59 conn/s
+handshake x25519 [crypto=1]: run 2/5: 23506.16 conn/s
+handshake x25519 [crypto=1]: run 3/5: 23794.17 conn/s
+handshake x25519 [crypto=1]: run 4/5: 23666.37 conn/s
+handshake x25519 [crypto=1]: run 5/5: 23168.90 conn/s
+Rig: layout=split workers=6 per runtime, crypto threads client=6 server=6 [crypto=6]
+handshake x25519 [crypto=6]: warm-up 1: 23184.90 conn/s
+handshake x25519 [crypto=6]: warm-up 2: 23491.87 conn/s
+handshake x25519 [crypto=6]: warm-up 3: 23705.24 conn/s
+handshake x25519 [crypto=6]: run 1/5: 23750.78 conn/s
+handshake x25519 [crypto=6]: run 2/5: 23753.77 conn/s
+handshake x25519 [crypto=6]: run 3/5: 23815.47 conn/s
+handshake x25519 [crypto=6]: run 4/5: 23742.78 conn/s
+handshake x25519 [crypto=6]: run 5/5: 23799.77 conn/s
 
 | Config | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
 |--------|------|-------|------|------|------|----------|---------|----|-----|-----|
-| crypto=1 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 22058 | 307294 | 554 | 2.5% | 21207 | 22572 |
-| crypto=4 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 22678 | 85656 | 293 | 1.3% | 22196 | 22923 |
+| crypto=1 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 23717 | 223254 | 472 | 2.0% | 23169 | 24452 |
+| crypto=6 | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 23773 | 1074 | 32.77 | 0.1% | 23743 | 23815 |
