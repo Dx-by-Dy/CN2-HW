@@ -1,0 +1,33 @@
+[M] Listening on 127.0.0.1:47502, forwarding to 127.0.0.1:47501
+[*] Loading private key /tmp/tmp.VAvULkmCQ4/mallory.key ...
+[*] Identity 'mallory', key fingerprint SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04
+[M] Known peers file: /tmp/tmp.VAvULkmCQ4/mallory.key.known
+[decrypt] 127.0.0.1:47272 connected
+[decrypt] client claims to be 'alice', suite x25519
+[decrypt c->B] Sent ClientHello as 'alice' (suite: X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512)
+[decrypt c->B] Received ServerHello from 'bob'
+Unknown peer 'bob' (127.0.0.1:47501) presented an Ed25519 key
+  fingerprint: SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+  Trust this key? [yes/no] [decrypt c->B] Peer 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6: new peer, public key trusted and saved
+[decrypt c->B] X25519 key exchange complete, session keys derived
+[decrypt c->B] Sent signed random message (client authentication)
+[decrypt c->B] Server 'bob' proved possession of its private key
+[decrypt] upstream session with 'bob' established
+[decrypt A->c] Received ClientHello from 'alice' (suite: X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512)
+[decrypt A->c] Peer 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9: public key accepted without verification
+[decrypt A->c] Sent ServerHello as 'bob'
+[decrypt A->c] X25519 key exchange complete, session keys derived
+[decrypt A->c] Client 'alice' proved possession of its private key
+[decrypt A->c] Sent signed random message (server authentication)
+[decrypt] downstream session with 'alice' established; now relaying messages
+    M's Ed25519 fingerprint presented to both sides: SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04
+    client's real key fingerprint: SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+
+[decrypt] #1 client -> server (c2s): 14 bytes plaintext: "secret for Bob"
+    0000  73 65 63 72 65 74 20 66  6f 72 20 42 6f 62        |secret for Bob|
+    forwarded
+
+[decrypt] #1 server -> client (s2c): 16 bytes plaintext: "secret for Alice"
+    0000  73 65 63 72 65 74 20 66  6f 72 20 41 6c 69 63 65  |secret for Alice|
+    forwarded
+[decrypt] client closed the session

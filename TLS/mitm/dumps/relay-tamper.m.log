@@ -1,0 +1,127 @@
+[M] Listening on 127.0.0.1:47502, forwarding to 127.0.0.1:47501
+[relay] 127.0.0.1:56120 connected, dialing 127.0.0.1:47501
+
+[relay] #1 client -> server (c2s): ClientHello from 'alice', 82 bytes
+    offset  len   field                     value
+         0  1     frame type                0x01 ClientHello [type]
+         1  4     payload length            77 [len]
+         5  1     protocol version          1 [version]
+         6  1     cipher suite              1 (x25519) [suite]
+         7  2       length                  5 
+         9  5     user name                 "alice" [name]
+        14  2       length                  32 
+        16  32    Ed25519 public key        SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 [key]
+        48  2       length                  32 
+        50  32    key exchange share        7597f36ee809478053f515ff... (32 bytes) [kex]
+    0000  01 00 00 00 4d 01 01 00  05 61 6c 69 63 65 00 20  |....M....alice. |
+    0010  7c f2 6c fa bf 1e 0d 66  32 87 3f 90 6b 4d fd 83  ||.l....f2.?.kM..|
+    0020  a7 bc 90 3b 66 b0 54 1f  11 d2 2e bb 6c 8f 41 0b  |...;f.T.....l.A.|
+    0030  00 20 75 97 f3 6e e8 09  47 80 53 f5 15 ff 0a 02  |. u..n..G.S.....|
+    0040  7f 7b 91 24 5c 3e 33 c3  78 b5 d7 4b 02 61 16 b7  |.{.$\>3.x..K.a..|
+    0050  e9 18                                             |..|
+    forwarded
+
+[relay] #1 server -> client (s2c): ServerHello from 'bob', 80 bytes
+    offset  len   field                     value
+         0  1     frame type                0x02 ServerHello [type]
+         1  4     payload length            75 [len]
+         5  1     protocol version          1 [version]
+         6  1     cipher suite              1 (x25519) [suite]
+         7  2       length                  3 
+         9  3     user name                 "bob" [name]
+        12  2       length                  32 
+        14  32    Ed25519 public key        SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 [key]
+        46  2       length                  32 
+        48  32    key exchange share        4a820f96c6474a592e3fa40f... (32 bytes) [kex]
+    0000  02 00 00 00 4b 01 01 00  03 62 6f 62 00 20 0b 9e  |....K....bob. ..|
+    0010  0c 80 c4 3a bc 2a ee ad  b6 b6 29 fc 0a c4 35 63  |...:.*....)...5c|
+    0020  cb dc f1 d3 69 5d 41 e7  cf 08 9d dd a1 20 00 20  |....i]A...... . |
+    0030  4a 82 0f 96 c6 47 4a 59  2e 3f a4 0f 05 8c c2 e7  |J....GJY.?......|
+    0040  90 8a c6 30 f0 af e2 8a  cc 78 92 3d b9 04 70 3a  |...0.....x.=..p:|
+    forwarded
+
+[relay] #2 client -> server (c2s): Record Auth seq 0, 174 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            169 [len]
+         5  1     record type (clear)       1 Auth [rtype]
+         6  8     sequence number (clear)   0 [seq]
+        14  96    ciphertext (AES-256-CTR)  3371b1da4e4c0cf902ff6eb1... (96 bytes) [ct]
+       110  64    HMAC-SHA-512 tag          873e514b5134bde619eca01b... (64 bytes) [mac]
+    0000  10 00 00 00 a9 01 00 00  00 00 00 00 00 00 33 71  |..............3q|
+    0010  b1 da 4e 4c 0c f9 02 ff  6e b1 64 75 07 85 0d 1c  |..NL....n.du....|
+    0020  a1 a8 36 91 79 f1 29 82  c6 6b 79 a4 84 46 f1 62  |..6.y.)..ky..F.b|
+    0030  1c 45 e1 56 3e a1 e6 3f  e8 4f c6 25 a2 6a 36 ec  |.E.V>..?.O.%.j6.|
+    0040  16 bb d0 ed 9b 3e 95 36  c3 7e 66 ce 7d a0 6e 58  |.....>.6.~f.}.nX|
+    0050  58 31 07 84 25 64 19 3f  49 09 ec 1b 1c 89 15 c9  |X1..%d.?I.......|
+    0060  fb 97 19 d0 23 d3 6f 54  81 c9 2d de 49 43 87 3e  |....#.oT..-.IC.>|
+    0070  51 4b 51 34 bd e6 19 ec  a0 1b c4 c8 40 2c 5f 3c  |QKQ4........@,_<|
+    0080  db 74 01 3c 72 e5 62 7e  0f 76 d6 79 68 f6 e3 95  |.t.<r.b~.v.yh...|
+    0090  26 1c 17 33 9b e9 e3 63  b8 d2 74 f5 b7 4f 5d a8  |&..3...c..t..O].|
+    00a0  fd 58 80 95 0e f3 6b 5b  6a 80 63 eb 04 51        |.X....k[j.c..Q|
+    forwarded
+
+[relay] #2 server -> client (s2c): Record Auth seq 0, 174 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            169 [len]
+         5  1     record type (clear)       1 Auth [rtype]
+         6  8     sequence number (clear)   0 [seq]
+        14  96    ciphertext (AES-256-CTR)  9d36285c89f88dfb6edc8c2d... (96 bytes) [ct]
+       110  64    HMAC-SHA-512 tag          81e4457ca186b84b716dd3bf... (64 bytes) [mac]
+    0000  10 00 00 00 a9 01 00 00  00 00 00 00 00 00 9d 36  |...............6|
+    0010  28 5c 89 f8 8d fb 6e dc  8c 2d 87 12 c6 b0 1d 00  |(\....n..-......|
+    0020  9f 03 1a 83 00 c7 16 da  bd fa 1c e6 b2 5e 1a b0  |.............^..|
+    0030  83 09 73 6f ff d6 64 28  61 c6 7c 48 fb 00 ce 5f  |..so..d(a.|H..._|
+    0040  9b a3 e5 ae c8 ea 20 a0  af e0 6f 58 2d 95 45 cc  |...... ...oX-.E.|
+    0050  20 a7 2f 0f d8 8d 55 cb  f9 6b 82 05 77 96 81 75  | ./...U..k..w..u|
+    0060  c1 f7 30 13 81 c7 17 08  66 8b ef 51 71 f2 81 e4  |..0.....f..Qq...|
+    0070  45 7c a1 86 b8 4b 71 6d  d3 bf ff e9 f8 ae e0 bd  |E|...Kqm........|
+    0080  60 b6 ae 78 48 89 58 f5  cc 35 73 5c 04 4c da b9  |`..xH.X..5s\.L..|
+    0090  5f b8 ed 27 c1 43 1e 2e  9f c6 55 82 88 9a 93 84  |_..'.C....U.....|
+    00a0  94 f3 48 3f 50 d7 09 39  de 76 c9 90 c9 f5        |..H?P..9.v....|
+    forwarded
+
+[relay] #3 client -> server (c2s): Record Data seq 1, 89 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            84 [len]
+         5  1     record type (clear)       2 Data [rtype]
+         6  8     sequence number (clear)   1 [seq]
+        14  11    ciphertext (AES-256-CTR)  ea27222f5942bb3050618f [ct]
+        25  64    HMAC-SHA-512 tag          858ba42e881ad14b93026404... (64 bytes) [mac]
+    0000  10 00 00 00 54 02 00 00  00 00 00 00 00 01 ea 27  |....T..........'|
+    0010  22 2f 59 42 bb 30 50 61  8f 85 8b a4 2e 88 1a d1  |"/YB.0Pa........|
+    0020  4b 93 02 64 04 03 50 9f  f6 f4 6c 3a bf c4 61 0d  |K..d..P...l:..a.|
+    0030  20 d1 7d b2 5d 40 31 53  16 6d d3 47 a8 02 4e e7  | .}.]@1S.m.G..N.|
+    0040  89 8f 68 12 4e 8b 08 6b  15 91 a7 24 06 27 17 e0  |..h.N..k...$.'..|
+    0050  82 82 02 91 99 55 04 9f  a0                       |.....U...|
+    rule c2s:3 applies
+    edited: offset 15: 27 -> 26
+    forwarded (edited)
+
+[relay] #3 server -> client (s2c): Alert "MAC verification failed (message was modified or keys differ)", 66 bytes
+    offset  len   field                     value
+         0  1     frame type                0x7f Alert [type]
+         1  4     payload length            61 [len]
+         5  61    reason (plain text)       "MAC verification failed (message was modified or keys differ)" [text]
+    0000  7f 00 00 00 3d 4d 41 43  20 76 65 72 69 66 69 63  |....=MAC verific|
+    0010  61 74 69 6f 6e 20 66 61  69 6c 65 64 20 28 6d 65  |ation failed (me|
+    0020  73 73 61 67 65 20 77 61  73 20 6d 6f 64 69 66 69  |ssage was modifi|
+    0030  65 64 20 6f 72 20 6b 65  79 73 20 64 69 66 66 65  |ed or keys diffe|
+    0040  72 29                                             |r)|
+    forwarded
+
+[relay] #4 client -> server (c2s): Alert "peer aborted the connection: MAC verification failed (message was modified or keys differ)", 95 bytes
+    offset  len   field                     value
+         0  1     frame type                0x7f Alert [type]
+         1  4     payload length            90 [len]
+         5  90    reason (plain text)       "peer aborted the connection: MAC verification failed (message was modified or keys differ)" [text]
+    0000  7f 00 00 00 5a 70 65 65  72 20 61 62 6f 72 74 65  |....Zpeer aborte|
+    0010  64 20 74 68 65 20 63 6f  6e 6e 65 63 74 69 6f 6e  |d the connection|
+    0020  3a 20 4d 41 43 20 76 65  72 69 66 69 63 61 74 69  |: MAC verificati|
+    0030  6f 6e 20 66 61 69 6c 65  64 20 28 6d 65 73 73 61  |on failed (messa|
+    0040  67 65 20 77 61 73 20 6d  6f 64 69 66 69 65 64 20  |ge was modified |
+    0050  6f 72 20 6b 65 79 73 20  64 69 66 66 65 72 29     |or keys differ)|
+    forwarded
+[relay] 127.0.0.1:56120 session ended

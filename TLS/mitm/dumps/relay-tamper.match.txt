@@ -1,0 +1,44 @@
+TCP connections in /home/as/CN2-HW/TLS/mitm/dumps/relay-tamper.pcap (tcp.stream as in Wireshark):
+  tcp.stream 0: 127.0.0.1:56120 -> 127.0.0.1:47502 (A -> M), SYN in No. 1
+  tcp.stream 1: 127.0.0.1:39006 -> 127.0.0.1:47501 (-> B), SYN in No. 6
+
+Protocol frames (packet byte = offset in Wireshark 'Packet Bytes'):
+  stream 0 c2s #1    82 B  ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 No. 4 (payload +0, packet byte 0x42)
+  stream 0 c2s #2   174 B  Record Auth seq 0                                            No. 15 (payload +0, packet byte 0x42)
+  stream 0 c2s #3    89 B  Record Data seq 1                                            No. 23 (payload +0, packet byte 0x42)
+  stream 0 c2s #4    95 B  Alert                                                        No. 31 (payload +0, packet byte 0x42)
+  stream 0 s2c #1    80 B  ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 No. 13 (payload +0, packet byte 0x42)
+  stream 0 s2c #2   174 B  Record Auth seq 0                                            No. 21 (payload +0, packet byte 0x42)
+  stream 0 s2c #3    66 B  Alert                                                        No. 28 (payload +0, packet byte 0x42)
+  stream 1 c2s #1    82 B  ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 No. 9 (payload +0, packet byte 0x42)
+  stream 1 c2s #2   174 B  Record Auth seq 0                                            No. 17 (payload +0, packet byte 0x42)
+  stream 1 c2s #3    89 B  Record Data seq 1                                            No. 24 (payload +0, packet byte 0x42)
+  stream 1 c2s #4    95 B  Alert                                                        No. 34 (payload +0, packet byte 0x42)
+  stream 1 s2c #1    80 B  ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 No. 11 (payload +0, packet byte 0x42)
+  stream 1 s2c #2   174 B  Record Auth seq 0                                            No. 19 (payload +0, packet byte 0x42)
+  stream 1 s2c #3    66 B  Alert                                                        No. 25 (payload +0, packet byte 0x42)
+
+M log: mode relay, 7 items
+  M #1 c2s ClientHello from 'alice', 82 B
+      received: tcp.stream 0 No. 4 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 9 (payload +0, packet byte 0x42), bytes identical
+  M #1 s2c ServerHello from 'bob', 80 B
+      received: tcp.stream 1 No. 11 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 13 (payload +0, packet byte 0x42), bytes identical
+  M #2 c2s Record Auth seq 0, 174 B
+      received: tcp.stream 0 No. 15 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 17 (payload +0, packet byte 0x42), bytes identical
+  M #2 s2c Record Auth seq 0, 174 B
+      received: tcp.stream 1 No. 19 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 21 (payload +0, packet byte 0x42), bytes identical
+  M #3 c2s Record Data seq 1, 89 B
+      received: tcp.stream 0 No. 23 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 24 (payload +0, packet byte 0x42), differs: offset 15: 27 -> 26  (M: edited: offset 15: 27 -> 26)
+  M #3 s2c Alert "MAC verification failed (message was modified or keys differ)", 66 B
+      received: tcp.stream 1 No. 25 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 28 (payload +0, packet byte 0x42), bytes identical
+  M #4 c2s Alert "peer aborted the connection: MAC verification failed (message was modified or keys differ)", 95 B
+      received: tcp.stream 0 No. 31 (payload +0, packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 34 (payload +0, packet byte 0x42), bytes identical
+
+OK: every item of the M log was found in the capture

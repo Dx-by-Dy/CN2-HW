@@ -1,0 +1,17 @@
+[*] Loading private key /tmp/tmp.VAvULkmCQ4/bob.key ...
+[*] Identity 'bob', key fingerprint SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+[*] Known peers file: /tmp/tmp.VAvULkmCQ4/bob.key.known
+[*] Listening on 127.0.0.1:47501
+[*] Type /help for the list of commands
+[127.0.0.1:39006] Incoming TCP connection, starting handshake
+[127.0.0.1:39006] Received ClientHello from 'alice' (suite: X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512)
+Unknown peer 'alice' (127.0.0.1:39006) presented an Ed25519 key
+  fingerprint: SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+  Trust this key? [yes/no] [127.0.0.1:39006] Peer 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9: new peer, public key trusted and saved
+[127.0.0.1:39006] Sent ServerHello as 'bob'
+[127.0.0.1:39006] X25519 key exchange complete, session keys derived
+[127.0.0.1:39006] Client 'alice' proved possession of its private key
+[127.0.0.1:39006] Sent signed random message (server authentication)
+[alice@127.0.0.1:39006] Secure session established: peer 'alice' at 127.0.0.1:39006, session id 7602a8a3ba35a65f..., suite X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512
+[alice@127.0.0.1:39006] Error, connection closed: MAC verification failed (message was modified or keys differ)
+[*] Bye

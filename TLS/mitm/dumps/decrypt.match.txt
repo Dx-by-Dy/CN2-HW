@@ -1,0 +1,44 @@
+TCP connections in /home/as/CN2-HW/TLS/mitm/dumps/decrypt.pcap (tcp.stream as in Wireshark):
+  tcp.stream 0: 127.0.0.1:39018 -> 127.0.0.1:47501 (-> B), SYN in No. 1
+  tcp.stream 1: 127.0.0.1:47272 -> 127.0.0.1:47502 (A -> M), SYN in No. 19
+  tcp.stream 2: 127.0.0.1:54060 -> 127.0.0.1:47501 (-> B), SYN in No. 24
+
+Protocol frames (packet byte = offset in Wireshark 'Packet Bytes'):
+  stream 0 c2s #1    82 B  ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 No. 4 (payload +0, packet byte 0x42)
+  stream 0 c2s #2   174 B  Record Auth seq 0                                            No. 8 (payload +0, packet byte 0x42)
+  stream 0 c2s #3    90 B  Record Data seq 1                                            No. 12 (payload +0, packet byte 0x42)
+  stream 0 c2s #4    78 B  Record Close seq 2                                           No. 14 (payload +0, packet byte 0x42)
+  stream 0 s2c #1    80 B  ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 No. 6 (payload +0, packet byte 0x42)
+  stream 0 s2c #2   174 B  Record Auth seq 0                                            No. 10 (payload +0, packet byte 0x42)
+  stream 1 c2s #1    82 B  ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 No. 22 (payload +0, packet byte 0x42)
+  stream 1 c2s #2   174 B  Record Auth seq 0                                            No. 37 (payload +0, packet byte 0x42)
+  stream 1 c2s #3    92 B  Record Data seq 1                                            No. 41 (payload +0, packet byte 0x42)
+  stream 1 c2s #4    78 B  Record Close seq 2                                           No. 49 (payload +0, packet byte 0x42)
+  stream 1 s2c #1    80 B  ServerHello 'bob' key SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04 No. 35 (payload +0, packet byte 0x42)
+  stream 1 s2c #2   174 B  Record Auth seq 0                                            No. 39 (payload +0, packet byte 0x42)
+  stream 1 s2c #3    94 B  Record Data seq 1                                            No. 47 (payload +0, packet byte 0x42)
+  stream 2 c2s #1    82 B  ClientHello 'alice' key SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04 No. 27 (payload +0, packet byte 0x42)
+  stream 2 c2s #2   174 B  Record Auth seq 0                                            No. 31 (payload +0, packet byte 0x42)
+  stream 2 c2s #3    92 B  Record Data seq 1                                            No. 42 (payload +0, packet byte 0x42)
+  stream 2 c2s #4    78 B  Record Close seq 2                                           No. 52 (payload +0, packet byte 0x42)
+  stream 2 s2c #1    80 B  ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 No. 29 (payload +0, packet byte 0x42)
+  stream 2 s2c #2   174 B  Record Auth seq 0                                            No. 33 (payload +0, packet byte 0x42)
+  stream 2 s2c #3    94 B  Record Data seq 1                                            No. 45 (payload +0, packet byte 0x42)
+
+M log: mode decrypt, 2 items
+  M #1 c2s "secret for Bob", 14 B plaintext -> record 92 B
+      received: tcp.stream 1 No. 41 (payload +0, packet byte 0x42), Record Data seq 1, ciphertext 01c506a88eaa80b6...
+      sent    : tcp.stream 2 No. 42 (payload +0, packet byte 0x42), Record Data seq 1, ciphertext 331844e753473d0d...
+  M #1 s2c "secret for Alice", 16 B plaintext -> record 94 B
+      received: tcp.stream 2 No. 45 (payload +0, packet byte 0x42), Record Data seq 1, ciphertext f02581c235a340b1...
+      sent    : tcp.stream 1 No. 47 (payload +0, packet byte 0x42), Record Data seq 1, ciphertext 743c05beed2bd268...
+
+Keys presented in the hellos (decrypt mode: A sees M's key under the name of B):
+  tcp.stream 0 (-> B) ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+  tcp.stream 0 (-> B) ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+  tcp.stream 1 (A -> M) ClientHello 'alice' key SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+  tcp.stream 1 (A -> M) ServerHello 'bob' key SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04
+  tcp.stream 2 (-> B) ClientHello 'alice' key SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04
+  tcp.stream 2 (-> B) ServerHello 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+
+OK: every item of the M log was found in the capture

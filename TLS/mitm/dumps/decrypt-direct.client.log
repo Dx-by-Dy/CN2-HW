@@ -1,0 +1,17 @@
+[*] Loading private key /tmp/tmp.VAvULkmCQ4/alice.key ...
+[*] Identity 'alice', key fingerprint SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+[*] Known peers file: /tmp/tmp.VAvULkmCQ4/alice.key.known
+[127.0.0.1:47501] Connecting ...
+[127.0.0.1:47501] TCP connection established, starting handshake
+[127.0.0.1:47501] Sent ClientHello as 'alice' (suite: X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512)
+[127.0.0.1:47501] Received ServerHello from 'bob'
+Unknown peer 'bob' (127.0.0.1:47501) presented an Ed25519 key
+  fingerprint: SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+  Trust this key? [yes/no] [127.0.0.1:47501] Peer 'bob' key SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6: new peer, public key trusted and saved
+[127.0.0.1:47501] X25519 key exchange complete, session keys derived
+[127.0.0.1:47501] Sent signed random message (client authentication)
+[127.0.0.1:47501] Server 'bob' proved possession of its private key
+[bob@127.0.0.1:47501] Secure session established: peer 'bob' at 127.0.0.1:47501, session id 1e771b691837523c..., suite X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512
+[*] Type messages to send them, /quit to close the session
+[*] Closing the session
+[bob@127.0.0.1:47501] Session closed

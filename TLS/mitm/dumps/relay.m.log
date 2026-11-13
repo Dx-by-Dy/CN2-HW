@@ -1,0 +1,147 @@
+[M] Listening on 127.0.0.1:47502, forwarding to 127.0.0.1:47501
+[relay] 127.0.0.1:45060 connected, dialing 127.0.0.1:47501
+
+[relay] #1 client -> server (c2s): ClientHello from 'alice', 82 bytes
+    offset  len   field                     value
+         0  1     frame type                0x01 ClientHello [type]
+         1  4     payload length            77 [len]
+         5  1     protocol version          1 [version]
+         6  1     cipher suite              1 (x25519) [suite]
+         7  2       length                  5 
+         9  5     user name                 "alice" [name]
+        14  2       length                  32 
+        16  32    Ed25519 public key        SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9 [key]
+        48  2       length                  32 
+        50  32    key exchange share        3e4774cd45415f3c272ed712... (32 bytes) [kex]
+    0000  01 00 00 00 4d 01 01 00  05 61 6c 69 63 65 00 20  |....M....alice. |
+    0010  7c f2 6c fa bf 1e 0d 66  32 87 3f 90 6b 4d fd 83  ||.l....f2.?.kM..|
+    0020  a7 bc 90 3b 66 b0 54 1f  11 d2 2e bb 6c 8f 41 0b  |...;f.T.....l.A.|
+    0030  00 20 3e 47 74 cd 45 41  5f 3c 27 2e d7 12 46 bf  |. >Gt.EA_<'...F.|
+    0040  c8 c7 2d db 5f 24 7f 9e  90 24 92 22 a0 c6 7e 3f  |..-._$...$."..~?|
+    0050  f2 68                                             |.h|
+    forwarded
+
+[relay] #1 server -> client (s2c): ServerHello from 'bob', 80 bytes
+    offset  len   field                     value
+         0  1     frame type                0x02 ServerHello [type]
+         1  4     payload length            75 [len]
+         5  1     protocol version          1 [version]
+         6  1     cipher suite              1 (x25519) [suite]
+         7  2       length                  3 
+         9  3     user name                 "bob" [name]
+        12  2       length                  32 
+        14  32    Ed25519 public key        SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6 [key]
+        46  2       length                  32 
+        48  32    key exchange share        702f7a7e0188249b3014e637... (32 bytes) [kex]
+    0000  02 00 00 00 4b 01 01 00  03 62 6f 62 00 20 0b 9e  |....K....bob. ..|
+    0010  0c 80 c4 3a bc 2a ee ad  b6 b6 29 fc 0a c4 35 63  |...:.*....)...5c|
+    0020  cb dc f1 d3 69 5d 41 e7  cf 08 9d dd a1 20 00 20  |....i]A...... . |
+    0030  70 2f 7a 7e 01 88 24 9b  30 14 e6 37 81 53 13 0c  |p/z~..$.0..7.S..|
+    0040  1d d3 47 d4 98 eb 3c a0  76 b9 81 59 6f 1e a6 2a  |..G...<.v..Yo..*|
+    forwarded
+
+[relay] #2 client -> server (c2s): Record Auth seq 0, 174 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            169 [len]
+         5  1     record type (clear)       1 Auth [rtype]
+         6  8     sequence number (clear)   0 [seq]
+        14  96    ciphertext (AES-256-CTR)  be7f7c78990dcf12d82a1b9e... (96 bytes) [ct]
+       110  64    HMAC-SHA-512 tag          14ea7907bb89417eaf392cf3... (64 bytes) [mac]
+    0000  10 00 00 00 a9 01 00 00  00 00 00 00 00 00 be 7f  |................|
+    0010  7c 78 99 0d cf 12 d8 2a  1b 9e d1 d1 9e 60 12 39  ||x.....*.....`.9|
+    0020  36 2a d8 50 07 b0 f2 dc  ed 66 4c ab 27 e3 ff 78  |6*.P.....fL.'..x|
+    0030  c7 f2 c0 ae f8 d2 0a 1a  24 ee 70 cd 67 f6 6e b0  |........$.p.g.n.|
+    0040  a2 81 85 36 6a 76 08 db  e8 78 e3 13 8c 0a a4 98  |...6jv...x......|
+    0050  59 a6 c4 f0 7d 25 50 3a  c6 3e 99 21 52 fb 36 4a  |Y...}%P:.>.!R.6J|
+    0060  a6 2c 45 5f 1c 02 ab 22  39 ba 64 e1 64 32 14 ea  |.,E_..."9.d.d2..|
+    0070  79 07 bb 89 41 7e af 39  2c f3 c3 c2 ca 3d 2d b4  |y...A~.9,....=-.|
+    0080  fa 87 b8 b3 fa 2d 64 69  75 b8 af 23 a3 82 16 ad  |.....-diu..#....|
+    0090  cd 33 d7 87 69 1e 1f a1  9d a5 5d 42 83 ff 06 93  |.3..i.....]B....|
+    00a0  83 0e 68 79 4b 77 8f 9b  96 10 51 28 24 1f        |..hyKw....Q($.|
+    forwarded
+
+[relay] #2 server -> client (s2c): Record Auth seq 0, 174 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            169 [len]
+         5  1     record type (clear)       1 Auth [rtype]
+         6  8     sequence number (clear)   0 [seq]
+        14  96    ciphertext (AES-256-CTR)  7dc4f97effe5c7911678e442... (96 bytes) [ct]
+       110  64    HMAC-SHA-512 tag          6cabaf3eed9e7488eea6794e... (64 bytes) [mac]
+    0000  10 00 00 00 a9 01 00 00  00 00 00 00 00 00 7d c4  |..............}.|
+    0010  f9 7e ff e5 c7 91 16 78  e4 42 3f 37 f6 93 cf cc  |.~.....x.B?7....|
+    0020  43 d6 16 f6 4b 62 4f f9  f0 1a 5c 68 c7 29 0d ca  |C...KbO...\h.)..|
+    0030  31 01 80 2b 40 1c f0 fd  98 70 30 b4 e7 89 72 d1  |1..+@....p0...r.|
+    0040  c3 d6 41 a2 02 7c 50 9f  4b 1f 53 fc f8 99 bc 71  |..A..|P.K.S....q|
+    0050  1c dc 23 a1 10 ff 32 93  59 c2 85 7f ae 52 91 af  |..#...2.Y....R..|
+    0060  3e da cd f2 f9 cc bc 98  a1 77 a2 71 de 04 6c ab  |>........w.q..l.|
+    0070  af 3e ed 9e 74 88 ee a6  79 4e a5 0f 3c 87 a1 f9  |.>..t...yN..<...|
+    0080  c4 7c ce 5f 39 d9 62 58  01 1f 43 20 f0 e3 b8 d9  |.|._9.bX..C ....|
+    0090  c3 16 95 af e3 33 ad 80  46 b5 7b d2 84 5d ce 9a  |.....3..F.{..]..|
+    00a0  95 a8 8e 03 e8 06 1e 13  67 c3 08 8b 37 82        |........g...7.|
+    forwarded
+
+[relay] #3 client -> server (c2s): Record Data seq 1, 89 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            84 [len]
+         5  1     record type (clear)       2 Data [rtype]
+         6  8     sequence number (clear)   1 [seq]
+        14  11    ciphertext (AES-256-CTR)  87771823c774f592686f27 [ct]
+        25  64    HMAC-SHA-512 tag          ed342e21a8cd49977b48b65e... (64 bytes) [mac]
+    0000  10 00 00 00 54 02 00 00  00 00 00 00 00 01 87 77  |....T..........w|
+    0010  18 23 c7 74 f5 92 68 6f  27 ed 34 2e 21 a8 cd 49  |.#.t..ho'.4.!..I|
+    0020  97 7b 48 b6 5e 2e 8c b9  5c 8d f7 9f c2 11 e5 5b  |.{H.^...\......[|
+    0030  47 ca af dd 97 fc 08 95  e7 f7 a0 4b d0 77 85 2d  |G..........K.w.-|
+    0040  e8 3a 38 fb a8 58 ba b1  8a bb ab c2 38 f0 ed 62  |.:8..X......8..b|
+    0050  4c 42 e0 d4 06 84 b3 fb  68                       |LB......h|
+    forwarded
+
+[relay] #3 server -> client (s2c): Record Data seq 1, 88 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            83 [len]
+         5  1     record type (clear)       2 Data [rtype]
+         6  8     sequence number (clear)   1 [seq]
+        14  10    ciphertext (AES-256-CTR)  e4444186bd6eb4b38b7a [ct]
+        24  64    HMAC-SHA-512 tag          7f7c1120b259ccc416988d36... (64 bytes) [mac]
+    0000  10 00 00 00 53 02 00 00  00 00 00 00 00 01 e4 44  |....S..........D|
+    0010  41 86 bd 6e b4 b3 8b 7a  7f 7c 11 20 b2 59 cc c4  |A..n...z.|. .Y..|
+    0020  16 98 8d 36 b6 29 e5 a5  57 3c f5 ec 84 2c 2f c4  |...6.)..W<...,/.|
+    0030  9f 11 59 e8 99 ee ab 75  62 52 1e aa da f1 44 bf  |..Y....ubR....D.|
+    0040  fc 95 ae da 16 fa 56 00  ab db 0f 6f 7e 87 28 a8  |......V....o~.(.|
+    0050  03 c5 80 3f dd 53 b8 c6                           |...?.S..|
+    forwarded
+
+[relay] #4 client -> server (c2s): Record Data seq 2, 92 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            87 [len]
+         5  1     record type (clear)       2 Data [rtype]
+         6  8     sequence number (clear)   2 [seq]
+        14  14    ciphertext (AES-256-CTR)  1d180d359007487864f94be7... (14 bytes) [ct]
+        28  64    HMAC-SHA-512 tag          e9b998329e3693a3e34cd658... (64 bytes) [mac]
+    0000  10 00 00 00 57 02 00 00  00 00 00 00 00 02 1d 18  |....W...........|
+    0010  0d 35 90 07 48 78 64 f9  4b e7 dc 7b e9 b9 98 32  |.5..Hxd.K..{...2|
+    0020  9e 36 93 a3 e3 4c d6 58  ee 10 8b 79 75 fd 8c fa  |.6...L.X...yu...|
+    0030  68 d3 6b ef 57 ef 2f da  43 4c d0 0a c9 74 d0 42  |h.k.W./.CL...t.B|
+    0040  29 5b a0 34 ea 51 13 c3  3c d3 f4 90 01 82 dd d8  |)[.4.Q..<.......|
+    0050  64 c8 be ee 01 3b fb 87  2d 47 ae 00              |d....;..-G..|
+    forwarded
+
+[relay] #5 client -> server (c2s): Record Close seq 3, 78 bytes
+    offset  len   field                     value
+         0  1     frame type                0x10 Record [type]
+         1  4     payload length            73 [len]
+         5  1     record type (clear)       3 Close [rtype]
+         6  8     sequence number (clear)   3 [seq]
+        14  0     ciphertext (AES-256-CTR)   [ct]
+        14  64    HMAC-SHA-512 tag          e07bf0724142e4f7c0c8deac... (64 bytes) [mac]
+    0000  10 00 00 00 49 03 00 00  00 00 00 00 00 03 e0 7b  |....I..........{|
+    0010  f0 72 41 42 e4 f7 c0 c8  de ac 95 ed 8a 85 d0 1c  |.rAB............|
+    0020  fe 21 f4 15 3f 01 7f 76  d8 61 b7 ce 2d 92 03 cd  |.!..?..v.a..-...|
+    0030  43 7e ce fc 42 b5 ed ff  77 11 27 76 9e 73 11 b0  |C~..B...w.'v.s..|
+    0040  2b fa f9 d6 e8 ec 84 c8  a3 ce e0 0f f2 59        |+............Y|
+    forwarded
+[relay] 127.0.0.1:45060 session ended

@@ -1,0 +1,20 @@
+[*] Loading private key /tmp/tmp.VAvULkmCQ4/bob.key ...
+[*] Identity 'bob', key fingerprint SHA512:e3:76:43:4a:18:b3:ec:da:3e:a2:1a:3d:ed:ae:fa:d6
+[*] Known peers file: /tmp/tmp.VAvULkmCQ4/bob.key.known
+[*] Listening on 127.0.0.1:47501
+[*] Type /help for the list of commands
+[127.0.0.1:54060] Incoming TCP connection, starting handshake
+[127.0.0.1:54060] Received ClientHello from 'alice' (suite: X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512)
+WARNING: the public key of 'alice' (127.0.0.1:54060) has CHANGED!
+  saved:     SHA512:f9:aa:88:d0:7f:1f:6b:6c:80:37:88:eb:a8:bb:85:e9
+  presented: SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04
+  Someone may be impersonating this user (man-in-the-middle attack).
+  Accept the new key and replace the saved one? [yes/no] [127.0.0.1:54060] Peer 'alice' key SHA512:5a:67:86:e7:98:4d:7e:0f:d6:81:7b:e5:43:cf:53:04: CHANGED public key accepted and saved
+[127.0.0.1:54060] Sent ServerHello as 'bob'
+[127.0.0.1:54060] X25519 key exchange complete, session keys derived
+[127.0.0.1:54060] Client 'alice' proved possession of its private key
+[127.0.0.1:54060] Sent signed random message (server authentication)
+[alice@127.0.0.1:54060] Secure session established: peer 'alice' at 127.0.0.1:54060, session id 9d4c1974bc286c84..., suite X25519 / Ed25519 / AES-256-CTR / HMAC-SHA-512 / HKDF-SHA-512
+[alice] secret for Bob
+[alice@127.0.0.1:54060] Peer closed the session
+[*] Bye
