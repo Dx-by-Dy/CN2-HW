@@ -179,7 +179,7 @@ cargo run --release -q -p client -- -n alice -k keys/alice.key --tls --kex x2551
 
 M пересылает записи TLS и по каждой выводит дамп: тип содержимого, версия, длина и фрагмент.
 Поля для правок: `type`, `ver`, `len`, `body` (фрагмент целиком). Начало сессии с `--kex x25519`
-(реальный вывод, `--dump-limit 32`):
+(начало `dumps/tls-relay.m.log`, вывод обрезан как при `--dump-limit 32`):
 
 ```
 [relay] #1 client -> server (c2s): TLS Handshake ClientHello, 175 bytes (170-byte fragment)
@@ -187,13 +187,13 @@ M пересылает записи TLS и по каждой выводит да
          0  1     content type              0x16 Handshake [type]
          1  2     legacy record version     0x0301 [ver]
          3  2     fragment length           170 [len]
-         5  170   handshake message         010000a60303421e9498ba1f... (170 bytes) [body]
-    0000  16 03 01 00 aa 01 00 00  a6 03 03 42 1e 94 98 ba  |...........B....|
-    0010  1f f9 1c e9 2f 09 6f 2b  2c 6f 79 81 74 20 63 b5  |..../.o+,oy.t c.|
+         5  170   handshake message         010000a60303f731a078160b... (170 bytes) [body]
+    0000  16 03 01 00 aa 01 00 00  a6 03 03 f7 31 a0 78 16  |............1.x.|
+    0010  0b 54 19 be 7b 9f 27 7b  e2 22 45 f4 b3 28 b0 85  |.T..{.'{."E..(..|
     ... 143 more bytes (use --dump-limit 0 for the whole frame)
 ```
 
-Вся сессия alice — bob через M. OpenSSL кладет каждое сообщение рукопожатия в свою запись;
+Вся сессия alice — bob через M (сценарий `tls-relay` из [захвата](#tls-захват-и-расшифровка-по-keylog)). OpenSSL кладет каждое сообщение рукопожатия в свою запись;
 содержимое зашифрованных записей определено по длине: фрагмент = сообщение + байт типа + тег
 GCM 16 байт.
 
@@ -209,7 +209,7 @@ GCM 16 байт.
 | s2c #7 | ApplicationData | 69 | Finished: HMAC-SHA-384, 48 байт |
 | c2s #3, #4, #5 | ApplicationData | 318, 89, 69 | Certificate `CN=alice`, CertificateVerify, Finished |
 | c2s #6, s2c #8 | ApplicationData | 22 | кадр Ready (5 байт) после проверки доверия |
-| c2s #7, s2c #9 | ApplicationData | 33 | кадр Data `Hello, Bob!` и эхо |
+| c2s #7, s2c #9 | ApplicationData | 33, 32 | кадр Data `Hello, Bob!` и ответ `Hi, Alice!` |
 | c2s #8, s2c #10 | ApplicationData | 19 | алерт `close_notify` |
 
 Отличия от собственного протокола видны сразу:
@@ -222,12 +222,13 @@ GCM 16 байт.
 - номера записей зависят от того, как OpenSSL нарезал сообщения, поэтому правило с номером
   надежно только для ClientHello: это всегда `c2s:1`.
 
-**Правка ClientHello.** `--rule 'c2s:1:flip body+10'` меняет байт в `random` клиента:
+**Правка ClientHello.** `--rule 'c2s:1:flip body+10'` меняет байт в `random` клиента
+(`dumps/tls-relay-tamper.m.log`):
 
 ```
 [relay] #1 client -> server (c2s): TLS Handshake ClientHello, 175 bytes (170-byte fragment)
     rule c2s:1 applies
-    edited: offset 15: 11 -> 10
+    edited: offset 15: 7d -> 7c
     forwarded (edited)
 ...
 [relay] #2 client -> server (c2s): TLS Alert, 7 bytes (2-byte fragment)
@@ -246,7 +247,7 @@ M завершает TLS-канал с каждой стороной своим 
 её собеседником:
 
 ```sh
-mitm --port 47702 --server 127.0.0.1:47701 --tls --auto \
+target/release/mitm --port 47502 --server 127.0.0.1:47501 --tls --auto \
     decrypt -n mallory -k keys/mallory.key --client-name alice --kex x25519
 ```
 
@@ -289,6 +290,9 @@ Root не нужен: скрипт запускает себя в своём с�
 | `relay` | M в режиме 1 без правок: рукопожатие, `Hello, Bob!`, ответ `Hi, Alice!`, `second message`, закрытие |
 | `relay-tamper` | то же с правилом `c2s:3:flip ct+1`: M меняет байт шифртекста первой записи Data, B отвечает Alert `MAC verification failed` |
 | `decrypt` | alice сначала знакомится с bob напрямую (`tcp.stream 0`), затем идёт через M в режиме 2: обе стороны получают предупреждение CHANGED, после согласия M читает `secret for Bob` и `secret for Alice` |
+| `tls-relay` | `relay` поверх TLS: рукопожатие TLS 1.3, `Hello, Bob!`, ответ `Hi, Alice!`, `close_notify` |
+| `tls-relay-tamper` | правило `c2s:1:flip body+10`: M меняет байт ClientHello, рукопожатие срывается (`bad record mac`) |
+| `tls-decrypt` | `decrypt` поверх TLS с `--client-name alice`: те же знакомство напрямую, предупреждения CHANGED и сообщения |
 
 На каждый сценарий в [`dumps/`](dumps/) лежат:
 
@@ -416,17 +420,20 @@ M #2 c2s TLS Alert, 7 B
 
 ```
 leg A <-> M (tcp.stream 1):
-    s2c Certificate: CN=bob, key SHA512:f4:3e:a8:12:...   # имя bob, но ключ M
+    c2s Certificate: CN=alice, key SHA512:7d:0f:dc:77:...  # настоящий ключ alice
     c2s Data frame: 'secret for Bob'
+    s2c Certificate: CN=bob, key SHA512:37:11:d1:4f:...    # имя bob, но ключ M
 leg M <-> B (tcp.stream 2):
-    c2s Certificate: CN=alice, key SHA512:f4:3e:a8:12:... # имя alice, тот же ключ M
-    s2c Certificate: CN=bob, key SHA512:75:04:b6:c3:...   # настоящий ключ bob
+    c2s Certificate: CN=alice, key SHA512:37:11:d1:4f:...  # имя alice, тот же ключ M
+    s2c Certificate: CN=bob, key SHA512:92:1b:e4:9b:...    # настоящий ключ bob
 ```
 
-Один и тот же ключ M (`f4:3e…`) предъявлен клиенту под именем `bob` и серверу
-под именем `alice`. Это тот отпечаток, что обе стороны видят в предупреждении
-CHANGED. Открытый текст `secret for Bob` / `secret for Alice`, расшифрованный из
-захвата, совпадает с тем, что M записал в `tls-decrypt.m.log`.
+Один и тот же ключ M (`37:11…`) предъявлен клиенту под именем `bob` и серверу
+под именем `alice`. Он же стоит в строке `presented:` предупреждения CHANGED у
+обеих сторон, а в строке `saved:` — настоящие ключи: `92:1b…` в
+`tls-decrypt.client.log` и `7d:0f…` в `tls-decrypt.server.log`. Открытый текст
+`secret for Bob` / `secret for Alice`, расшифрованный из захвата, совпадает с тем,
+что M записал в `tls-decrypt.m.log`.
 
 ## Тесты
 
@@ -436,6 +443,8 @@ CHANGED. Открытый текст `secret for Bob` / `secret for Alice`, ра
   правки и ссылок на поля (`ct+1`, `seq+7`);
 - `hello_fields_point_at_their_bytes` — таблица полей указывает на реальные
   байты кадра;
+- `hexdump_limits_output` — `--dump-limit` обрезает hex-дамп и сообщает, сколько
+  байт пропущено;
 - `relay_without_edits_is_transparent` — через M (релей, авто-режим без правил)
   клиент и сервер обмениваются сообщениями;
 - `relay_tampering_with_handshake_breaks_the_connection` — порча доли обмена в

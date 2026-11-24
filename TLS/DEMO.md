@@ -297,25 +297,60 @@ cargo run --release -p bench -- --protocol securechat,tls
   [`summary-tls.md`](bench/profiles/summary-tls.md).
 
 **Посредник поверх TLS (задание 2 для TLS).** Оба режима M работают с флагом
-`--tls`. Быстрый сценарий без захвата печатает итог, а `capture.sh` снимает те же
-сценарии в pcap и расшифровывает их по keylog (см. [раздел 5](#5-wireshark-и-сверка-с-дампом-m)):
+`--tls`. Быстрый сценарий без захвата и готовые захваты:
 
 ```sh
 bash mitm/tls_demo.sh                        # быстрый прогон, без захвата
 cat mitm/dumps/tls-decrypt.match.txt         # захват расшифрован: CN=bob с ключом M
 ```
 
+**Интерактивный показ TLS relay** (аналог [раздела 3](#3-задание-2-режим-1-дамп-и-порча-кадров)):
+
+```sh
+# T1 — B
+target/release/server 47501 -n bob -k keys/bob.pem --tls --bind 127.0.0.1
+# T2 — M (записи TLS вместо кадров)
+target/release/mitm --port 47502 --server 127.0.0.1:47501 --tls relay
+# T3 — A
+target/release/client 127.0.0.1 47502 -n alice -k keys/alice.pem --tls --kex x25519
+```
+
+- На каждую запись M показывает поля `type`, `ver`, `len`, `body` и hex-дамп. Открыты только
+  `#1 c2s` ClientHello и `#1 s2c` ServerHello (`0x16 Handshake`), дальше ChangeCipherSpec
+  и зашифрованные `ApplicationData`: сертификаты с именами M не видит.
+- Ввести `flip body+10` на `#1 c2s` (ClientHello): рукопожатие срывается, у клиента
+  `decryption failed or bad record mac`, у сервера алерт `bad record mac`. Причина та же, что
+  у собственного протокола: ключи рукопожатия выводятся из хеша `ClientHello ‖ ServerHello`.
+
+**Интерактивный показ TLS decrypt** (аналог [раздела 4](#4-задание-2-режим-2-предупреждение-о-смене-ключа)):
+
+`alice.pem` и `bob.pem` уже знают друг друга после «Чата поверх TLS» выше:
+
+```sh
+# T1 — B
+target/release/server 47501 -n bob -k keys/bob.pem --tls --bind 127.0.0.1
+# T2 — M: --client-name обязателен (имя в TLS зашифровано)
+target/release/mitm --port 47502 --server 127.0.0.1:47501 --tls \
+    decrypt -n mallory -k keys/mallory.key --client-name alice --kex x25519
+# T3 — A
+target/release/client 127.0.0.1 47502 -n alice -k keys/alice.pem --tls --kex x25519
+```
+
+Порядок ответов тот же, что в [разделе 4](#4-задание-2-режим-2-предупреждение-о-смене-ключа):
+T1 `yes`, T2 `yes`, T3 `yes`/`no`. Результат одинаковый: `yes` → M читает открытый
+текст, `no` → `peer 'bob' is not trusted`. Отличие: M сначала соединяется с B (чтобы
+узнать имя сервера из его сертификата), а потом принимает A. Если M уже видел bob в
+разделе 4, в T2 будет не вопрос о новом ключе, а `has CHANGED`: у `bob.pem` другой ключ,
+чем у `bob.key`. Ответ тот же, `yes`.
+
 Что сказать ([mitm/README: TLS](mitm/README.md#tls-13-задание-5)):
 
-- режим `relay` показывает записи TLS (ClientHello/ServerHello открытые,
-  остальное — зашифрованные `ApplicationData`); порча любого байта ломает тег
-  AES-GCM (`bad record mac`). Правка ClientHello срывает рукопожатие: ключи рукопожатия
-  выводятся из хеша `ClientHello ‖ ServerHello`, и клиент не расшифровывает первую же
-  запись сервера (как H в соли HKDF у собственного протокола);
-- режим `decrypt` — тот же MITM, но M завершает TLS своим ключом. Отличие от
-  собственного протокола: в TLS имена зашифрованы, поэтому имя клиента задаётся
-  флагом `--client-name`, а имя сервера M узнаёт из его сертификата. Обе стороны
-  получают предупреждение `CHANGED`.
+- без доверенного центра сертификации TLS защищает от посредника ровно настолько,
+  насколько пользователь проверяет ключ собеседника — то же, что у собственного протокола;
+- в TLS имена зашифрованы после ServerHello, поэтому M не может подсмотреть имя клиента
+  на проводе и задаёт его флагом `--client-name`;
+- порча любого байта записи ломает тег AES-GCM так же, как HMAC-SHA-512 в
+  собственном протоколе.
 
 ## 8. Что сказать в конце
 
