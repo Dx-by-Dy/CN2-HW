@@ -15,11 +15,10 @@ pub enum At {
 }
 
 impl At {
-    fn resolve(&self, frame: &[u8]) -> Result<usize, String> {
+    fn resolve(&self, parsed: &dump::Parsed) -> Result<usize, String> {
         match self {
             Self::Offset(o) => Ok(*o),
             Self::Field { key, plus } => {
-                let parsed = dump::parse(frame);
                 let field = parsed
                     .field(key)
                     .ok_or_else(|| format!("this frame has no field '{key}'"))?;
@@ -71,15 +70,16 @@ pub struct FrameCommand {
 }
 
 impl FrameCommand {
-    /// Применить правки; возвращает описание изменённых байтов.
-    pub fn apply(&self, frame: &mut [u8]) -> Result<Vec<String>, String> {
+    /// Применить правки к кадру, разобранному как `parsed` (им резолвятся
+    /// имена полей вроде `ct`); возвращает описание изменённых байтов.
+    pub fn apply(&self, frame: &mut [u8], parsed: &dump::Parsed) -> Result<Vec<String>, String> {
         let mut changes = Vec::new();
         for edit in &self.edits {
             let (at, bytes, xor) = match edit {
                 Edit::Xor { at, bytes } => (at, bytes, true),
                 Edit::Set { at, bytes } => (at, bytes, false),
             };
-            let start = at.resolve(frame)?;
+            let start = at.resolve(parsed)?;
             let end = start + bytes.len();
             if end > frame.len() {
                 return Err(format!(
@@ -295,10 +295,11 @@ mod tests {
         let cmd: FrameCommand = "flip 1; xor 0x02 ff; set 3 aabb; dup".parse().unwrap();
         assert_eq!(cmd.copies, 2);
         let mut frame = vec![0u8; 6];
-        let changes = cmd.apply(&mut frame).unwrap();
+        let parsed = dump::parse(&frame);
+        let changes = cmd.apply(&mut frame, &parsed).unwrap();
         assert_eq!(frame, [0, 1, 0xff, 0xaa, 0xbb, 0]);
         assert_eq!(changes.len(), 3);
-        assert!(cmd.apply(&mut [0u8; 2]).is_err());
+        assert!(cmd.apply(&mut [0u8; 2], &dump::parse(&[0u8; 2])).is_err());
     }
 
     #[test]
@@ -309,14 +310,15 @@ mod tests {
         frame.extend_from_slice(b"abc");
         frame.extend_from_slice(&[0u8; 64]);
         let cmd: FrameCommand = "set ct+1 58; flip seq+7".parse().unwrap();
-        cmd.apply(&mut frame).unwrap();
+        let parsed = dump::parse(&frame);
+        cmd.apply(&mut frame, &parsed).unwrap();
         assert_eq!(&frame[14..17], b"aXc");
         assert_eq!(frame[13], 4);
         assert!(
             "flip name"
                 .parse::<FrameCommand>()
                 .unwrap()
-                .apply(&mut frame)
+                .apply(&mut frame, &parsed)
                 .is_err()
         );
         assert_eq!("".parse::<FrameCommand>().unwrap(), FrameCommand::pass());

@@ -166,6 +166,89 @@ fn parse_record(p: &[u8], push: &mut Push<'_>) -> String {
     format!("Record {content_name} seq {seq}")
 }
 
+/// Длина заголовка записи TLS: тип (1) + версия (2) + длина (2).
+const TLS_HEADER_LEN: usize = 5;
+
+/// Имя типа содержимого записи TLS (RFC 8446).
+fn tls_content_name(t: u8) -> &'static str {
+    match t {
+        20 => "ChangeCipherSpec",
+        21 => "Alert",
+        22 => "Handshake",
+        23 => "ApplicationData",
+        _ => "unknown",
+    }
+}
+
+/// Разбор записи TLS на поля со смещениями от начала записи. Тело после
+/// ServerHello зашифровано (тип ApplicationData), поэтому полезен в основном
+/// заголовок: тип, версия, длина. Поле `body` — фрагмент записи целиком.
+pub fn parse_tls(record: &[u8]) -> Parsed {
+    let mut fields = Vec::new();
+    let mut push = |key, label, start: usize, len: usize, value: String| {
+        fields.push(Field {
+            key,
+            label,
+            start,
+            len,
+            value,
+        })
+    };
+    if record.len() < TLS_HEADER_LEN {
+        return Parsed {
+            title: format!("truncated TLS record, {} bytes", record.len()),
+            fields,
+        };
+    }
+    let content = record[0];
+    let content_name = tls_content_name(content);
+    push(
+        "type",
+        "content type",
+        0,
+        1,
+        format!("0x{content:02x} {content_name}"),
+    );
+    let version = u16::from_be_bytes(record[1..3].try_into().unwrap());
+    push(
+        "ver",
+        "legacy record version",
+        1,
+        2,
+        format!("0x{version:04x}"),
+    );
+    let len = u16::from_be_bytes(record[3..5].try_into().unwrap()) as usize;
+    push("len", "fragment length", 3, 2, len.to_string());
+    let body = &record[TLS_HEADER_LEN..];
+    push(
+        "body",
+        if content == 22 {
+            "handshake message"
+        } else {
+            "fragment (ciphertext)"
+        },
+        TLS_HEADER_LEN,
+        body.len(),
+        short_hex(body),
+    );
+
+    // Открытые рукопожатия на проводе в TLS 1.3 — это только ClientHello и
+    // ServerHello; остальные идут внутри ApplicationData в зашифрованном виде.
+    let detail = match (content, body.first()) {
+        (22, Some(1)) => " ClientHello".to_string(),
+        (22, Some(2)) => " ServerHello".to_string(),
+        (22, Some(h)) => format!(" handshake type {h}"),
+        _ => String::new(),
+    };
+    Parsed {
+        title: format!(
+            "TLS {content_name}{detail}, {} bytes ({len}-byte fragment)",
+            record.len()
+        ),
+        fields,
+    }
+}
+
 /// Начало байтовой строки в hex и длина.
 pub fn short_hex(v: &[u8]) -> String {
     const SHOWN: usize = 12;

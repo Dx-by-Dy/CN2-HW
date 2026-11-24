@@ -8,7 +8,9 @@
 pub mod decrypt;
 pub mod dump;
 pub mod edit;
+pub mod plaintext;
 pub mod policy;
 pub mod relay;
+pub mod tls_decrypt;
 
 pub use policy::{Policy, Rule, Way};

@@ -8,12 +8,11 @@ use std::sync::Arc;
 
 use common::handshake::{self, HandshakeContext};
 use common::trust::{AcceptAnyKey, TrustVerifier};
-use common::{Error, Identity, Incoming, SecureSession, SessionSender, Tuning};
+use common::{Error, Identity, Tuning};
 use tokio::net::TcpStream;
-use tokio::sync::Mutex;
 
 use crate::edit::MessageCommand;
-use crate::policy::{Policy, Way};
+use crate::policy::Policy;
 
 /// Параметры сеанса расшифровки.
 pub struct DecryptConfig {
@@ -91,7 +90,12 @@ pub async fn run_session(client: TcpStream, config: Arc<DecryptConfig>) -> Resul
         common::trust::fingerprint(&client_key)
     );
 
-    relay_messages(client_session, server_session, config).await
+    crate::plaintext::relay(
+        client_session.into(),
+        server_session.into(),
+        config.policy.clone(),
+    )
+    .await
 }
 
 struct Stage(&'static str);
@@ -104,143 +108,4 @@ impl common::handshake::HandshakeObserver for Stage {
 
 fn stage(tag: &'static str) -> Stage {
     Stage(tag)
-}
-
-async fn relay_messages(
-    client: SecureSession,
-    server: SecureSession,
-    config: Arc<DecryptConfig>,
-) -> Result<(), Error> {
-    let SecureSession {
-        sender: to_client,
-        receiver: mut from_client,
-        ..
-    } = client;
-    let SecureSession {
-        sender: to_server,
-        receiver: mut from_server,
-        ..
-    } = server;
-    let gate = Arc::new(Mutex::new(()));
-
-    let cfg_a = config.clone();
-    let gate_a = gate.clone();
-    let to_server_task = to_server.clone();
-    let c2s = tokio::spawn(async move {
-        let mut index = 0usize;
-        loop {
-            match from_client.receive().await {
-                Ok(Incoming::Message(data)) => {
-                    index += 1;
-                    let data = data.to_vec();
-                    let _g = gate_a.lock().await;
-                    show(Way::ClientToServer, index, &data);
-                    let command = cfg_a
-                        .policy
-                        .decide(
-                            Way::ClientToServer,
-                            index,
-                            &prompt(Way::ClientToServer, index),
-                            |_| Ok(()),
-                        )
-                        .await;
-                    forward(&to_server_task, &data, &command).await;
-                }
-                Ok(Incoming::Closed) => {
-                    println!("[decrypt] client closed the session");
-                    to_server_task.close().await.ok();
-                    return;
-                }
-                Err(Error::ConnectionClosed) => {
-                    to_server_task.shutdown().await;
-                    return;
-                }
-                Err(e) => {
-                    println!("[decrypt] from client: {e}");
-                    to_server_task.abort(&e.to_string()).await;
-                    return;
-                }
-            }
-        }
-    });
-
-    let cfg_b = config;
-    let gate_b = gate;
-    let to_client_task = to_client.clone();
-    let s2c = tokio::spawn(async move {
-        let mut index = 0usize;
-        loop {
-            match from_server.receive().await {
-                Ok(Incoming::Message(data)) => {
-                    index += 1;
-                    let data = data.to_vec();
-                    let _g = gate_b.lock().await;
-                    show(Way::ServerToClient, index, &data);
-                    let command = cfg_b
-                        .policy
-                        .decide(
-                            Way::ServerToClient,
-                            index,
-                            &prompt(Way::ServerToClient, index),
-                            |_| Ok(()),
-                        )
-                        .await;
-                    forward(&to_client_task, &data, &command).await;
-                }
-                Ok(Incoming::Closed) => {
-                    println!("[decrypt] server closed the session");
-                    to_client_task.close().await.ok();
-                    return;
-                }
-                Err(Error::ConnectionClosed) => {
-                    to_client_task.shutdown().await;
-                    return;
-                }
-                Err(e) => {
-                    println!("[decrypt] from server: {e}");
-                    to_client_task.abort(&e.to_string()).await;
-                    return;
-                }
-            }
-        }
-    });
-    let _ = tokio::join!(c2s, s2c);
-    Ok(())
-}
-
-fn show(way: Way, index: usize, data: &[u8]) {
-    println!(
-        "\n[decrypt] #{index} {} ({}): {} bytes plaintext: {:?}",
-        way.arrow(),
-        way.short(),
-        data.len(),
-        String::from_utf8_lossy(data)
-    );
-    print!("{}", crate::dump::hexdump(data, 128));
-}
-
-fn prompt(way: Way, index: usize) -> String {
-    format!(
-        "    [decrypt {} #{index}] action (Enter=forward, ?=help):",
-        way.short()
-    )
-}
-
-async fn forward(sender: &SessionSender, data: &[u8], command: &MessageCommand) {
-    let payload = command.apply(data);
-    match command.copies {
-        0 => println!("    dropped"),
-        1 if command.is_pass() => println!("    forwarded"),
-        1 => println!(
-            "    forwarded (edited): {:?}",
-            String::from_utf8_lossy(&payload)
-        ),
-        n => println!("    forwarded {n} times"),
-    }
-    for _ in 0..command.copies {
-        if let Err(e) = sender.send(payload.clone()).await {
-            println!("    send failed: {e}");
-            return;
-        }
-    }
 }

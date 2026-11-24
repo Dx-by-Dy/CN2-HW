@@ -20,12 +20,14 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use common::KnownPeers;
 use common::console::{Console, default_known_peers, load_identity};
+use common::crypto::SuiteId;
 use common::trust::KnownPeersVerifier;
 use mitm::decrypt::DecryptConfig;
 use mitm::edit::{FrameCommand, MessageCommand};
 use mitm::policy::{Policy, Rule};
-use mitm::relay::RelayConfig;
-use tokio::net::TcpListener;
+use mitm::relay::{RelayConfig, Wire};
+use mitm::tls_decrypt::TlsDecryptConfig;
+use tokio::net::{TcpListener, TcpStream};
 
 #[derive(Parser)]
 #[command(about = "SecureChat MitM (lab task 2)")]
@@ -42,6 +44,10 @@ struct Args {
     /// Apply rules only; without it, operator is asked for every frame/message
     #[arg(long)]
     auto: bool,
+    /// Attack TLS 1.3 (OpenSSL) sessions instead of the SecureChat protocol:
+    /// relay dumps TLS records; decrypt terminates TLS with each side
+    #[arg(long)]
+    tls: bool,
     #[command(subcommand)]
     mode: Mode,
 }
@@ -71,6 +77,13 @@ enum Mode {
         /// Known peers file M uses for the real server (default: <key>.known)
         #[arg(long)]
         known_peers: Option<PathBuf>,
+        /// TLS only: name M presents to the real server (whom A is impersonated
+        /// as). Required with --tls, since TLS 1.3 encrypts the client's name
+        #[arg(long)]
+        client_name: Option<String>,
+        /// TLS only: key exchange group M offers the real server
+        #[arg(long, default_value = "hybrid")]
+        kex: SuiteId,
         /// Rule WAY:N:COMMAND (s2c:2:text pwned), repeatable
         #[arg(long = "rule")]
         rules: Vec<Rule<MessageCommand>>,
@@ -109,6 +122,11 @@ async fn run(args: Args) -> Result<(), String> {
             let config = Arc::new(RelayConfig {
                 server_addr: args.server,
                 dump_limit,
+                wire: if args.tls {
+                    Wire::Tls
+                } else {
+                    Wire::SecureChat
+                },
                 policy: Arc::new(policy),
             });
             loop {
@@ -129,6 +147,8 @@ async fn run(args: Args) -> Result<(), String> {
             key,
             password,
             known_peers,
+            client_name,
+            kex,
             rules,
         } => {
             let identity = load_identity(&name, &key, password)?;
@@ -139,29 +159,64 @@ async fn run(args: Args) -> Result<(), String> {
             let (console, _commands) = Console::start();
             let server_verifier =
                 Arc::new(KnownPeersVerifier::new(known, Arc::new(console.clone())));
-            let policy = if args.auto {
+            let policy = Arc::new(if args.auto {
                 Policy::auto(rules)
             } else {
                 Policy::interactive(rules, console)
-            };
-            let config = Arc::new(DecryptConfig {
-                identity,
-                server_addr: args.server,
-                server_verifier,
-                policy: Arc::new(policy),
             });
-            loop {
-                let (stream, _) = listener
-                    .accept()
-                    .await
-                    .map_err(|e| format!("accept: {e}"))?;
-                let config = config.clone();
-                tokio::spawn(async move {
-                    if let Err(e) = mitm::decrypt::run_session(stream, config).await {
-                        println!("[decrypt] session error: {e}");
-                    }
+
+            if args.tls {
+                let client_name = client_name
+                    .ok_or("--client-name is required with --tls (TLS hides the client name)")?;
+                let config = Arc::new(TlsDecryptConfig {
+                    identity,
+                    client_name,
+                    suite: kex,
+                    server_addr: args.server,
+                    server_verifier,
+                    policy,
                 });
+                accept_loop(listener, config, |stream, config| {
+                    mitm::tls_decrypt::run_session(stream, config)
+                })
+                .await
+            } else {
+                let config = Arc::new(DecryptConfig {
+                    identity,
+                    server_addr: args.server,
+                    server_verifier,
+                    policy,
+                });
+                accept_loop(listener, config, |stream, config| {
+                    mitm::decrypt::run_session(stream, config)
+                })
+                .await
             }
         }
+    }
+}
+
+/// Принимать соединения от A и обрабатывать каждое в своей задаче.
+async fn accept_loop<C, F, Fut>(
+    listener: TcpListener,
+    config: Arc<C>,
+    handler: F,
+) -> Result<(), String>
+where
+    C: Send + Sync + 'static,
+    F: Fn(TcpStream, Arc<C>) -> Fut + Copy + Send + 'static,
+    Fut: std::future::Future<Output = Result<(), common::Error>> + Send,
+{
+    loop {
+        let (stream, _) = listener
+            .accept()
+            .await
+            .map_err(|e| format!("accept: {e}"))?;
+        let config = config.clone();
+        tokio::spawn(async move {
+            if let Err(e) = handler(stream, config).await {
+                println!("[decrypt] session error: {e}");
+            }
+        });
     }
 }

@@ -847,6 +847,7 @@ dependencies = [
  "clap",
  "common",
  "hex",
+ "tls",
  "tokio",
 ]
 
