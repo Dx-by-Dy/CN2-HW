@@ -330,7 +330,8 @@ async fn tls_relay_without_edits_is_transparent() {
 }
 
 /// Режим relay поверх TLS с правкой: M портит байт внутри ClientHello.
-/// Транскрипт у сторон расходится, рукопожатие срывается.
+/// Хеш ClientHello ‖ ServerHello у сторон разный, ключи рукопожатия тоже:
+/// клиент не расшифровывает записи сервера, рукопожатие срывается.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn tls_relay_tampering_breaks_the_handshake() {
     let alice = Identity::generate("alice").unwrap();

@@ -163,33 +163,81 @@ bash mitm/tls_demo.sh      # из каталога TLS; нужны release-сб�
 стороны на порчу записи и предупреждения о смене ключа с открытым текстом,
 который увидел M.
 
+Вручную — те же команды, что в [запуске](#запуск), с `--tls` у всех трех программ:
+
+```sh
+cargo run --release -q -p server -- 47501 -n bob -k keys/bob.key --bind 127.0.0.1 --tls
+cargo run --release -q -p mitm -- --port 47502 --server 127.0.0.1:47501 --tls relay
+cargo run --release -q -p client -- -n alice -k keys/alice.key --tls --kex x25519 127.0.0.1 47502
+```
+
+Сценарий запускает сервер, посредника и клиента в фоне и отвечает им через FIFO, поэтому его
+нужно запускать в обычном терминале.
+
 ### Режим 1 (relay) поверх TLS
 
-M пересылает записи TLS и по каждой выводит дамп: тип содержимого
-(`ClientHello`, `ServerHello`, `ApplicationData`, `Alert`), версия, длина и
-фрагмент. Поля для правок: `type`, `ver`, `len`, `body` (фрагмент целиком).
+M пересылает записи TLS и по каждой выводит дамп: тип содержимого, версия, длина и фрагмент.
+Поля для правок: `type`, `ver`, `len`, `body` (фрагмент целиком). Начало сессии с `--kex x25519`
+(реальный вывод, `--dump-limit 32`):
 
 ```
-[relay] #1 client -> server (c2s): TLS Handshake ClientHello, 517 bytes (512-byte fragment)
+[relay] #1 client -> server (c2s): TLS Handshake ClientHello, 175 bytes (170-byte fragment)
     offset  len   field                     value
          0  1     content type              0x16 Handshake [type]
          1  2     legacy record version     0x0301 [ver]
-         3  2     fragment length           512 [len]
-         5  512   handshake message         010001fc0303... (512 bytes) [body]
+         3  2     fragment length           170 [len]
+         5  170   handshake message         010000a60303421e9498ba1f... (170 bytes) [body]
+    0000  16 03 01 00 aa 01 00 00  a6 03 03 42 1e 94 98 ba  |...........B....|
+    0010  1f f9 1c e9 2f 09 6f 2b  2c 6f 79 81 74 20 63 b5  |..../.o+,oy.t c.|
+    ... 143 more bytes (use --dump-limit 0 for the whole frame)
 ```
 
-В отличие от собственного протокола, после ServerHello всё (включая
-сертификаты и Finished) едет внутри записей `ApplicationData` в зашифрованном
-виде, поэтому содержимое правкам недоступно — виден только заголовок. Порча
-любого байта зашифрованной записи ломает тег AES-GCM: получатель отвечает
-алертом `bad record mac` и рвёт соединение (это же проверяет тест
-`modified_record_is_rejected` в крейте `tls`).
+Вся сессия alice — bob через M. OpenSSL кладет каждое сообщение рукопожатия в свою запись;
+содержимое зашифрованных записей определено по длине: фрагмент = сообщение + байт типа + тег
+GCM 16 байт.
 
-Номера записей после рукопожатия зависят от того, как OpenSSL их нарезал,
-поэтому для детерминированного срыва удобно портить **ClientHello** — это всегда
-запись `c2s:1`. Правило `--rule 'c2s:1:flip body+10'` меняет байт внутри
-ClientHello; транскрипт рукопожатия у сторон расходится, и проверка Finished не
-проходит (демонстрируется тестом `tls_relay_tampering_breaks_the_handshake`).
+| M | Запись | Фрагмент | Что внутри |
+|---|--------|----------|------------|
+| c2s #1 | Handshake | 170 | ClientHello (открыт): `random`, доля X25519, группы, подписи |
+| s2c #1 | Handshake | 122 | ServerHello (открыт): `random`, доля X25519 |
+| s2c #2, c2s #2 | ChangeCipherSpec | 1 | байт `01` для совместимости со старыми промежуточными узлами, протоколу не нужен |
+| s2c #3 | ApplicationData | 35 | EncryptedExtensions |
+| s2c #4 | ApplicationData | 32 | CertificateRequest |
+| s2c #5 | ApplicationData | 314 | Certificate `CN=bob` |
+| s2c #6 | ApplicationData | 89 | CertificateVerify: подпись Ed25519, 64 байта |
+| s2c #7 | ApplicationData | 69 | Finished: HMAC-SHA-384, 48 байт |
+| c2s #3, #4, #5 | ApplicationData | 318, 89, 69 | Certificate `CN=alice`, CertificateVerify, Finished |
+| c2s #6, s2c #8 | ApplicationData | 22 | кадр Ready (5 байт) после проверки доверия |
+| c2s #7, s2c #9 | ApplicationData | 33 | кадр Data `Hello, Bob!` и эхо |
+| c2s #8, s2c #10 | ApplicationData | 19 | алерт `close_notify` |
+
+Отличия от собственного протокола видны сразу:
+
+- после ServerHello все записи имеют тип `ApplicationData`. Настоящий тип (рукопожатие, данные,
+  алерт) лежит внутри шифртекста, поэтому сертификаты и имена посреднику не видны;
+- правка любого байта зашифрованной записи ломает тег AES-GCM. Получатель отвечает алертом
+  `bad record mac` и рвет соединение; это проверяет тест `modified_record_is_rejected` в крейте
+  `tls`;
+- номера записей зависят от того, как OpenSSL нарезал сообщения, поэтому правило с номером
+  надежно только для ClientHello: это всегда `c2s:1`.
+
+**Правка ClientHello.** `--rule 'c2s:1:flip body+10'` меняет байт в `random` клиента:
+
+```
+[relay] #1 client -> server (c2s): TLS Handshake ClientHello, 175 bytes (170-byte fragment)
+    rule c2s:1 applies
+    edited: offset 15: 11 -> 10
+    forwarded (edited)
+...
+[relay] #2 client -> server (c2s): TLS Alert, 7 bytes (2-byte fragment)
+```
+
+Клиент: `decryption failed or bad record mac`, сервер: `ssl/tls alert bad record mac` (алерт 20).
+Ключи рукопожатия TLS 1.3 выводятся из хеша `ClientHello ‖ ServerHello`, а он у сторон разный.
+Поэтому клиент не может расшифровать даже первую зашифрованную запись сервера. Это тот же
+механизм, что H в соли HKDF у собственного протокола: правка Hello обнаруживается на первой
+защищенной записи, еще до проверки подписи. Сценарий проверяет тест
+`tls_relay_tampering_breaks_the_handshake`.
 
 ### Режим 2 (decrypt) поверх TLS
 

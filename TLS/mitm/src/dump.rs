@@ -222,10 +222,12 @@ pub fn parse_tls(record: &[u8]) -> Parsed {
     let body = &record[TLS_HEADER_LEN..];
     push(
         "body",
-        if content == 22 {
-            "handshake message"
-        } else {
-            "fragment (ciphertext)"
+        match content {
+            22 => "handshake message",
+            23 => "fragment (ciphertext)",
+            20 => "change_cipher_spec (compat)",
+            21 => "alert (level, code)",
+            _ => "fragment",
         },
         TLS_HEADER_LEN,
         body.len(),
