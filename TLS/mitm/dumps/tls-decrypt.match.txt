@@ -1,0 +1,82 @@
+TCP connections in /tmp/capfinal/tls-decrypt.pcap (tcp.stream as in Wireshark):
+  tcp.stream 0: 127.0.0.1:55966 -> 127.0.0.1:47501 (M <-> B), SYN in No. 1
+  tcp.stream 1: 127.0.0.1:59130 -> 127.0.0.1:47502 (A <-> M), SYN in No. 23
+  tcp.stream 2: 127.0.0.1:36614 -> 127.0.0.1:47501 (M <-> B), SYN in No. 28
+
+TLS records (packet byte = offset in Wireshark 'Packet Bytes'):
+  stream 0 c2s #1   175 B  Handshake ClientHello        No. 4 (packet byte 0x42)
+  stream 0 c2s #2     6 B  ChangeCipherSpec             No. 8 (packet byte 0x42)
+  stream 0 c2s #3   323 B  ApplicationData              No. 8 (packet byte 0x48)
+  stream 0 c2s #4    94 B  ApplicationData              No. 8 (packet byte 0x18b)
+  stream 0 c2s #5    74 B  ApplicationData              No. 8 (packet byte 0x1e9)
+  stream 0 c2s #6    27 B  ApplicationData              No. 12 (packet byte 0x42)
+  stream 0 c2s #7    39 B  ApplicationData              No. 14 (packet byte 0x42)
+  stream 0 c2s #8    24 B  ApplicationData              No. 16 (packet byte 0x42)
+  stream 0 s2c #1   127 B  Handshake ServerHello        No. 6 (packet byte 0x42)
+  stream 0 s2c #2     6 B  ChangeCipherSpec             No. 6 (packet byte 0xc1)
+  stream 0 s2c #3    40 B  ApplicationData              No. 6 (packet byte 0xc7)
+  stream 0 s2c #4    37 B  ApplicationData              No. 6 (packet byte 0xef)
+  stream 0 s2c #5   319 B  ApplicationData              No. 6 (packet byte 0x114)
+  stream 0 s2c #6    94 B  ApplicationData              No. 6 (packet byte 0x253)
+  stream 0 s2c #7    74 B  ApplicationData              No. 6 (packet byte 0x2b1)
+  stream 0 s2c #8    27 B  ApplicationData              No. 10 (packet byte 0x42)
+  stream 0 s2c #9    24 B  ApplicationData              No. 19 (packet byte 0x42)
+  stream 1 c2s #1   175 B  Handshake ClientHello        No. 26 (packet byte 0x42)
+  stream 1 c2s #2     6 B  ChangeCipherSpec             No. 43 (packet byte 0x42)
+  stream 1 c2s #3   323 B  ApplicationData              No. 43 (packet byte 0x48)
+  stream 1 c2s #4    94 B  ApplicationData              No. 43 (packet byte 0x18b)
+  stream 1 c2s #5    74 B  ApplicationData              No. 43 (packet byte 0x1e9)
+  stream 1 c2s #6    27 B  ApplicationData              No. 47 (packet byte 0x42)
+  stream 1 c2s #7    41 B  ApplicationData              No. 49 (packet byte 0x42)
+  stream 1 c2s #8    24 B  ApplicationData              No. 57 (packet byte 0x42)
+  stream 1 s2c #1   127 B  Handshake ServerHello        No. 41 (packet byte 0x42)
+  stream 1 s2c #2     6 B  ChangeCipherSpec             No. 41 (packet byte 0xc1)
+  stream 1 s2c #3    40 B  ApplicationData              No. 41 (packet byte 0xc7)
+  stream 1 s2c #4    37 B  ApplicationData              No. 41 (packet byte 0xef)
+  stream 1 s2c #5   319 B  ApplicationData              No. 41 (packet byte 0x114)
+  stream 1 s2c #6    94 B  ApplicationData              No. 41 (packet byte 0x253)
+  stream 1 s2c #7    74 B  ApplicationData              No. 41 (packet byte 0x2b1)
+  stream 1 s2c #8    27 B  ApplicationData              No. 45 (packet byte 0x42)
+  stream 1 s2c #9    43 B  ApplicationData              No. 55 (packet byte 0x42)
+  stream 1 s2c #10   24 B  ApplicationData              No. 66 (packet byte 0x42)
+  stream 2 c2s #1   175 B  Handshake ClientHello        No. 31 (packet byte 0x42)
+  stream 2 c2s #2     6 B  ChangeCipherSpec             No. 35 (packet byte 0x42)
+  stream 2 c2s #3   323 B  ApplicationData              No. 35 (packet byte 0x48)
+  stream 2 c2s #4    94 B  ApplicationData              No. 35 (packet byte 0x18b)
+  stream 2 c2s #5    74 B  ApplicationData              No. 35 (packet byte 0x1e9)
+  stream 2 c2s #6    27 B  ApplicationData              No. 39 (packet byte 0x42)
+  stream 2 c2s #7    41 B  ApplicationData              No. 51 (packet byte 0x42)
+  stream 2 c2s #8    24 B  ApplicationData              No. 60 (packet byte 0x42)
+  stream 2 s2c #1   127 B  Handshake ServerHello        No. 33 (packet byte 0x42)
+  stream 2 s2c #2     6 B  ChangeCipherSpec             No. 33 (packet byte 0xc1)
+  stream 2 s2c #3    40 B  ApplicationData              No. 33 (packet byte 0xc7)
+  stream 2 s2c #4    37 B  ApplicationData              No. 33 (packet byte 0xef)
+  stream 2 s2c #5   319 B  ApplicationData              No. 33 (packet byte 0x114)
+  stream 2 s2c #6    94 B  ApplicationData              No. 33 (packet byte 0x253)
+  stream 2 s2c #7    74 B  ApplicationData              No. 33 (packet byte 0x2b1)
+  stream 2 s2c #8    27 B  ApplicationData              No. 37 (packet byte 0x42)
+  stream 2 s2c #9    43 B  ApplicationData              No. 53 (packet byte 0x42)
+  stream 2 s2c #10   24 B  ApplicationData              No. 63 (packet byte 0x42)
+
+M log: mode decrypt, 2 items
+
+  leg A <-> M (tcp.stream 1):
+    c2s Certificate: CN=alice, key SHA512:7d:0f:dc:77:a6:cd:7d:54:f5:58:b2:33:0f:ab:96:a6
+    c2s Ready frame
+    c2s Data frame: 'secret for Bob'
+    s2c Certificate: CN=bob, key SHA512:37:11:d1:4f:96:59:41:d8:ae:c1:c6:bc:d5:d1:ff:bf
+    s2c Ready frame
+    s2c Data frame: 'secret for Alice'
+
+  leg M <-> B (tcp.stream 2):
+    c2s Certificate: CN=alice, key SHA512:37:11:d1:4f:96:59:41:d8:ae:c1:c6:bc:d5:d1:ff:bf
+    c2s Ready frame
+    c2s Data frame: 'secret for Bob'
+    s2c Certificate: CN=bob, key SHA512:92:1b:e4:9b:86:07:a0:72:f1:8a:6e:a2:ca:6e:ee:99
+    s2c Ready frame
+    s2c Data frame: 'secret for Alice'
+
+  M #1 c2s plaintext "secret for Bob": found in the decrypted capture
+  M #1 s2c plaintext "secret for Alice": found in the decrypted capture
+
+OK: M log matches the capture

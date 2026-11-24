@@ -1,0 +1,99 @@
+TCP connections in /tmp/capfinal/tls-relay.pcap (tcp.stream as in Wireshark):
+  tcp.stream 0: 127.0.0.1:40788 -> 127.0.0.1:47502 (A <-> M), SYN in No. 1
+  tcp.stream 1: 127.0.0.1:55098 -> 127.0.0.1:47501 (M <-> B), SYN in No. 4
+
+TLS records (packet byte = offset in Wireshark 'Packet Bytes'):
+  stream 0 c2s #1   175 B  Handshake ClientHello        No. 7 (packet byte 0x42)
+  stream 0 c2s #2     6 B  ChangeCipherSpec             No. 27 (packet byte 0x42)
+  stream 0 c2s #3   323 B  ApplicationData              No. 27 (packet byte 0x48)
+  stream 0 c2s #4    94 B  ApplicationData              No. 27 (packet byte 0x18b)
+  stream 0 c2s #5    74 B  ApplicationData              No. 27 (packet byte 0x1e9)
+  stream 0 c2s #6    27 B  ApplicationData              No. 39 (packet byte 0x42)
+  stream 0 c2s #7    38 B  ApplicationData              No. 43 (packet byte 0x42)
+  stream 0 c2s #8    24 B  ApplicationData              No. 51 (packet byte 0x42)
+  stream 0 s2c #1   127 B  Handshake ServerHello        No. 13 (packet byte 0x42)
+  stream 0 s2c #2     6 B  ChangeCipherSpec             No. 15 (packet byte 0x42)
+  stream 0 s2c #3    40 B  ApplicationData              No. 17 (packet byte 0x42)
+  stream 0 s2c #4    37 B  ApplicationData              No. 19 (packet byte 0x42)
+  stream 0 s2c #5   319 B  ApplicationData              No. 21 (packet byte 0x42)
+  stream 0 s2c #6    94 B  ApplicationData              No. 23 (packet byte 0x42)
+  stream 0 s2c #7    74 B  ApplicationData              No. 25 (packet byte 0x42)
+  stream 0 s2c #8    27 B  ApplicationData              No. 36 (packet byte 0x42)
+  stream 0 s2c #9    37 B  ApplicationData              No. 49 (packet byte 0x42)
+  stream 0 s2c #10   24 B  ApplicationData              No. 60 (packet byte 0x42)
+  stream 1 c2s #1   175 B  Handshake ClientHello        No. 9 (packet byte 0x42)
+  stream 1 c2s #2     6 B  ChangeCipherSpec             No. 28 (packet byte 0x42)
+  stream 1 c2s #3   323 B  ApplicationData              No. 29 (packet byte 0x42)
+  stream 1 c2s #4    94 B  ApplicationData              No. 31 (packet byte 0x42)
+  stream 1 c2s #5    74 B  ApplicationData              No. 32 (packet byte 0x42)
+  stream 1 c2s #6    27 B  ApplicationData              No. 41 (packet byte 0x42)
+  stream 1 c2s #7    38 B  ApplicationData              No. 45 (packet byte 0x42)
+  stream 1 c2s #8    24 B  ApplicationData              No. 54 (packet byte 0x42)
+  stream 1 s2c #1   127 B  Handshake ServerHello        No. 11 (packet byte 0x42)
+  stream 1 s2c #2     6 B  ChangeCipherSpec             No. 11 (packet byte 0xc1)
+  stream 1 s2c #3    40 B  ApplicationData              No. 11 (packet byte 0xc7)
+  stream 1 s2c #4    37 B  ApplicationData              No. 11 (packet byte 0xef)
+  stream 1 s2c #5   319 B  ApplicationData              No. 11 (packet byte 0x114)
+  stream 1 s2c #6    94 B  ApplicationData              No. 11 (packet byte 0x253)
+  stream 1 s2c #7    74 B  ApplicationData              No. 11 (packet byte 0x2b1)
+  stream 1 s2c #8    27 B  ApplicationData              No. 35 (packet byte 0x42)
+  stream 1 s2c #9    37 B  ApplicationData              No. 47 (packet byte 0x42)
+  stream 1 s2c #10   24 B  ApplicationData              No. 57 (packet byte 0x42)
+
+M log: mode relay, 18 items
+  M #1 c2s TLS Handshake ClientHello, 175 B
+      received: tcp.stream 0 No. 7 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 9 (packet byte 0x42), bytes identical
+  M #1 s2c TLS Handshake ServerHello, 127 B
+      received: tcp.stream 1 No. 11 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 13 (packet byte 0x42), bytes identical
+  M #2 s2c TLS ChangeCipherSpec, 6 B
+      received: tcp.stream 1 No. 11 (packet byte 0xc1), bytes identical
+      sent:     tcp.stream 0 No. 15 (packet byte 0x42), bytes identical
+  M #3 s2c TLS ApplicationData, 40 B
+      received: tcp.stream 1 No. 11 (packet byte 0xc7), bytes identical
+      sent:     tcp.stream 0 No. 17 (packet byte 0x42), bytes identical
+  M #4 s2c TLS ApplicationData, 37 B
+      received: tcp.stream 1 No. 11 (packet byte 0xef), bytes identical
+      sent:     tcp.stream 0 No. 19 (packet byte 0x42), bytes identical
+  M #5 s2c TLS ApplicationData, 319 B
+      received: tcp.stream 1 No. 11 (packet byte 0x114), bytes identical
+      sent:     tcp.stream 0 No. 21 (packet byte 0x42), bytes identical
+  M #6 s2c TLS ApplicationData, 94 B
+      received: tcp.stream 1 No. 11 (packet byte 0x253), bytes identical
+      sent:     tcp.stream 0 No. 23 (packet byte 0x42), bytes identical
+  M #7 s2c TLS ApplicationData, 74 B
+      received: tcp.stream 1 No. 11 (packet byte 0x2b1), bytes identical
+      sent:     tcp.stream 0 No. 25 (packet byte 0x42), bytes identical
+  M #2 c2s TLS ChangeCipherSpec, 6 B
+      received: tcp.stream 0 No. 27 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 28 (packet byte 0x42), bytes identical
+  M #3 c2s TLS ApplicationData, 323 B
+      received: tcp.stream 0 No. 27 (packet byte 0x48), bytes identical
+      sent:     tcp.stream 1 No. 29 (packet byte 0x42), bytes identical
+  M #4 c2s TLS ApplicationData, 94 B
+      received: tcp.stream 0 No. 27 (packet byte 0x18b), bytes identical
+      sent:     tcp.stream 1 No. 31 (packet byte 0x42), bytes identical
+  M #5 c2s TLS ApplicationData, 74 B
+      received: tcp.stream 0 No. 27 (packet byte 0x1e9), bytes identical
+      sent:     tcp.stream 1 No. 32 (packet byte 0x42), bytes identical
+  M #8 s2c TLS ApplicationData, 27 B
+      received: tcp.stream 1 No. 35 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 36 (packet byte 0x42), bytes identical
+  M #6 c2s TLS ApplicationData, 27 B
+      received: tcp.stream 0 No. 39 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 41 (packet byte 0x42), bytes identical
+  M #7 c2s TLS ApplicationData, 38 B
+      received: tcp.stream 0 No. 43 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 45 (packet byte 0x42), bytes identical
+  M #9 s2c TLS ApplicationData, 37 B
+      received: tcp.stream 1 No. 47 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 49 (packet byte 0x42), bytes identical
+  M #8 c2s TLS ApplicationData, 24 B
+      received: tcp.stream 0 No. 51 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 54 (packet byte 0x42), bytes identical
+  M #10 s2c TLS ApplicationData, 24 B
+      received: tcp.stream 1 No. 57 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 60 (packet byte 0x42), bytes identical
+
+OK: M log matches the capture

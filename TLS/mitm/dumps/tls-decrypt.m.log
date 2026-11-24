@@ -1,0 +1,31 @@
+[M] Listening on 127.0.0.1:47502, forwarding to 127.0.0.1:47501
+[*] Loading private key /tmp/tmp.OQezztr07w/mallory.key (format: securechat) ...
+[*] Identity 'mallory', key fingerprint SHA512:37:11:d1:4f:96:59:41:d8:ae:c1:c6:bc:d5:d1:ff:bf
+[M] Known peers file: /tmp/tmp.OQezztr07w/mallory.key.known
+[decrypt] 127.0.0.1:59130 connected
+[decrypt c->B] Starting TLS 1.3 handshake as 'alice', offering key exchange group X25519
+[decrypt c->B] TLS handshake complete: TLSv1.3, cipher TLS_AES_256_GCM_SHA384, key exchange group x25519
+[decrypt c->B] Peer certificate: CN=bob, Ed25519 key; the peer proved possession of it (CertificateVerify)
+Unknown peer 'bob' (127.0.0.1:47501) presented an Ed25519 key
+  fingerprint: SHA512:92:1b:e4:9b:86:07:a0:72:f1:8a:6e:a2:ca:6e:ee:99
+  Trust this key? [yes/no] [decrypt c->B] Peer 'bob' key SHA512:92:1b:e4:9b:86:07:a0:72:f1:8a:6e:a2:ca:6e:ee:99: new peer, public key trusted and saved
+[decrypt c->B] Peer trusted, sent Ready; waiting for the peer to trust us
+[decrypt c->B] Peer 'bob' confirmed the session (Ready)
+[decrypt] upstream TLS session with 'bob' established
+[decrypt A->c] TLS handshake complete: TLSv1.3, cipher TLS_AES_256_GCM_SHA384, key exchange group x25519
+[decrypt A->c] Peer certificate: CN=alice, Ed25519 key; the peer proved possession of it (CertificateVerify)
+[decrypt A->c] Peer 'alice' key SHA512:7d:0f:dc:77:a6:cd:7d:54:f5:58:b2:33:0f:ab:96:a6: public key accepted without verification
+[decrypt A->c] Peer trusted, sent Ready; waiting for the peer to trust us
+[decrypt A->c] Peer 'alice' confirmed the session (Ready)
+[decrypt] downstream TLS session with 'alice' established; now relaying messages
+    M's Ed25519 fingerprint presented to both sides: SHA512:37:11:d1:4f:96:59:41:d8:ae:c1:c6:bc:d5:d1:ff:bf
+
+[decrypt] #1 client -> server (c2s): 14 bytes plaintext: "secret for Bob"
+    0000  73 65 63 72 65 74 20 66  6f 72 20 42 6f 62        |secret for Bob|
+    forwarded
+
+[decrypt] #1 server -> client (s2c): 16 bytes plaintext: "secret for Alice"
+    0000  73 65 63 72 65 74 20 66  6f 72 20 41 6c 69 63 65  |secret for Alice|
+    forwarded
+[decrypt] client side closed the session
+[decrypt] server side closed the session

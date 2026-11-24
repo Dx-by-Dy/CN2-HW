@@ -927,10 +927,11 @@ TLS/
     src/decrypt.rs           режим 2: своя сессия с каждой стороной, запись в открытом виде
     src/tls_decrypt.rs       режим 2 поверх TLS: M завершает TLS с каждой стороной
     src/plaintext.rs         пересылка открытых сообщений, общая для обоих протоколов
-    capture.sh               захват A <-> M <-> B без root (netns) для Wireshark
-    tls_demo.sh              сценарий обоих режимов поверх TLS без захвата трафика
-    wireshark_match.py       сверка дампа M с пакетами pcap
-    dumps/                   pcap, вывод M и журналы сторон по сценариям, результаты сверки
+    capture.sh               захват A <-> M <-> B без root (netns), свой протокол и TLS
+    tls_demo.sh              быстрый прогон обоих режимов поверх TLS без захвата
+    wireshark_match.py       сверка дампа M с пакетами pcap (свой протокол)
+    tls_match.py             сверка и расшифровка захвата TLS по keylog
+    dumps/                   pcap, вывод M, журналы сторон, keylog и результаты сверки
   bench/                     замеры производительности, свой README с результатами
     src/rig.rs               стенд: рантаймы клиента и сервера, параметры
     src/bin/profile.rs       профилирование сценариев, flamegraph

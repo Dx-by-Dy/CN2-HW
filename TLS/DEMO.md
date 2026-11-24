@@ -153,7 +153,8 @@ target/release/client 127.0.0.1 47502 -n alice -k keys/alice.key --kex x25519
 
 ## 5. Wireshark и сверка с дампом M
 
-Готовые захваты всех трёх сценариев лежат в [`mitm/dumps/`](mitm/dumps/). Правило сверки:
+Готовые захваты шести сценариев (три на своём протоколе, три на TLS) лежат в
+[`mitm/dumps/`](mitm/dumps/). Правило сверки:
 **смещение X в дампе M = байт 0x42 + X в «Packet Bytes»**, где 0x42 = Ethernet 14 + IPv4 20 +
 TCP 32 ([подробно](mitm/README.md#как-найти-кадр-m-в-wireshark)).
 
@@ -172,7 +173,17 @@ cat  mitm/dumps/decrypt.match.txt          # в ServerHello на плече A↔
 - `relay-tamper`: принятый и отправленный кадр различаются ровно в том байте, который правил M.
 - `decrypt`: шифртексты на двух плечах разные, длины одинаковые (n + 78), ключи в Hello подменены.
 
-Перезахват без sudo, около 10 с:
+**То же для TLS.** Сценарии `tls-*` снимаются с `--tls`; рядом лежит `<name>.keys` — секреты
+сессий, по которым захват расшифровывается (Wireshark: Preferences → Protocols → TLS, или
+`tls_match.py`). Разбор — в [mitm/README](mitm/README.md#tls-захват-и-расшифровка-по-keylog).
+
+```sh
+cat mitm/dumps/tls-relay.match.txt          # записи TLS на входе и выходе M совпадают байт в байт
+cat mitm/dumps/tls-relay-tamper.match.txt   # правка ClientHello → следующим кадром Alert
+cat mitm/dumps/tls-decrypt.match.txt        # расшифровано: CN=bob с ключом M, 'secret for Bob'
+```
+
+Перезахват без sudo, около 25 с:
 
 ```sh
 mitm/capture.sh
@@ -286,11 +297,12 @@ cargo run --release -p bench -- --protocol securechat,tls
   [`summary-tls.md`](bench/profiles/summary-tls.md).
 
 **Посредник поверх TLS (задание 2 для TLS).** Оба режима M работают с флагом
-`--tls`. Готовый сценарий без захвата трафика проходит порчу записи и подмену
-ключей и печатает итог:
+`--tls`. Быстрый сценарий без захвата печатает итог, а `capture.sh` снимает те же
+сценарии в pcap и расшифровывает их по keylog (см. [раздел 5](#5-wireshark-и-сверка-с-дампом-m)):
 
 ```sh
-bash mitm/tls_demo.sh
+bash mitm/tls_demo.sh                        # быстрый прогон, без захвата
+cat mitm/dumps/tls-decrypt.match.txt         # захват расшифрован: CN=bob с ключом M
 ```
 
 Что сказать ([mitm/README: TLS](mitm/README.md#tls-13-задание-5)):

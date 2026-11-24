@@ -1,0 +1,54 @@
+TCP connections in /tmp/capfinal/tls-relay-tamper.pcap (tcp.stream as in Wireshark):
+  tcp.stream 0: 127.0.0.1:42648 -> 127.0.0.1:47502 (A <-> M), SYN in No. 1
+  tcp.stream 1: 127.0.0.1:55960 -> 127.0.0.1:47501 (M <-> B), SYN in No. 4
+
+TLS records (packet byte = offset in Wireshark 'Packet Bytes'):
+  stream 0 c2s #1   175 B  Handshake ClientHello        No. 5 (packet byte 0x42)
+  stream 0 c2s #2     7 B  Alert                        No. 25 (packet byte 0x42)
+  stream 0 s2c #1   127 B  Handshake ServerHello        No. 13 (packet byte 0x42)
+  stream 0 s2c #2     6 B  ChangeCipherSpec             No. 15 (packet byte 0x42)
+  stream 0 s2c #3    40 B  ApplicationData              No. 17 (packet byte 0x42)
+  stream 0 s2c #4    37 B  ApplicationData              No. 19 (packet byte 0x42)
+  stream 0 s2c #5   319 B  ApplicationData              No. 21 (packet byte 0x42)
+  stream 0 s2c #6    94 B  ApplicationData              No. 23 (packet byte 0x42)
+  stream 0 s2c #7    74 B  ApplicationData              No. 26 (packet byte 0x42)
+  stream 1 c2s #1   175 B  Handshake ClientHello        No. 9 (packet byte 0x42)
+  stream 1 c2s #2     7 B  Alert                        No. 28 (packet byte 0x42)
+  stream 1 s2c #1   127 B  Handshake ServerHello        No. 11 (packet byte 0x42)
+  stream 1 s2c #2     6 B  ChangeCipherSpec             No. 11 (packet byte 0xc1)
+  stream 1 s2c #3    40 B  ApplicationData              No. 11 (packet byte 0xc7)
+  stream 1 s2c #4    37 B  ApplicationData              No. 11 (packet byte 0xef)
+  stream 1 s2c #5   319 B  ApplicationData              No. 11 (packet byte 0x114)
+  stream 1 s2c #6    94 B  ApplicationData              No. 11 (packet byte 0x253)
+  stream 1 s2c #7    74 B  ApplicationData              No. 11 (packet byte 0x2b1)
+
+M log: mode relay, 9 items
+  M #1 c2s TLS Handshake ClientHello, 175 B
+      received: tcp.stream 0 No. 5 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 9 (packet byte 0x42), differs: offset 15: 7d -> 7c  (M: edited: offset 15: 7d -> 7c)
+  M #1 s2c TLS Handshake ServerHello, 127 B
+      received: tcp.stream 1 No. 11 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 0 No. 13 (packet byte 0x42), bytes identical
+  M #2 s2c TLS ChangeCipherSpec, 6 B
+      received: tcp.stream 1 No. 11 (packet byte 0xc1), bytes identical
+      sent:     tcp.stream 0 No. 15 (packet byte 0x42), bytes identical
+  M #3 s2c TLS ApplicationData, 40 B
+      received: tcp.stream 1 No. 11 (packet byte 0xc7), bytes identical
+      sent:     tcp.stream 0 No. 17 (packet byte 0x42), bytes identical
+  M #4 s2c TLS ApplicationData, 37 B
+      received: tcp.stream 1 No. 11 (packet byte 0xef), bytes identical
+      sent:     tcp.stream 0 No. 19 (packet byte 0x42), bytes identical
+  M #5 s2c TLS ApplicationData, 319 B
+      received: tcp.stream 1 No. 11 (packet byte 0x114), bytes identical
+      sent:     tcp.stream 0 No. 21 (packet byte 0x42), bytes identical
+  M #6 s2c TLS ApplicationData, 94 B
+      received: tcp.stream 1 No. 11 (packet byte 0x253), bytes identical
+      sent:     tcp.stream 0 No. 23 (packet byte 0x42), bytes identical
+  M #7 s2c TLS ApplicationData, 74 B
+      received: tcp.stream 1 No. 11 (packet byte 0x2b1), bytes identical
+      sent:     tcp.stream 0 No. 26 (packet byte 0x42), bytes identical
+  M #2 c2s TLS Alert, 7 B
+      received: tcp.stream 0 No. 25 (packet byte 0x42), bytes identical
+      sent:     tcp.stream 1 No. 28 (packet byte 0x42), bytes identical
+
+OK: M log matches the capture

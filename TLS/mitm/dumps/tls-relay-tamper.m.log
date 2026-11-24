@@ -1,0 +1,136 @@
+[M] Listening on 127.0.0.1:47502, forwarding to 127.0.0.1:47501
+[relay] 127.0.0.1:42648 connected, dialing 127.0.0.1:47501
+
+[relay] #1 client -> server (c2s): TLS Handshake ClientHello, 175 bytes (170-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x16 Handshake [type]
+         1  2     legacy record version     0x0301 [ver]
+         3  2     fragment length           170 [len]
+         5  170   handshake message         010000a60303215f1f287dfa... (170 bytes) [body]
+    0000  16 03 01 00 aa 01 00 00  a6 03 03 21 5f 1f 28 7d  |...........!_.(}|
+    0010  fa ef 77 11 63 61 cf 7f  ab 82 29 ad 77 ca e2 f3  |..w.ca....).w...|
+    0020  bd 76 b0 d4 c1 a0 c9 24  2e 4b 4b 20 3b 6c e3 53  |.v.....$.KK ;l.S|
+    0030  d0 69 ea 16 d5 13 ea b2  8f fc 9a 40 0e eb dd cd  |.i.........@....|
+    0040  c2 51 5f 41 7c 58 ff 32  24 8d 9c 3b 00 02 13 02  |.Q_A|X.2$..;....|
+    0050  01 00 00 5b 00 0b 00 04  03 00 01 02 00 0a 00 04  |...[............|
+    0060  00 02 00 1d 00 23 00 00  00 16 00 00 00 17 00 00  |.....#..........|
+    0070  00 0d 00 04 00 02 08 07  00 2b 00 03 02 03 04 00  |.........+......|
+    0080  2d 00 02 01 01 00 33 00  26 00 24 00 1d 00 20 df  |-.....3.&.$... .|
+    0090  2e 4a 75 73 7a f7 2d 18  49 19 59 c8 b5 b4 bc 67  |.Jusz.-.I.Y....g|
+    00a0  d5 fb ff e4 53 70 83 b1  56 f6 dc f7 31 0e 15     |....Sp..V...1..|
+    rule c2s:1 applies
+    edited: offset 15: 7d -> 7c
+    forwarded (edited)
+
+[relay] #1 server -> client (s2c): TLS Handshake ServerHello, 127 bytes (122-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x16 Handshake [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           122 [len]
+         5  122   handshake message         0200007603034dfedaa4ff44... (122 bytes) [body]
+    0000  16 03 03 00 7a 02 00 00  76 03 03 4d fe da a4 ff  |....z...v..M....|
+    0010  44 97 b3 2d 62 e8 e9 83  55 e3 5f 30 ec 43 56 63  |D..-b...U._0.CVc|
+    0020  aa 1d 31 b3 7c a1 2d 6f  8e cb c7 20 3b 6c e3 53  |..1.|.-o... ;l.S|
+    0030  d0 69 ea 16 d5 13 ea b2  8f fc 9a 40 0e eb dd cd  |.i.........@....|
+    0040  c2 51 5f 41 7c 58 ff 32  24 8d 9c 3b 13 02 00 00  |.Q_A|X.2$..;....|
+    0050  2e 00 2b 00 02 03 04 00  33 00 24 00 1d 00 20 6b  |..+.....3.$... k|
+    0060  e5 e3 46 31 e4 dc 9e e6  b6 76 12 54 68 7f 70 d8  |..F1.....v.Th.p.|
+    0070  9e c0 e3 53 4e 0b 7c 52  3c 3b fb 19 d1 7f 12     |...SN.|R<;.....|
+    forwarded
+
+[relay] #2 server -> client (s2c): TLS ChangeCipherSpec, 6 bytes (1-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x14 ChangeCipherSpec [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           1 [len]
+         5  1     change_cipher_spec (compat) 01 [body]
+    0000  14 03 03 00 01 01                                 |......|
+    forwarded
+
+[relay] #3 server -> client (s2c): TLS ApplicationData, 40 bytes (35-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x17 ApplicationData [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           35 [len]
+         5  35    fragment (ciphertext)     3ecba4f38a0c3af392a1ab40... (35 bytes) [body]
+    0000  17 03 03 00 23 3e cb a4  f3 8a 0c 3a f3 92 a1 ab  |....#>.....:....|
+    0010  40 1c 8e 04 6a d5 70 03  a0 6d c0 45 7d 07 e8 fc  |@...j.p..m.E}...|
+    0020  a9 f5 78 40 b5 fe d3 7c                           |..x@...||
+    forwarded
+
+[relay] #4 server -> client (s2c): TLS ApplicationData, 37 bytes (32-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x17 ApplicationData [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           32 [len]
+         5  32    fragment (ciphertext)     885aec898007944580169cc7... (32 bytes) [body]
+    0000  17 03 03 00 20 88 5a ec  89 80 07 94 45 80 16 9c  |.... .Z.....E...|
+    0010  c7 e9 56 f6 bc 93 06 4a  3f 9c bb db 92 25 fa d2  |..V....J?....%..|
+    0020  24 16 a8 0f cb                                    |$....|
+    forwarded
+
+[relay] #5 server -> client (s2c): TLS ApplicationData, 319 bytes (314-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x17 ApplicationData [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           314 [len]
+         5  314   fragment (ciphertext)     e3e055b40439779da830566e... (314 bytes) [body]
+    0000  17 03 03 01 3a e3 e0 55  b4 04 39 77 9d a8 30 56  |....:..U..9w..0V|
+    0010  6e d1 8e 0b 0c eb 65 ca  18 35 80 7a 6b 4a 4d cc  |n.....e..5.zkJM.|
+    0020  40 57 01 30 57 6e 9a 35  87 0b 79 9b 03 7a 56 2e  |@W.0Wn.5..y..zV.|
+    0030  0f c0 c1 52 8d a3 73 34  26 54 15 d2 46 16 c5 c4  |...R..s4&T..F...|
+    0040  06 0a b2 84 02 43 cb 2d  1c a4 2a 30 a2 d6 90 89  |.....C.-..*0....|
+    0050  24 03 db 37 c0 91 44 97  05 0e 41 39 86 26 de ed  |$..7..D...A9.&..|
+    0060  5f 26 33 17 a3 21 34 4c  ad 2e bf c0 9a 21 cd 61  |_&3..!4L.....!.a|
+    0070  e0 54 7c 54 b9 df 53 8f  f5 5f fb f5 ee 89 99 7e  |.T|T..S.._.....~|
+    0080  97 1e 10 14 89 c2 32 80  21 dd ac 27 33 df 61 15  |......2.!..'3.a.|
+    0090  d4 79 0c 62 82 58 2b ab  4b 30 f7 23 8b f6 36 f9  |.y.b.X+.K0.#..6.|
+    00a0  cf 81 96 66 e8 a0 6e b3  ba 12 c0 e4 be 2b a9 be  |...f..n......+..|
+    00b0  06 69 cd ad 06 6d 20 e0  6f 4a 01 0e 49 d0 cf 3f  |.i...m .oJ..I..?|
+    00c0  9d ae 20 b9 43 85 3b d8  77 ef d2 74 a6 b2 52 b5  |.. .C.;.w..t..R.|
+    00d0  9b 44 28 fa e7 74 e8 24  1f d4 35 0a 99 f6 31 85  |.D(..t.$..5...1.|
+    00e0  1c a6 46 f3 01 09 16 69  1b c9 a3 7f d0 b9 5e e7  |..F....i......^.|
+    00f0  84 c2 69 64 81 a1 f4 2d  c1 7d cd 64 26 3c f2 4f  |..id...-.}.d&<.O|
+    0100  c5 28 75 27 cb 75 e9 c1  e4 bf e5 d1 0b d2 4d 40  |.(u'.u........M@|
+    0110  4f 8e 97 e3 5a d8 24 b8  84 b2 4d c8 d2 76 e6 9d  |O...Z.$...M..v..|
+    0120  09 68 8c 39 c3 8b e4 8a  58 df 26 c3 98 58 ef a3  |.h.9....X.&..X..|
+    0130  c8 de 43 0f 94 09 49 14  7c 31 fd 66 e2 c8 dc     |..C...I.|1.f...|
+    forwarded
+
+[relay] #6 server -> client (s2c): TLS ApplicationData, 94 bytes (89-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x17 ApplicationData [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           89 [len]
+         5  89    fragment (ciphertext)     7d78f5ffc1e9ccee8451e34c... (89 bytes) [body]
+    0000  17 03 03 00 59 7d 78 f5  ff c1 e9 cc ee 84 51 e3  |....Y}x.......Q.|
+    0010  4c 40 6a bb d0 c4 64 f1  7d 83 74 41 7c 0a 6f ed  |L@j...d.}.tA|.o.|
+    0020  ce 71 0e b3 d6 71 69 21  ac 4d 11 6c c3 1a db 6e  |.q...qi!.M.l...n|
+    0030  06 ad 70 1e 65 29 44 d2  a1 c8 20 4e 04 11 ba 70  |..p.e)D... N...p|
+    0040  ef 9a 0e 8c 43 ab d6 c2  9e 4e ab 2d 04 a0 af 59  |....C....N.-...Y|
+    0050  30 71 70 97 55 1b 0f 96  26 f6 f7 2d ef 08        |0qp.U...&..-..|
+    forwarded
+
+[relay] #7 server -> client (s2c): TLS ApplicationData, 74 bytes (69-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x17 ApplicationData [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           69 [len]
+         5  69    fragment (ciphertext)     57d3dd43140ab585c6177d43... (69 bytes) [body]
+    0000  17 03 03 00 45 57 d3 dd  43 14 0a b5 85 c6 17 7d  |....EW..C......}|
+    0010  43 59 fd e1 82 04 ab 11  d5 5e 73 36 fa 90 f2 72  |CY.......^s6...r|
+    0020  17 c1 97 4d 6b d1 f7 38  be 0f af 4a 70 c4 a6 9e  |...Mk..8...Jp...|
+    0030  14 42 d1 ea 0e c8 b2 d3  8f 37 bb f9 9c 79 42 c8  |.B.......7...yB.|
+    0040  e2 16 cc df a1 39 85 10  85 ad                    |.....9....|
+    forwarded
+
+[relay] #2 client -> server (c2s): TLS Alert, 7 bytes (2-byte fragment)
+    offset  len   field                     value
+         0  1     content type              0x15 Alert [type]
+         1  2     legacy record version     0x0303 [ver]
+         3  2     fragment length           2 [len]
+         5  2     alert (level, code)       0214 [body]
+    0000  15 03 03 00 02 02 14                              |.......|
+    forwarded
+[relay] 127.0.0.1:42648: I/O error: Connection reset by peer (os error 104)
+[relay] 127.0.0.1:42648 session ended

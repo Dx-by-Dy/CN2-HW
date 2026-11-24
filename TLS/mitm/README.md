@@ -153,7 +153,7 @@ xor N HEX          XOR bytes starting at byte N with HEX
 
 Флаг `--tls` переводит обе роли посредника на TLS 1.3 (крейт `tls`). Те же
 пользователи и файлы `.known`, но на проводе — записи TLS, а канал поднимает
-OpenSSL. Готовый сценарий без захвата трафика:
+OpenSSL. Быстрый сценарий без захвата трафика:
 
 ```sh
 bash mitm/tls_demo.sh      # из каталога TLS; нужны release-сборки
@@ -161,7 +161,8 @@ bash mitm/tls_demo.sh      # из каталога TLS; нужны release-сб�
 
 Он проходит оба режима с ключами `alice`/`bob`/`mallory` и печатает итог: ответ
 стороны на порчу записи и предупреждения о смене ключа с открытым текстом,
-который увидел M.
+который увидел M. Версия с захватом трафика и расшифровкой — `mitm/capture.sh`
+(см. [Анализ в Wireshark](#анализ-в-wireshark)).
 
 Вручную — те же команды, что в [запуске](#запуск), с `--tls` у всех трех программ:
 
@@ -271,15 +272,17 @@ ServerHello, поэтому M не может подсмотреть имя кл
 ### Захват
 
 ```sh
-mitm/capture.sh            # из корня workspace; результат в mitm/dumps/, около 10 с
+mitm/capture.sh            # из корня workspace; результат в mitm/dumps/, около 25 с
 ```
 
-Скрипт: [`capture.sh`](capture.sh), сверка: [`wireshark_match.py`](wireshark_match.py).
+Скрипт: [`capture.sh`](capture.sh), сверка: [`wireshark_match.py`](wireshark_match.py)
+для своего протокола и [`tls_match.py`](tls_match.py) для TLS.
 
 Root не нужен: скрипт запускает себя в своём сетевом пространстве имён
-(`unshare --user --net`), поднимает там loopback и пишет его tcpdump'ом. Затем
-по очереди проходят три сценария с новыми ключами `alice`, `bob`, `mallory`.
-Клиент работает с `--kex x25519`, чтобы кадры рукопожатия были короткими.
+(`unshare --user --net`), поднимает там loopback и пишет его tcpdump'ом. Затем по
+очереди проходят шесть сценариев с новыми ключами `alice`, `bob`, `mallory`: три
+на своём протоколе и три на TLS (`tls-relay`, `tls-relay-tamper`, `tls-decrypt`).
+Клиент работает с `--kex x25519`, чтобы записи рукопожатия были короткими.
 
 | Сценарий | Что происходит |
 |----------|----------------|
@@ -292,7 +295,9 @@ Root не нужен: скрипт запускает себя в своём с�
 - `<name>.pcap` — открыть в Wireshark;
 - `<name>.m.log` — вывод M (`--dump-limit 0`: hex-дамп кадра целиком);
 - `<name>.client.log`, `<name>.server.log` — журналы A и B;
-- `<name>.match.txt` — сверка дампа M с пакетами, её делает `wireshark_match.py`.
+- `<name>.match.txt` — сверка дампа M с пакетами (`wireshark_match.py` или, для
+  TLS, `tls_match.py`);
+- для сценариев TLS ещё `<name>.keys` — секреты сессий для расшифровки захвата.
 
 ### Как найти кадр M в Wireshark
 
@@ -362,6 +367,66 @@ stream 2 (M ↔ B) ключ `bob` один и тот же, а в ServerHello н�
 Повторный запуск `capture.sh` создаёт новые ключи, поэтому байты и отпечатки
 меняются. Номера пакетов обычно остаются прежними, но сверку стоит брать из
 свежего `*.match.txt`.
+
+### TLS: захват и расшифровка по keylog
+
+Сценарии `tls-relay`, `tls-relay-tamper`, `tls-decrypt` — то же самое поверх
+TLS 1.3. Все три участника запускаются с `--tls`, а секреты сессий пишутся в
+`<name>.keys` (формат NSS Key Log). В Wireshark их подключают в
+Preferences → Protocols → TLS → (Pre)-Master-Secret log filename, и записи
+`ApplicationData` расшифровываются. Сверку и расшифровку делает
+[`tls_match.py`](tls_match.py) (на `cryptography`, набор зафиксирован —
+`TLS_AES_256_GCM_SHA384`): он режет потоки на записи TLS, в режиме `relay`
+сверяет их байты с дампом M, а в режиме `decrypt` по keylog расшифровывает оба
+плеча.
+
+**`tls-relay`** — M честно пересылает записи. Как и у своего протокола, байты
+каждой записи на входе и выходе M совпадают (из `tls-relay.match.txt`):
+
+```
+M #1 c2s TLS Handshake ClientHello, 175 B
+    received: tcp.stream 0 No. 7 (packet byte 0x42), bytes identical
+    sent:     tcp.stream 1 No. 9 (packet byte 0x42), bytes identical
+M #1 s2c TLS Handshake ServerHello, 127 B
+    received: tcp.stream 1 No. 11 (packet byte 0x42), bytes identical
+    sent:     tcp.stream 0 No. 13 (packet byte 0x42), bytes identical
+```
+
+Открытыми на проводе остаются только ClientHello и ServerHello (тип `Handshake`),
+дальше всё — `ApplicationData`. Смещение `0x42` то же, что у своего протокола:
+66 байт заголовков Ethernet/IP/TCP.
+
+**`tls-relay-tamper`** — правило `c2s:1:flip body+10` меняет байт ClientHello:
+
+```
+M #1 c2s TLS Handshake ClientHello, 175 B
+    received: tcp.stream 0 No. 5 (packet byte 0x42), bytes identical
+    sent:     tcp.stream 1 No. 9 (packet byte 0x42), differs: offset 15: 7d -> 7c  (M: edited: offset 15: 7d -> 7c)
+...
+M #2 c2s TLS Alert, 7 B
+```
+
+После правки клиент и сервер получают разные ключи рукопожатия, и следующим
+кадром от клиента идёт `Alert` вместо данных — рукопожатие сорвано.
+
+**`tls-decrypt`** — M завершает TLS с каждой стороной. Побайтного совпадения
+плеч нет (у них разные ключи), но по keylog `tls_match.py` расшифровывает оба и
+достаёт из рукопожатия сертификаты, а из данных — кадры протокола (из
+`tls-decrypt.match.txt`):
+
+```
+leg A <-> M (tcp.stream 1):
+    s2c Certificate: CN=bob, key SHA512:f4:3e:a8:12:...   # имя bob, но ключ M
+    c2s Data frame: 'secret for Bob'
+leg M <-> B (tcp.stream 2):
+    c2s Certificate: CN=alice, key SHA512:f4:3e:a8:12:... # имя alice, тот же ключ M
+    s2c Certificate: CN=bob, key SHA512:75:04:b6:c3:...   # настоящий ключ bob
+```
+
+Один и тот же ключ M (`f4:3e…`) предъявлен клиенту под именем `bob` и серверу
+под именем `alice`. Это тот отпечаток, что обе стороны видят в предупреждении
+CHANGED. Открытый текст `secret for Bob` / `secret for Alice`, расшифрованный из
+захвата, совпадает с тем, что M записал в `tls-decrypt.m.log`.
 
 ## Тесты
 

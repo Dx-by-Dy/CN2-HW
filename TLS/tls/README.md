@@ -247,9 +247,10 @@ SSLKEYLOGFILE=/tmp/keys.log target/release/server 5000 -n bob -k keys/bob.pem --
 В Wireshark: Preferences → Protocols → TLS → (Pre)-Master-Secret log filename = `/tmp/keys.log`.
 Без файла открыты только ClientHello, ServerHello и ChangeCipherSpec (запись для совместимости
 с промежуточными узлами), а все остальное идет как Application Data. Именно это и видит
-посредник. С файлом расшифровываются обе стороны. Это проверено на захвате сессии alice — bob
-(tcpdump в netns): ключи записей выведены из секретов файла так же, как это делает Wireshark
-(HKDF-Expand-Label на SHA-384, AES-256-GCM). Видно следующее:
+посредник. С файлом расшифровываются обе стороны. Это проверено на захвате: `mitm/capture.sh`
+снимает сессии через tcpdump в netns, а `mitm/tls_match.py` выводит ключи записей из секретов
+файла так же, как Wireshark (HKDF-Expand-Label на SHA-384, AES-256-GCM), и расшифровывает их.
+Видно следующее:
 
 | Направление | Секрет | Записи |
 |-------------|--------|--------|
@@ -257,6 +258,10 @@ SSLKEYLOGFILE=/tmp/keys.log target/release/server 5000 -n bob -k keys/bob.pem --
 | клиент → сервер | `CLIENT_TRAFFIC_SECRET_0` | `01 00000000` (Ready), `10 00000011 secret-message-42` (Data), алерт `close_notify` |
 | сервер → клиент | `SERVER_HANDSHAKE_TRAFFIC_SECRET` | EncryptedExtensions, CertificateRequest, Certificate (`CN=bob`), CertificateVerify, Finished |
 | сервер → клиент | `SERVER_TRAFFIC_SECRET_0` | Ready, алерт `close_notify` |
+
+Та же расшифровка показывает атаку посредника прямо в захвате `tls-decrypt.pcap`: на плече к
+клиенту сертификат `CN=bob` содержит ключ M, а не настоящего bob (см.
+[mitm/README](../mitm/README.md#tls-захват-и-расшифровка-по-keylog)).
 
 **Стандартный клиент.** Сервер — обычный TLS 1.3, к нему подключается `openssl s_client` с
 теми же ключом и сертификатом:
