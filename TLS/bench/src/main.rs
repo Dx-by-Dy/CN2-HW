@@ -14,7 +14,7 @@ use common::crypto::SuiteId;
 
 use bench::rig::{Layout, Rig, RigConfig};
 use bench::scenarios;
-use bench::setup::Peers;
+use bench::setup::{Peers, Protocol};
 use bench::stats::{Row, Summary, print_table};
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -37,7 +37,11 @@ struct Args {
     /// Which test to run
     #[arg(value_enum, default_value = "all")]
     test: Test,
-    /// Cipher suite: x25519, mlkem768, hybrid or all
+    /// Protocols to measure, comma-separated: securechat (own), tls (TLS 1.3, OpenSSL).
+    /// Rig options below (batch, buffers, queue, crypto threads) apply to securechat only
+    #[arg(long, value_delimiter = ',', default_value = "securechat")]
+    protocol: Vec<Protocol>,
+    /// Cipher suite: x25519, mlkem768, hybrid or all (for tls: the key exchange group)
     #[arg(long, default_value = "all", value_parser = parse_suites)]
     suite: Suites,
     /// Measured runs per test
@@ -233,6 +237,7 @@ fn main() {
     STARTED.get_or_init(Instant::now);
     let args = Args::parse();
     if args.runs == 0
+        || args.protocol.is_empty()
         || args.parallel == 0
         || args.size == 0
         || args.queue.contains(&0)
@@ -286,63 +291,82 @@ fn main() {
                 format!("{name} [{label}]")
             }
         };
-        let mut row = |test: String, suite: String, unit: &'static str, summary: Summary| {
+        let mut row = |test: String,
+                       protocol: Protocol,
+                       suite: String,
+                       unit: &'static str,
+                       summary: Summary| {
             rows.push(Row {
                 test,
                 config: label.clone(),
+                protocol: protocol.label(),
                 suite,
                 unit,
                 summary,
             });
         };
 
-        if wants(Test::Handshake) {
-            let count = args.count.unwrap_or(1000);
-            for &suite in &args.suite.list {
-                let name = tag(&format!("handshake {}", suite.cli_name()));
-                let s = measure(&name, "conn/s", &args, || {
-                    scenarios::handshakes(&rig, &peers, suite, count, args.parallel)
+        for &protocol in &args.protocol {
+            let p = protocol.label();
+            if wants(Test::Handshake) {
+                let count = args.count.unwrap_or(1000);
+                for &suite in &args.suite.list {
+                    let name = tag(&format!("{p} handshake {}", suite.cli_name()));
+                    let s = measure(&name, "conn/s", &args, || {
+                        scenarios::handshakes(&rig, &peers, protocol, suite, count, args.parallel)
+                    });
+                    row(
+                        format!("handshake x{count}, parallel {}", args.parallel),
+                        protocol,
+                        suite.cli_name().into(),
+                        "conn/s",
+                        s,
+                    );
+                }
+            }
+
+            if wants(Test::Stream) {
+                let count = args.count.unwrap_or(200_000);
+                let s = measure(&tag(&format!("{p} stream")), "msg/s", &args, || {
+                    scenarios::stream(
+                        &rig,
+                        &peers,
+                        protocol,
+                        data_suite,
+                        args.size,
+                        count,
+                        args.parallel,
+                    )
                 });
                 row(
-                    format!("handshake x{count}, parallel {}", args.parallel),
-                    suite.cli_name().into(),
-                    "conn/s",
+                    if args.parallel > 1 {
+                        format!(
+                            "stream {} B x{count}, parallel {}",
+                            args.size, args.parallel
+                        )
+                    } else {
+                        format!("stream {} B x{count}", args.size)
+                    },
+                    protocol,
+                    data_label.clone(),
+                    "msg/s",
                     s,
                 );
             }
-        }
 
-        if wants(Test::Stream) {
-            let count = args.count.unwrap_or(200_000);
-            let s = measure(&tag("stream"), "msg/s", &args, || {
-                scenarios::stream(&rig, &peers, data_suite, args.size, count, args.parallel)
-            });
-            row(
-                if args.parallel > 1 {
-                    format!(
-                        "stream {} B x{count}, parallel {}",
-                        args.size, args.parallel
-                    )
-                } else {
-                    format!("stream {} B x{count}", args.size)
-                },
-                data_label.clone(),
-                "msg/s",
-                s,
-            );
-        }
-
-        if wants(Test::Pingpong) {
-            let count = args.count.unwrap_or(20_000);
-            let s = measure(&tag("pingpong"), "us", &args, || {
-                scenarios::pingpong(&rig, &peers, data_suite, args.size, count)
-            });
-            row(
-                format!("ping-pong RTT {} B x{count}", args.size),
-                data_label.clone(),
-                "us",
-                s,
-            );
+            if wants(Test::Pingpong) {
+                let count = args.count.unwrap_or(20_000);
+                let s = measure(&tag(&format!("{p} pingpong")), "us", &args, || {
+                    scenarios::pingpong(&rig, &peers, protocol, data_suite, args.size, count)
+                });
+                row(
+                    format!("ping-pong RTT {} B x{count}", args.size),
+                    protocol,
+                    data_label.clone(),
+                    "us",
+                    s,
+                );
+            }
         }
     }
 
@@ -355,6 +379,7 @@ fn main() {
         rows.push(Row {
             test: format!("record seal+open {} B x{count}", args.size),
             config: String::new(),
+            protocol: Protocol::Securechat.label(),
             suite: data_label,
             unit: "ns/msg",
             summary: s,

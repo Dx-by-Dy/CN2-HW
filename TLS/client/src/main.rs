@@ -8,9 +8,10 @@ use std::time::Duration;
 use clap::Parser;
 use common::console::{Console, default_known_peers, load_identity};
 use common::crypto::SuiteId;
-use common::handshake::{self, HandshakeContext};
+use common::handshake::HandshakeContext;
 use common::trust::KnownPeersVerifier;
-use common::{Incoming, KnownPeers, SecureSession, Tuning};
+use common::{Incoming, KnownPeers, Tuning};
+use tls::{ChatSession, Transport};
 use tokio::net::TcpStream;
 
 /// Сколько ждать, пока сервер закроет соединение после нашего Close.
@@ -26,7 +27,8 @@ struct Args {
     /// User name
     #[arg(short, long)]
     name: String,
-    /// Encrypted private key file (its public key is expected in <key>.pub)
+    /// Encrypted private key file: SecureChat format (public key in <key>.pub)
+    /// or PKCS#8 PEM (certificate in <key>.crt)
     #[arg(short, long)]
     key: PathBuf,
     /// Password of the private key (default: $SECURECHAT_PASSWORD or interactive prompt)
@@ -35,12 +37,17 @@ struct Args {
     /// Known peers file (default: <key>.known)
     #[arg(long)]
     known_peers: Option<PathBuf>,
-    /// Key exchange: x25519 (ECDH), mlkem768 (post-quantum), hybrid (both)
+    /// Key exchange: x25519 (ECDH), mlkem768 (post-quantum), hybrid (both);
+    /// with --tls these are the TLS groups x25519, MLKEM768, X25519MLKEM768
     #[arg(long, default_value = "hybrid")]
     kex: SuiteId,
+    /// Use TLS 1.3 (OpenSSL) instead of the SecureChat protocol;
+    /// session secrets go to $SSLKEYLOGFILE if it is set (for Wireshark)
+    #[arg(long)]
+    tls: bool,
     /// Threads that seal or open one batch of records: 1 = all in the session's own thread;
     /// more speeds up a single heavy stream and also enlarges the write batch, read buffer
-    /// and send queue (best: physical cores per side, see bench/README.md)
+    /// and send queue (best: physical cores per side, see bench/README.md). SecureChat only
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=256))]
     crypto_threads: u16,
 }
@@ -66,6 +73,12 @@ async fn run(args: Args) -> Result<(), String> {
     let known = KnownPeers::load(&known_path).map_err(|e| e.to_string())?;
     println!("[*] Known peers file: {}", known_path.display());
 
+    let (transport, keylog) = Transport::new(args.tls, &identity).map_err(|e| e.to_string())?;
+    println!("[*] Protocol: {}", transport.name());
+    if let Some(path) = keylog {
+        println!("[*] TLS session secrets are appended to {}", path.display());
+    }
+
     let (console, mut commands) = Console::start();
     let verifier = KnownPeersVerifier::new(known, Arc::new(console));
 
@@ -83,11 +96,12 @@ async fn run(args: Args) -> Result<(), String> {
         observer: &observer,
         tuning: Tuning::default().with_crypto_threads(args.crypto_threads.into()),
     };
-    let SecureSession {
+    let ChatSession {
         info,
         sender,
         mut receiver,
-    } = handshake::connect(stream, args.kex, &ctx)
+    } = transport
+        .connect(stream, args.kex, &ctx)
         .await
         .map_err(|e| format!("handshake failed, connection closed: {e}"))?;
     let tag = format!("{}@{}", info.peer_name, info.peer_addr);

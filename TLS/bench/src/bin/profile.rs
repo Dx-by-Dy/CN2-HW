@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use bench::rig::{Rig, RigConfig};
 use bench::scenarios;
-use bench::setup::Peers;
+use bench::setup::{Peers, Protocol};
 use clap::{Parser, ValueEnum};
 use common::crypto::SuiteId;
 
@@ -45,6 +45,9 @@ struct Args {
     /// Cipher suite for the handshake scenario (`all` profiles every suite)
     #[arg(long, default_value = "x25519")]
     suite: SuiteId,
+    /// Protocol of the network scenarios: securechat (own) or tls (TLS 1.3, OpenSSL)
+    #[arg(long, value_enum, default_value = "securechat")]
+    protocol: Protocol,
 }
 
 /// Шаблон имени функции: точное имя (функции C из libc) или часть пути Rust.
@@ -67,6 +70,32 @@ const ALGORITHMS: &[(&str, &[Pat])] = &[
         "ML-KEM-768 (incl. SHA-3)",
         &[Part("ml_kem"), Part("module_lattice")],
     ),
+    // TLS: внутренние функции libcrypto не видны, узнаются входы EVP.
+    ("OpenSSL: Ed25519 verify", &[Exact("EVP_DigestVerify")]),
+    ("OpenSSL: Ed25519 sign", &[Exact("EVP_DigestSign")]),
+    (
+        "OpenSSL: key exchange (keygen, derive, KEM)",
+        &[
+            Exact("EVP_PKEY_generate"),
+            Exact("EVP_PKEY_keygen"),
+            Exact("EVP_PKEY_derive"),
+            Exact("EVP_PKEY_encapsulate"),
+            Exact("EVP_PKEY_decapsulate"),
+        ],
+    ),
+    (
+        "OpenSSL: AES-256-GCM (records)",
+        &[
+            Exact("EVP_EncryptUpdate"),
+            Exact("EVP_DecryptUpdate"),
+            Exact("EVP_EncryptFinal_ex"),
+            Exact("EVP_DecryptFinal_ex"),
+        ],
+    ),
+    (
+        "OpenSSL: certificate compression (zlib)",
+        &[Exact("compress2"), Exact("uncompress")],
+    ),
 ];
 
 /// Остальные категории. Стек просматривается от вершины (где был процессор)
@@ -74,7 +103,13 @@ const ALGORITHMS: &[(&str, &[Pat])] = &[
 const CATEGORIES: &[(&str, &[Pat])] = &[
     (
         "SHA-512 (HMAC, HKDF, transcript)",
-        &[Part("sha2::"), Part("hmac::"), Part("HmacSha512")],
+        &[
+            Part("sha2::"),
+            Part("hmac::"),
+            Part("HmacSha512"),
+            Part("SHA512_"),
+            Part("HMAC_"),
+        ],
     ),
     (
         "AES-256-CTR",
@@ -139,6 +174,10 @@ const CATEGORIES: &[(&str, &[Pat])] = &[
         ],
     ),
     ("clock (Instant::now)", &[Part("clock_gettime")]),
+    (
+        "OpenSSL: other (TLS state machine, records)",
+        &[Part("openssl::ssl::"), Part("tokio_openssl::")],
+    ),
     ("tokio runtime", &[Part("tokio::")]),
 ];
 
@@ -302,6 +341,11 @@ fn profile<F: FnOnce()>(name: &str, args: &Args, run: F) -> String {
     run();
     let report = guard.report().build().expect("build report");
 
+    // Профили TLS — с приставкой, чтобы не затирать профили SecureChat.
+    let name = &match args.protocol {
+        Protocol::Securechat => name.to_string(),
+        Protocol::Tls => format!("tls-{name}"),
+    };
     let path = args.out.join(format!("{name}.svg"));
     write_flamegraph(&report, name, &path);
 
@@ -380,22 +424,39 @@ fn main() {
     let wants = |s: Scenario| args.scenario == Scenario::All || args.scenario == s;
     let mut summary = Vec::new();
 
-    if wants(Scenario::Record) {
+    // Уровень записей в памяти — только собственного протокола (в TLS он внутри OpenSSL).
+    if wants(Scenario::Record) && args.protocol == Protocol::Securechat {
         scenarios::record(1024, 100_000);
         summary.push(profile("record", &args, || {
             scenarios::record(1024, 1_000_000);
         }));
     }
     if wants(Scenario::Stream) {
-        scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 100_000, 1);
+        scenarios::stream(
+            &rig,
+            &peers,
+            args.protocol,
+            SuiteId::X25519,
+            1024,
+            100_000,
+            1,
+        );
         summary.push(profile("stream", &args, || {
-            scenarios::stream(&rig, &peers, SuiteId::X25519, 1024, 1_000_000, 1);
+            scenarios::stream(
+                &rig,
+                &peers,
+                args.protocol,
+                SuiteId::X25519,
+                1024,
+                1_000_000,
+                1,
+            );
         }));
     }
     if wants(Scenario::Pingpong) {
-        scenarios::pingpong(&rig, &peers, SuiteId::X25519, 1024, 5_000);
+        scenarios::pingpong(&rig, &peers, args.protocol, SuiteId::X25519, 1024, 5_000);
         summary.push(profile("pingpong", &args, || {
-            scenarios::pingpong(&rig, &peers, SuiteId::X25519, 1024, 100_000);
+            scenarios::pingpong(&rig, &peers, args.protocol, SuiteId::X25519, 1024, 100_000);
         }));
     }
     if wants(Scenario::Handshake) {
@@ -406,19 +467,26 @@ fn main() {
             vec![args.suite]
         };
         for suite in suites {
-            scenarios::handshakes(&rig, &peers, suite, 300, 1);
+            scenarios::handshakes(&rig, &peers, args.protocol, suite, 300, 1);
             let name = format!("handshake-{}", suite.cli_name());
             summary.push(profile(&name, &args, || {
-                scenarios::handshakes(&rig, &peers, suite, 5_000, 1);
+                scenarios::handshakes(&rig, &peers, args.protocol, suite, 5_000, 1);
             }));
         }
     }
 
     // Сводка всех профилей одного запуска: числа в README берутся отсюда.
     if args.scenario == Scenario::All {
-        let path = args.out.join("summary.md");
+        let path = args.out.join(match args.protocol {
+            Protocol::Securechat => "summary.md",
+            Protocol::Tls => "summary-tls.md",
+        });
+        let command = match args.protocol {
+            Protocol::Securechat => "target/profiling/profile all --out bench/profiles",
+            Protocol::Tls => "target/profiling/profile all --protocol tls --out bench/profiles",
+        };
         let text = format!(
-            "# Profiles\n\nGenerated by `target/profiling/profile all --out bench/profiles`.\n\n{}",
+            "# Profiles\n\nGenerated by `{command}`.\n\n{}",
             summary.join("\n")
         );
         std::fs::write(&path, text).expect("write summary");

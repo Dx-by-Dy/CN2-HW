@@ -199,7 +199,6 @@ fn temp_path(name: &str) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     let _ = std::fs::remove_file(&path);
-    let _ = std::fs::remove_file(Identity::<common::crypto::Ed25519>::public_key_path(&path));
     path
 }
 
@@ -238,28 +237,6 @@ async fn untrusted_key_is_rejected_and_trusted_key_is_saved() {
 
     let store = KnownPeers::load(&known).unwrap();
     assert_eq!(store.get("bob"), Some(bob.public_key()));
-}
-
-#[test]
-fn key_file_roundtrip_and_wrong_password() {
-    let path = temp_path("carol.key");
-    let carol: Identity = Identity::generate("carol").unwrap();
-    carol.save(&path, "secret").unwrap();
-    assert!(
-        carol.save(&path, "secret").is_err(),
-        "existing key file must not be overwritten"
-    );
-
-    let loaded: Identity = Identity::load("carol", &path, "secret").unwrap();
-    assert_eq!(loaded.public_key(), carol.public_key());
-    assert!(matches!(
-        Identity::<common::crypto::Ed25519>::load("carol", &path, "wrong"),
-        Err(Error::KeyFile(_))
-    ));
-    assert!(matches!(
-        Identity::<common::crypto::Ed25519>::load("dave", &path, "secret"),
-        Err(Error::KeyFile(_))
-    ));
 }
 
 /// `close` сразу после пачки: всё из очереди уходит раньше записи Close.

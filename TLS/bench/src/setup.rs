@@ -1,4 +1,4 @@
-//! Общая подготовка: пользователи, доверие, пара сессий через loopback.
+//! Общая подготовка: пользователи, доверие, протоколы.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -7,6 +7,25 @@ use common::crypto::{Ed25519, SignatureScheme, fill_random};
 use common::handshake::{HandshakeContext, Silent};
 use common::trust::{BoxFuture, KnownPeersVerifier, TrustPrompt};
 use common::{Identity, KnownPeers, Tuning};
+use tls::{TlsContext, Transport};
+
+/// Протокол защищённого канала в замерах.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum Protocol {
+    /// Собственный протокол SecureChat
+    Securechat,
+    /// TLS 1.3 (OpenSSL)
+    Tls,
+}
+
+impl Protocol {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Securechat => "securechat",
+            Self::Tls => "tls",
+        }
+    }
+}
 
 /// Участники замеров. Ключи создаются в памяти: Argon2 из файла ключа —
 /// разовая стоимость запуска, а не соединения.
@@ -17,6 +36,9 @@ pub struct Peers {
     /// (путь «известный пользователь, ключ совпал», как при повторных соединениях).
     pub client_trust: KnownPeersVerifier,
     pub server_trust: KnownPeersVerifier,
+    /// Контексты TLS сторон (создаются один раз, как в приложениях).
+    client_tls: Transport,
+    server_tls: Transport,
     _dir: TempDir,
 }
 
@@ -60,12 +82,33 @@ impl Peers {
         let server = Identity::generate("bench-server").expect("server key");
         let client_trust = verifier(dir.join("client.known"), &server);
         let server_trust = verifier(dir.join("server.known"), &client);
+        let tls = |identity: &Identity| {
+            Transport::Tls(Arc::new(
+                TlsContext::new(identity, None).expect("TLS context"),
+            ))
+        };
         Self {
+            client_tls: tls(&client),
+            server_tls: tls(&server),
             client,
             server,
             client_trust,
             server_trust,
             _dir: TempDir(dir),
+        }
+    }
+
+    pub fn client_transport(&self, protocol: Protocol) -> &Transport {
+        match protocol {
+            Protocol::Securechat => &Transport::SecureChat,
+            Protocol::Tls => &self.client_tls,
+        }
+    }
+
+    pub fn server_transport(&self, protocol: Protocol) -> &Transport {
+        match protocol {
+            Protocol::Securechat => &Transport::SecureChat,
+            Protocol::Tls => &self.server_tls,
         }
     }
 

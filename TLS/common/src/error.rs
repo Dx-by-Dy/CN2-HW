@@ -31,6 +31,10 @@ pub enum Error {
     PeerAlert(String),
     #[error("key file error: {0}")]
     KeyFile(String),
+    #[error("TLS error: {0}")]
+    Tls(String),
+    #[error("OpenSSL error: {0}")]
+    OpenSsl(#[from] openssl::error::ErrorStack),
     #[error("{0}")]
     Other(String),
 }
@@ -40,7 +44,7 @@ impl Error {
     pub(crate) fn should_alert(&self) -> bool {
         !matches!(
             self,
-            Error::Io(_) | Error::ConnectionClosed | Error::PeerAlert(_)
+            Error::Io(_) | Error::ConnectionClosed | Error::PeerAlert(_) | Error::Tls(_)
         )
     }
 }

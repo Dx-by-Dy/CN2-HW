@@ -43,6 +43,8 @@ pub struct Row {
     pub test: String,
     /// Параметры стенда, отличающиеся между строками (пусто — по умолчанию).
     pub config: String,
+    /// Протокол: `securechat` или `tls`.
+    pub protocol: &'static str,
     pub suite: String,
     pub unit: &'static str,
     pub summary: Summary,
@@ -66,13 +68,27 @@ pub fn print_table(rows: &[Row]) {
     } else {
         ("", "")
     };
-    println!("{head}| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |");
-    println!("{rule}|------|-------|------|------|------|----------|---------|----|-----|-----|");
+    // Колонка протокола — только если в замерах есть TLS.
+    let with_protocol = rows.iter().any(|r| r.protocol != "securechat");
+    let (phead, prule) = if with_protocol {
+        ("| Protocol ", "|----------")
+    } else {
+        ("", "")
+    };
+    println!(
+        "{head}{phead}| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |"
+    );
+    println!(
+        "{rule}{prule}|------|-------|------|------|------|----------|---------|----|-----|-----|"
+    );
     for r in rows {
         let s = &r.summary;
         if with_config {
             let config = if r.config.is_empty() { "-" } else { &r.config };
             print!("| {config} ");
+        }
+        if with_protocol {
+            print!("| {} ", r.protocol);
         }
         println!(
             "| {} | {} | {} | {} | {} | {} | {} | {:.1}% | {} | {} |",

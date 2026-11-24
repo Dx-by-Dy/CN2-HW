@@ -121,8 +121,15 @@ pub fn load_identity(
 ) -> Result<crate::Identity, String> {
     let password =
         resolve_password(password, false).map_err(|e| format!("cannot read password: {e}"))?;
-    println!("[*] Loading private key {} ...", key_path.display());
-    let identity = crate::Identity::load(name, key_path, &password).map_err(|e| e.to_string())?;
+    let format = crate::keystore::KeyFormat::detect(key_path).map_err(|e| e.to_string())?;
+    println!(
+        "[*] Loading private key {} (format: {format}) ...",
+        key_path.display()
+    );
+    let identity = format
+        .store()
+        .load(name, key_path, &password)
+        .map_err(|e| e.to_string())?;
     println!(
         "[*] Identity '{}', key fingerprint {}",
         identity.name(),

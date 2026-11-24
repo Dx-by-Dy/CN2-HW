@@ -1,0 +1,9 @@
+openssl speed: AES-256-GCM (TLS record cipher) on 1 KiB blocks, one thread
+OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+The 'numbers' are in 1000s of bytes per second processed.
+type           1024 bytes
+AES-256-GCM    4600355.27k
+
+openssl speed: Ed25519 sign/verify, one thread
+                              sign    verify    sign/s verify/s
+ 253 bits EdDSA (Ed25519)   0.0000s   0.0001s  37231.4  13507.7

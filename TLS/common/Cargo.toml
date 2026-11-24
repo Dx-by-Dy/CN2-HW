@@ -9,11 +9,14 @@ aes = { version = "0.9", features = ["zeroize"] }
 argon2 = "0.6"
 ctr = "0.10"
 ed25519-dalek = { version = "3", features = ["zeroize"] }
+foreign-types = "0.3"
 getrandom = "0.4"
 hex = "0.4"
 hkdf = "0.13"
 hmac = { version = "0.13", features = ["zeroize"] }
 ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+openssl = "0.10.82"
+openssl-sys = "0.9.118"
 rayon = "1"
 rpassword = "7"
 sha2 = "0.11"

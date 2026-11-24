@@ -1,0 +1,111 @@
+Network: host loopback (firewall active)
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1
+securechat handshake x25519: warm-up 1: 2696.18 conn/s
+securechat handshake x25519: warm-up 2: 2674.66 conn/s
+securechat handshake x25519: warm-up 3: 2686.72 conn/s
+securechat handshake x25519: warm-up 4: 2999.83 conn/s
+securechat handshake x25519: warm-up 5: 3166.53 conn/s
+securechat handshake x25519: warm-up 6: 3189.36 conn/s
+securechat handshake x25519: warm-up 7: 3161.36 conn/s
+securechat handshake x25519: warm-up 8: 3153.15 conn/s
+securechat handshake x25519: warm-up 9: 3146.08 conn/s
+securechat handshake x25519: run 1/5: 3102.91 conn/s
+securechat handshake x25519: run 2/5: 3180.66 conn/s
+securechat handshake x25519: run 3/5: 3161.09 conn/s
+securechat handshake x25519: run 4/5: 3198.56 conn/s
+securechat handshake x25519: run 5/5: 3198.10 conn/s
+securechat handshake mlkem768: warm-up 1: 2320.76 conn/s
+securechat handshake mlkem768: warm-up 2: 2332.83 conn/s
+securechat handshake mlkem768: warm-up 3: 2339.19 conn/s
+securechat handshake mlkem768: run 1/5: 2329.87 conn/s
+securechat handshake mlkem768: run 2/5: 2348.83 conn/s
+securechat handshake mlkem768: run 3/5: 2346.05 conn/s
+securechat handshake mlkem768: run 4/5: 2350.03 conn/s
+securechat handshake mlkem768: run 5/5: 2355.67 conn/s
+securechat handshake hybrid: warm-up 1: 1859.95 conn/s
+securechat handshake hybrid: warm-up 2: 1862.70 conn/s
+securechat handshake hybrid: warm-up 3: 1876.55 conn/s
+securechat handshake hybrid: run 1/5: 1893.91 conn/s
+securechat handshake hybrid: run 2/5: 1858.71 conn/s
+securechat handshake hybrid: run 3/5: 1873.76 conn/s
+securechat handshake hybrid: run 4/5: 1892.03 conn/s
+securechat handshake hybrid: run 5/5: 1884.81 conn/s
+securechat stream: warm-up 1: 453020.98 msg/s
+securechat stream: warm-up 2: 459600.20 msg/s
+securechat stream: warm-up 3: 453929.24 msg/s
+securechat stream: run 1/5: 441409.85 msg/s
+securechat stream: run 2/5: 454379.09 msg/s
+securechat stream: run 3/5: 456347.73 msg/s
+securechat stream: run 4/5: 458158.90 msg/s
+securechat stream: run 5/5: 459186.90 msg/s
+securechat pingpong: warm-up 1: 27.57 us
+securechat pingpong: warm-up 2: 27.43 us
+securechat pingpong: warm-up 3: 27.44 us
+securechat pingpong: run 1/5: 27.69 us
+securechat pingpong: run 2/5: 28.56 us
+securechat pingpong: run 3/5: 27.59 us
+securechat pingpong: run 4/5: 27.84 us
+securechat pingpong: run 5/5: 27.66 us
+tls handshake x25519: warm-up 1: 1449.62 conn/s
+tls handshake x25519: warm-up 2: 1437.62 conn/s
+tls handshake x25519: warm-up 3: 1444.31 conn/s
+tls handshake x25519: run 1/5: 1438.80 conn/s
+tls handshake x25519: run 2/5: 1453.91 conn/s
+tls handshake x25519: run 3/5: 1438.04 conn/s
+tls handshake x25519: run 4/5: 1443.14 conn/s
+tls handshake x25519: run 5/5: 1444.42 conn/s
+tls handshake mlkem768: warm-up 1: 1438.58 conn/s
+tls handshake mlkem768: warm-up 2: 1435.45 conn/s
+tls handshake mlkem768: warm-up 3: 1418.18 conn/s
+tls handshake mlkem768: run 1/5: 1441.07 conn/s
+tls handshake mlkem768: run 2/5: 1440.33 conn/s
+tls handshake mlkem768: run 3/5: 1444.44 conn/s
+tls handshake mlkem768: run 4/5: 1419.52 conn/s
+tls handshake mlkem768: run 5/5: 1435.25 conn/s
+tls handshake hybrid: warm-up 1: 1216.58 conn/s
+tls handshake hybrid: warm-up 2: 1235.48 conn/s
+tls handshake hybrid: warm-up 3: 1207.20 conn/s
+tls handshake hybrid: run 1/5: 1229.18 conn/s
+tls handshake hybrid: run 2/5: 1224.19 conn/s
+tls handshake hybrid: run 3/5: 1227.96 conn/s
+tls handshake hybrid: run 4/5: 1228.50 conn/s
+tls handshake hybrid: run 5/5: 1228.55 conn/s
+tls stream: warm-up 1: 1115235.28 msg/s
+tls stream: warm-up 2: 1077019.98 msg/s
+tls stream: warm-up 3: 1099223.35 msg/s
+tls stream: run 1/5: 1072590.00 msg/s
+tls stream: run 2/5: 1052423.48 msg/s
+tls stream: run 3/5: 1088572.10 msg/s
+tls stream: run 4/5: 1080405.42 msg/s
+tls stream: run 5/5: 1118405.51 msg/s
+tls pingpong: warm-up 1: 28.11 us
+tls pingpong: warm-up 2: 28.08 us
+tls pingpong: warm-up 3: 28.26 us
+tls pingpong: run 1/5: 28.37 us
+tls pingpong: run 2/5: 28.28 us
+tls pingpong: run 3/5: 28.50 us
+tls pingpong: run 4/5: 28.33 us
+tls pingpong: run 5/5: 30.47 us
+record: warm-up 1: 3866.03 ns/msg
+record: warm-up 2: 3856.76 ns/msg
+record: warm-up 3: 3857.43 ns/msg
+record: run 1/5: 3861.67 ns/msg
+record: run 2/5: 3857.93 ns/msg
+record: run 3/5: 3858.99 ns/msg
+record: run 4/5: 3861.22 ns/msg
+record: run 5/5: 3856.37 ns/msg
+
+| Protocol | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|----------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| securechat | handshake x1000, parallel 1 | x25519 | conn/s | 5 | 3168 | 1571 | 39.64 | 1.3% | 3103 | 3199 |
+| securechat | handshake x1000, parallel 1 | mlkem768 | conn/s | 5 | 2346 | 94.49 | 9.72 | 0.4% | 2330 | 2356 |
+| securechat | handshake x1000, parallel 1 | hybrid | conn/s | 5 | 1881 | 213 | 14.59 | 0.8% | 1859 | 1894 |
+| securechat | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 453896 | 52078518 | 7217 | 1.6% | 441410 | 459187 |
+| securechat | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 27.87 | 0.16 | 0.40 | 1.4% | 27.59 | 28.56 |
+| tls | handshake x1000, parallel 1 | x25519 | conn/s | 5 | 1444 | 40.31 | 6.35 | 0.4% | 1438 | 1454 |
+| tls | handshake x1000, parallel 1 | mlkem768 | conn/s | 5 | 1436 | 96.90 | 9.84 | 0.7% | 1420 | 1444 |
+| tls | handshake x1000, parallel 1 | hybrid | conn/s | 5 | 1228 | 3.99 | 2.00 | 0.2% | 1224 | 1229 |
+| tls | stream 1024 B x200000 | any (same record layer) | msg/s | 5 | 1082479 | 583316709 | 24152 | 2.2% | 1052423 | 1118406 |
+| tls | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 28.79 | 0.89 | 0.94 | 3.3% | 28.28 | 30.47 |
+| securechat | record seal+open 1024 B x200000 | any (same record layer) | ns/msg | 5 | 3859 | 4.95 | 2.22 | 0.1% | 3856 | 3862 |

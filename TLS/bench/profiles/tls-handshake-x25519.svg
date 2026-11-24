@@ -1,0 +1,491 @@
+<?xml version="1.0" standalone="no"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg version="1.1" width="1800" height="430" onload="init(evt)" viewBox="0 0 1800 430" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:fg="http://github.com/jonhoo/inferno"><!--Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples.--><!--NOTES: --><defs><linearGradient id="background" y1="0" y2="1" x1="0" x2="0"><stop stop-color="#eeeeee" offset="5%"/><stop stop-color="#eeeeb0" offset="95%"/></linearGradient></defs><style type="text/css">
+text { font-family:monospace; font-size:12px }
+#title { text-anchor:middle; font-size:17px; }
+#matched { text-anchor:end; }
+#search { text-anchor:end; opacity:0.1; cursor:pointer; }
+#search:hover, #search.show { opacity:1; }
+#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+#unzoom { cursor:pointer; }
+#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+.hide { display:none; }
+.parent { opacity:0.5; }
+</style><script type="text/ecmascript"><![CDATA[
+        var nametype = 'Function:';
+        var fontsize = 12;
+        var fontwidth = 0.59;
+        var xpad = 10;
+        var inverted = false;
+        var searchcolor = 'rgb(230,0,230)';
+        var fluiddrawing = false;
+        var truncate_text_right = false;
+    ]]><![CDATA["use strict";
+var details, searchbtn, unzoombtn, matchedtxt, svg, searching, frames, known_font_width;
+function init(evt) {
+    details = document.getElementById("details").firstChild;
+    searchbtn = document.getElementById("search");
+    unzoombtn = document.getElementById("unzoom");
+    matchedtxt = document.getElementById("matched");
+    svg = document.getElementsByTagName("svg")[0];
+    frames = document.getElementById("frames");
+    known_font_width = get_monospace_width(frames);
+    total_samples = parseInt(frames.attributes.total_samples.value);
+    searching = 0;
+
+    // Use GET parameters to restore a flamegraph's state.
+    var restore_state = function() {
+        var params = get_params();
+        if (params.x && params.y)
+            zoom(find_group(document.querySelector('[*|x="' + params.x + '"][y="' + params.y + '"]')));
+        if (params.s)
+            search(params.s);
+    };
+
+    if (fluiddrawing) {
+        // Make width dynamic so the SVG fits its parent's width.
+        svg.removeAttribute("width");
+        // Edge requires us to have a viewBox that gets updated with size changes.
+        var isEdge = /Edge\/\d./i.test(navigator.userAgent);
+        if (!isEdge) {
+            svg.removeAttribute("viewBox");
+        }
+        var update_for_width_change = function() {
+            if (isEdge) {
+                svg.attributes.viewBox.value = "0 0 " + svg.width.baseVal.value + " " + svg.height.baseVal.value;
+            }
+
+            // Keep consistent padding on left and right of frames container.
+            frames.attributes.width.value = svg.width.baseVal.value - xpad * 2;
+
+            // Text truncation needs to be adjusted for the current width.
+            update_text_for_elements(frames.children);
+
+            // Keep search elements at a fixed distance from right edge.
+            var svgWidth = svg.width.baseVal.value;
+            searchbtn.attributes.x.value = svgWidth - xpad;
+            matchedtxt.attributes.x.value = svgWidth - xpad;
+        };
+        window.addEventListener('resize', function() {
+            update_for_width_change();
+        });
+        // This needs to be done asynchronously for Safari to work.
+        setTimeout(function() {
+            unzoom();
+            update_for_width_change();
+            restore_state();
+        }, 0);
+    } else {
+        restore_state();
+    }
+}
+// event listeners
+window.addEventListener("click", function(e) {
+    var target = find_group(e.target);
+    if (target) {
+        if (target.nodeName == "a") {
+            if (e.ctrlKey === false) return;
+            e.preventDefault();
+        }
+        if (target.classList.contains("parent")) unzoom();
+        zoom(target);
+
+        // set parameters for zoom state
+        var el = target.querySelector("rect");
+        if (el && el.attributes && el.attributes.y && el.attributes["fg:x"]) {
+            var params = get_params()
+            params.x = el.attributes["fg:x"].value;
+            params.y = el.attributes.y.value;
+            history.replaceState(null, null, parse_params(params));
+        }
+    }
+    else if (e.target.id == "unzoom") {
+        unzoom();
+
+        // remove zoom state
+        var params = get_params();
+        if (params.x) delete params.x;
+        if (params.y) delete params.y;
+        history.replaceState(null, null, parse_params(params));
+    }
+    else if (e.target.id == "search") search_prompt();
+}, false)
+// mouse-over for info
+// show
+window.addEventListener("mouseover", function(e) {
+    var target = find_group(e.target);
+    if (target) details.nodeValue = nametype + " " + g_to_text(target);
+}, false)
+// clear
+window.addEventListener("mouseout", function(e) {
+    var target = find_group(e.target);
+    if (target) details.nodeValue = ' ';
+}, false)
+// ctrl-F for search
+window.addEventListener("keydown",function (e) {
+    if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+        e.preventDefault();
+        search_prompt();
+    }
+}, false)
+// functions
+function get_params() {
+    var params = {};
+    var paramsarr = window.location.search.substr(1).split('&');
+    for (var i = 0; i < paramsarr.length; ++i) {
+        var tmp = paramsarr[i].split("=");
+        if (!tmp[0] || !tmp[1]) continue;
+        params[tmp[0]]  = decodeURIComponent(tmp[1]);
+    }
+    return params;
+}
+function parse_params(params) {
+    var uri = "?";
+    for (var key in params) {
+        uri += key + '=' + encodeURIComponent(params[key]) + '&';
+    }
+    if (uri.slice(-1) == "&")
+        uri = uri.substring(0, uri.length - 1);
+    if (uri == '?')
+        uri = window.location.href.split('?')[0];
+    return uri;
+}
+function find_child(node, selector) {
+    var children = node.querySelectorAll(selector);
+    if (children.length) return children[0];
+    return;
+}
+function find_group(node) {
+    var parent = node.parentElement;
+    if (!parent) return;
+    if (parent.id == "frames") return node;
+    return find_group(parent);
+}
+function orig_save(e, attr, val) {
+    if (e.attributes["fg:orig_" + attr] != undefined) return;
+    if (e.attributes[attr] == undefined) return;
+    if (val == undefined) val = e.attributes[attr].value;
+    e.setAttribute("fg:orig_" + attr, val);
+}
+function orig_load(e, attr) {
+    if (e.attributes["fg:orig_"+attr] == undefined) return;
+    e.attributes[attr].value = e.attributes["fg:orig_" + attr].value;
+    e.removeAttribute("fg:orig_" + attr);
+}
+function g_to_text(e) {
+    var text = find_child(e, "title").firstChild.nodeValue;
+    return (text)
+}
+function g_to_func(e) {
+    var func = g_to_text(e);
+    // if there's any manipulation we want to do to the function
+    // name before it's searched, do it here before returning.
+    return (func);
+}
+function get_monospace_width(frames) {
+    // Given the id="frames" element, return the width of text characters if
+    // this is a monospace font, otherwise return 0.
+    text = find_child(frames.children[0], "text");
+    originalContent = text.textContent;
+    text.textContent = "!";
+    bangWidth = text.getComputedTextLength();
+    text.textContent = "W";
+    wWidth = text.getComputedTextLength();
+    text.textContent = originalContent;
+    if (bangWidth === wWidth) {
+        return bangWidth;
+    } else {
+        return 0;
+    }
+}
+function update_text_for_elements(elements) {
+    // In order to render quickly in the browser, you want to do one pass of
+    // reading attributes, and one pass of mutating attributes. See
+    // https://web.dev/avoid-large-complex-layouts-and-layout-thrashing/ for details.
+
+    // Fall back to inefficient calculation, if we're variable-width font.
+    // TODO This should be optimized somehow too.
+    if (known_font_width === 0) {
+        for (var i = 0; i < elements.length; i++) {
+            update_text(elements[i]);
+        }
+        return;
+    }
+
+    var textElemNewAttributes = [];
+    for (var i = 0; i < elements.length; i++) {
+        var e = elements[i];
+        var r = find_child(e, "rect");
+        var t = find_child(e, "text");
+        var w = parseFloat(r.attributes.width.value) * frames.attributes.width.value / 100 - 3;
+        var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+        var newX = format_percent((parseFloat(r.attributes.x.value) + (100 * 3 / frames.attributes.width.value)));
+
+        // Smaller than this size won't fit anything
+        if (w < 2 * known_font_width) {
+            textElemNewAttributes.push([newX, ""]);
+            continue;
+        }
+
+        // Fit in full text width
+        if (txt.length * known_font_width < w) {
+            textElemNewAttributes.push([newX, txt]);
+            continue;
+        }
+
+        var substringLength = Math.floor(w / known_font_width) - 2;
+        if (truncate_text_right) {
+            // Truncate the right side of the text.
+            textElemNewAttributes.push([newX, txt.substring(0, substringLength) + ".."]);
+            continue;
+        } else {
+            // Truncate the left side of the text.
+            textElemNewAttributes.push([newX, ".." + txt.substring(txt.length - substringLength, txt.length)]);
+            continue;
+        }
+    }
+
+    console.assert(textElemNewAttributes.length === elements.length, "Resize failed, please file a bug at https://github.com/jonhoo/inferno/");
+
+    // Now that we know new textContent, set it all in one go so we don't refresh a bazillion times.
+    for (var i = 0; i < elements.length; i++) {
+        var e = elements[i];
+        var values = textElemNewAttributes[i];
+        var t = find_child(e, "text");
+        t.attributes.x.value = values[0];
+        t.textContent = values[1];
+    }
+}
+
+function update_text(e) {
+    var r = find_child(e, "rect");
+    var t = find_child(e, "text");
+    var w = parseFloat(r.attributes.width.value) * frames.attributes.width.value / 100 - 3;
+    var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+    t.attributes.x.value = format_percent((parseFloat(r.attributes.x.value) + (100 * 3 / frames.attributes.width.value)));
+
+    // Smaller than this size won't fit anything
+    if (w < 2 * fontsize * fontwidth) {
+        t.textContent = "";
+        return;
+    }
+    t.textContent = txt;
+    // Fit in full text width
+    if (t.getComputedTextLength() < w)
+        return;
+    if (truncate_text_right) {
+        // Truncate the right side of the text.
+        for (var x = txt.length - 2; x > 0; x--) {
+            if (t.getSubStringLength(0, x + 2) <= w) {
+                t.textContent = txt.substring(0, x) + "..";
+                return;
+            }
+        }
+    } else {
+        // Truncate the left side of the text.
+        for (var x = 2; x < txt.length; x++) {
+            if (t.getSubStringLength(x - 2, txt.length) <= w) {
+                t.textContent = ".." + txt.substring(x, txt.length);
+                return;
+            }
+        }
+    }
+    t.textContent = "";
+}
+// zoom
+function zoom_reset(e) {
+    if (e.tagName == "rect") {
+        e.attributes.x.value = format_percent(100 * parseInt(e.attributes["fg:x"].value) / total_samples);
+        e.attributes.width.value = format_percent(100 * parseInt(e.attributes["fg:w"].value) / total_samples);
+    }
+    if (e.childNodes == undefined) return;
+    for(var i = 0, c = e.childNodes; i < c.length; i++) {
+        zoom_reset(c[i]);
+    }
+}
+function zoom_child(e, x, zoomed_width_samples) {
+    if (e.tagName == "text") {
+        var parent_x = parseFloat(find_child(e.parentNode, "rect[x]").attributes.x.value);
+        e.attributes.x.value = format_percent(parent_x + (100 * 3 / frames.attributes.width.value));
+    } else if (e.tagName == "rect") {
+        e.attributes.x.value = format_percent(100 * (parseInt(e.attributes["fg:x"].value) - x) / zoomed_width_samples);
+        e.attributes.width.value = format_percent(100 * parseInt(e.attributes["fg:w"].value) / zoomed_width_samples);
+    }
+    if (e.childNodes == undefined) return;
+    for(var i = 0, c = e.childNodes; i < c.length; i++) {
+        zoom_child(c[i], x, zoomed_width_samples);
+    }
+}
+function zoom_parent(e) {
+    if (e.attributes) {
+        if (e.attributes.x != undefined) {
+            e.attributes.x.value = "0.0%";
+        }
+        if (e.attributes.width != undefined) {
+            e.attributes.width.value = "100.0%";
+        }
+    }
+    if (e.childNodes == undefined) return;
+    for(var i = 0, c = e.childNodes; i < c.length; i++) {
+        zoom_parent(c[i]);
+    }
+}
+function zoom(node) {
+    var attr = find_child(node, "rect").attributes;
+    var width = parseInt(attr["fg:w"].value);
+    var xmin = parseInt(attr["fg:x"].value);
+    var xmax = xmin + width;
+    var ymin = parseFloat(attr.y.value);
+    unzoombtn.classList.remove("hide");
+    var el = frames.children;
+    var to_update_text = [];
+    for (var i = 0; i < el.length; i++) {
+        var e = el[i];
+        var a = find_child(e, "rect").attributes;
+        var ex = parseInt(a["fg:x"].value);
+        var ew = parseInt(a["fg:w"].value);
+        // Is it an ancestor
+        if (!inverted) {
+            var upstack = parseFloat(a.y.value) > ymin;
+        } else {
+            var upstack = parseFloat(a.y.value) < ymin;
+        }
+        if (upstack) {
+            // Direct ancestor
+            if (ex <= xmin && (ex+ew) >= xmax) {
+                e.classList.add("parent");
+                zoom_parent(e);
+                to_update_text.push(e);
+            }
+            // not in current path
+            else
+                e.classList.add("hide");
+        }
+        // Children maybe
+        else {
+            // no common path
+            if (ex < xmin || ex >= xmax) {
+                e.classList.add("hide");
+            }
+            else {
+                zoom_child(e, xmin, width);
+                to_update_text.push(e);
+            }
+        }
+    }
+    update_text_for_elements(to_update_text);
+}
+function unzoom() {
+    unzoombtn.classList.add("hide");
+    var el = frames.children;
+    for(var i = 0; i < el.length; i++) {
+        el[i].classList.remove("parent");
+        el[i].classList.remove("hide");
+        zoom_reset(el[i]);
+    }
+    update_text_for_elements(el);
+}
+// search
+function reset_search() {
+    var el = document.querySelectorAll("#frames rect");
+    for (var i = 0; i < el.length; i++) {
+        orig_load(el[i], "fill")
+    }
+    var params = get_params();
+    delete params.s;
+    history.replaceState(null, null, parse_params(params));
+}
+function search_prompt() {
+    if (!searching) {
+        var term = prompt("Enter a search term (regexp " +
+            "allowed, eg: ^ext4_)", "");
+        if (term != null) {
+            search(term)
+        }
+    } else {
+        reset_search();
+        searching = 0;
+        searchbtn.classList.remove("show");
+        searchbtn.firstChild.nodeValue = "Search"
+        matchedtxt.classList.add("hide");
+        matchedtxt.firstChild.nodeValue = ""
+    }
+}
+function search(term) {
+    var re = new RegExp(term);
+    var el = frames.children;
+    var matches = new Object();
+    var maxwidth = 0;
+    for (var i = 0; i < el.length; i++) {
+        var e = el[i];
+        // Skip over frames which are either not visible, or below the zoomed-to frame
+        if (e.classList.contains("hide") || e.classList.contains("parent")) {
+            continue;
+        }
+        var func = g_to_func(e);
+        var rect = find_child(e, "rect");
+        if (func == null || rect == null)
+            continue;
+        // Save max width. Only works as we have a root frame
+        var w = parseInt(rect.attributes["fg:w"].value);
+        if (w > maxwidth)
+            maxwidth = w;
+        if (func.match(re)) {
+            // highlight
+            var x = parseInt(rect.attributes["fg:x"].value);
+            orig_save(rect, "fill");
+            rect.attributes.fill.value = searchcolor;
+            // remember matches
+            if (matches[x] == undefined) {
+                matches[x] = w;
+            } else {
+                if (w > matches[x]) {
+                    // overwrite with parent
+                    matches[x] = w;
+                }
+            }
+            searching = 1;
+        }
+    }
+    if (!searching)
+        return;
+    var params = get_params();
+    params.s = term;
+    history.replaceState(null, null, parse_params(params));
+
+    searchbtn.classList.add("show");
+    searchbtn.firstChild.nodeValue = "Reset Search";
+    // calculate percent matched, excluding vertical overlap
+    var count = 0;
+    var lastx = -1;
+    var lastw = 0;
+    var keys = Array();
+    for (k in matches) {
+        if (matches.hasOwnProperty(k))
+            keys.push(k);
+    }
+    // sort the matched frames by their x location
+    // ascending, then width descending
+    keys.sort(function(a, b){
+        return a - b;
+    });
+    // Step through frames saving only the biggest bottom-up frames
+    // thanks to the sort order. This relies on the tree property
+    // where children are always smaller than their parents.
+    for (var k in keys) {
+        var x = parseInt(keys[k]);
+        var w = matches[keys[k]];
+        if (x >= lastx + lastw) {
+            count += w;
+            lastx = x;
+            lastw = w;
+        }
+    }
+    // display matched percent
+    matchedtxt.classList.remove("hide");
+    var pct = 100 * count / maxwidth;
+    if (pct != 100) pct = pct.toFixed(1);
+    matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+}
+function format_percent(n) {
+    return n.toFixed(4) + "%";
+}
+]]></script><rect x="0" y="0" width="100%" height="430" fill="url(#background)"/><text id="title" fill="rgb(0,0,0)" x="50.0000%" y="24.00">SecureChat: tls-handshake-x25519</text><text id="subtitle" x="50.0000%" y="48.00">Box width = share of CPU samples. Open the SVG in a browser and click a box to zoom.</text><text id="details" fill="rgb(0,0,0)" x="10" y="413.00"> </text><text id="unzoom" class="hide" fill="rgb(0,0,0)" x="10" y="24.00">Reset Zoom</text><text id="search" fill="rgb(0,0,0)" x="1790" y="24.00">Search</text><text id="matched" fill="rgb(0,0,0)" x="1790" y="413.00"> </text><svg id="frames" x="10" width="1780" total_samples="3477"><g><title>Poll::poll (48 samples, 1.38%)</title><rect x="0.6040%" y="349" width="1.3805%" height="15" fill="rgb(229,81,49)" fg:x="21" fg:w="48"/><text x="0.7706%" y="359.50">P..</text></g><g><title>Selector::select (48 samples, 1.38%)</title><rect x="0.6040%" y="333" width="1.3805%" height="15" fill="rgb(236,28,36)" fg:x="21" fg:w="48"/><text x="0.7706%" y="343.50">S..</text></g><g><title>epoll_wait (48 samples, 1.38%)</title><rect x="0.6040%" y="317" width="1.3805%" height="15" fill="rgb(249,185,26)" fg:x="21" fg:w="48"/><text x="0.7706%" y="327.50">e..</text></g><g><title>__syscall_cancel (45 samples, 1.29%)</title><rect x="0.6903%" y="301" width="1.2942%" height="15" fill="rgb(249,174,33)" fg:x="24" fg:w="45"/><text x="0.8569%" y="311.50">_..</text></g><g><title>__internal_syscall_cancel (45 samples, 1.29%)</title><rect x="0.6903%" y="285" width="1.2942%" height="15" fill="rgb(233,201,37)" fg:x="24" fg:w="45"/><text x="0.8569%" y="295.50">_..</text></g><g><title>__syscall_cancel_arch (43 samples, 1.24%)</title><rect x="0.7478%" y="269" width="1.2367%" height="15" fill="rgb(221,78,26)" fg:x="26" fg:w="43"/><text x="0.9144%" y="279.50">_..</text></g><g><title>OwnedFd::drop (22 samples, 0.63%)</title><rect x="3.3362%" y="237" width="0.6327%" height="15" fill="rgb(250,127,30)" fg:x="116" fg:w="22"/><text x="3.5029%" y="247.50"></text></g><g><title>close (22 samples, 0.63%)</title><rect x="3.3362%" y="221" width="0.6327%" height="15" fill="rgb(230,49,44)" fg:x="116" fg:w="22"/><text x="3.5029%" y="231.50"></text></g><g><title>__syscall_cancel (22 samples, 0.63%)</title><rect x="3.3362%" y="205" width="0.6327%" height="15" fill="rgb(229,67,23)" fg:x="116" fg:w="22"/><text x="3.5029%" y="215.50"></text></g><g><title>__internal_syscall_cancel (22 samples, 0.63%)</title><rect x="3.3362%" y="189" width="0.6327%" height="15" fill="rgb(249,83,47)" fg:x="116" fg:w="22"/><text x="3.5029%" y="199.50"></text></g><g><title>__syscall_cancel_arch (22 samples, 0.63%)</title><rect x="3.3362%" y="173" width="0.6327%" height="15" fill="rgb(215,43,3)" fg:x="116" fg:w="22"/><text x="3.5029%" y="183.50"></text></g><g><title>BIO_free_all (30 samples, 0.86%)</title><rect x="3.2787%" y="285" width="0.8628%" height="15" fill="rgb(238,154,13)" fg:x="114" fg:w="30"/><text x="3.4454%" y="295.50"></text></g><g><title>BIO_free (30 samples, 0.86%)</title><rect x="3.2787%" y="269" width="0.8628%" height="15" fill="rgb(219,56,2)" fg:x="114" fg:w="30"/><text x="3.4454%" y="279.50"></text></g><g><title>[tokio runtime] (30 samples, 0.86%)</title><rect x="3.2787%" y="253" width="0.8628%" height="15" fill="rgb(233,0,4)" fg:x="114" fg:w="30"/><text x="3.4454%" y="263.50"></text></g><g><title>SSL_free (61 samples, 1.75%)</title><rect x="2.9911%" y="301" width="1.7544%" height="15" fill="rgb(235,30,7)" fg:x="104" fg:w="61"/><text x="3.1578%" y="311.50">SS..</text></g><g><title>Ssl::drop (64 samples, 1.84%)</title><rect x="2.9911%" y="317" width="1.8407%" height="15" fill="rgb(250,79,13)" fg:x="104" fg:w="64"/><text x="3.1578%" y="327.50">Ss..</text></g><g><title>[tokio runtime] (83 samples, 2.39%)</title><rect x="2.8473%" y="333" width="2.3871%" height="15" fill="rgb(211,146,34)" fg:x="99" fg:w="83"/><text x="3.0139%" y="343.50">[tok..</text></g><g><title>__libc_calloc2 (20 samples, 0.58%)</title><rect x="5.6946%" y="93" width="0.5752%" height="15" fill="rgb(228,22,38)" fg:x="198" fg:w="20"/><text x="5.8612%" y="103.50"></text></g><g><title>_int_malloc (19 samples, 0.55%)</title><rect x="5.7233%" y="77" width="0.5464%" height="15" fill="rgb(235,168,5)" fg:x="199" fg:w="19"/><text x="5.8900%" y="87.50"></text></g><g><title>sysmalloc (19 samples, 0.55%)</title><rect x="5.7233%" y="61" width="0.5464%" height="15" fill="rgb(221,155,16)" fg:x="199" fg:w="19"/><text x="5.8900%" y="71.50"></text></g><g><title>TlsReceiver::new (21 samples, 0.60%)</title><rect x="5.6946%" y="269" width="0.6040%" height="15" fill="rgb(215,215,53)" fg:x="198" fg:w="21"/><text x="5.8612%" y="279.50"></text></g><g><title>[tokio runtime] (21 samples, 0.60%)</title><rect x="5.6946%" y="253" width="0.6040%" height="15" fill="rgb(223,4,10)" fg:x="198" fg:w="21"/><text x="5.8612%" y="263.50"></text></g><g><title>vec::from_elem (21 samples, 0.60%)</title><rect x="5.6946%" y="237" width="0.6040%" height="15" fill="rgb(234,103,6)" fg:x="198" fg:w="21"/><text x="5.8612%" y="247.50"></text></g><g><title>u8::from_elem (21 samples, 0.60%)</title><rect x="5.6946%" y="221" width="0.6040%" height="15" fill="rgb(227,97,0)" fg:x="198" fg:w="21"/><text x="5.8612%" y="231.50"></text></g><g><title>RawVec::with_capacity_zeroed_in (21 samples, 0.60%)</title><rect x="5.6946%" y="205" width="0.6040%" height="15" fill="rgb(234,150,53)" fg:x="198" fg:w="21"/><text x="5.8612%" y="215.50"></text></g><g><title>RawVecInner::with_capacity_zeroed_in (21 samples, 0.60%)</title><rect x="5.6946%" y="189" width="0.6040%" height="15" fill="rgb(228,201,54)" fg:x="198" fg:w="21"/><text x="5.8612%" y="199.50"></text></g><g><title>RawVecInner::try_allocate_in (21 samples, 0.60%)</title><rect x="5.6946%" y="173" width="0.6040%" height="15" fill="rgb(222,22,37)" fg:x="198" fg:w="21"/><text x="5.8612%" y="183.50"></text></g><g><title>Global::allocate_zeroed (21 samples, 0.60%)</title><rect x="5.6946%" y="157" width="0.6040%" height="15" fill="rgb(237,53,32)" fg:x="198" fg:w="21"/><text x="5.8612%" y="167.50"></text></g><g><title>Global::alloc_impl (21 samples, 0.60%)</title><rect x="5.6946%" y="141" width="0.6040%" height="15" fill="rgb(233,25,53)" fg:x="198" fg:w="21"/><text x="5.8612%" y="151.50"></text></g><g><title>Global::alloc_impl_runtime (21 samples, 0.60%)</title><rect x="5.6946%" y="125" width="0.6040%" height="15" fill="rgb(210,40,34)" fg:x="198" fg:w="21"/><text x="5.8612%" y="135.50"></text></g><g><title>alloc::alloc_zeroed (21 samples, 0.60%)</title><rect x="5.6946%" y="109" width="0.6040%" height="15" fill="rgb(241,220,44)" fg:x="198" fg:w="21"/><text x="5.8612%" y="119.50"></text></g><g><title>OSSL_DECODER_from_data (29 samples, 0.83%)</title><rect x="12.7696%" y="237" width="0.8341%" height="15" fill="rgb(235,28,35)" fg:x="444" fg:w="29"/><text x="12.9363%" y="247.50"></text></g><g><title>OSSL_DECODER_from_bio (29 samples, 0.83%)</title><rect x="12.7696%" y="221" width="0.8341%" height="15" fill="rgb(210,56,17)" fg:x="444" fg:w="29"/><text x="12.9363%" y="231.50"></text></g><g><title>ASN1_item_d2i_ex (50 samples, 1.44%)</title><rect x="12.2232%" y="253" width="1.4380%" height="15" fill="rgb(224,130,29)" fg:x="425" fg:w="50"/><text x="12.3898%" y="263.50">A..</text></g><g><title>ASN1_item_i2d (19 samples, 0.55%)</title><rect x="13.6612%" y="253" width="0.5464%" height="15" fill="rgb(235,212,8)" fg:x="475" fg:w="19"/><text x="13.8279%" y="263.50"></text></g><g><title>ASN1_item_ex_i2d (19 samples, 0.55%)</title><rect x="13.6612%" y="237" width="0.5464%" height="15" fill="rgb(223,33,50)" fg:x="475" fg:w="19"/><text x="13.8279%" y="247.50"></text></g><g><title>BIO_ctrl (63 samples, 1.81%)</title><rect x="14.2077%" y="253" width="1.8119%" height="15" fill="rgb(219,149,13)" fg:x="494" fg:w="63"/><text x="14.3743%" y="263.50">BI..</text></g><g><title>BIO_write (62 samples, 1.78%)</title><rect x="14.2364%" y="237" width="1.7831%" height="15" fill="rgb(250,156,29)" fg:x="495" fg:w="62"/><text x="14.4031%" y="247.50">BI..</text></g><g><title>[tokio runtime] (61 samples, 1.75%)</title><rect x="14.2652%" y="221" width="1.7544%" height="15" fill="rgb(216,193,19)" fg:x="496" fg:w="61"/><text x="14.4318%" y="231.50">[t..</text></g><g><title>IoSource::do_io (61 samples, 1.75%)</title><rect x="14.2652%" y="205" width="1.7544%" height="15" fill="rgb(216,135,14)" fg:x="496" fg:w="61"/><text x="14.4318%" y="215.50">Io..</text></g><g><title>IoSourceState::do_io (61 samples, 1.75%)</title><rect x="14.2652%" y="189" width="1.7544%" height="15" fill="rgb(241,47,5)" fg:x="496" fg:w="61"/><text x="14.4318%" y="199.50">Io..</text></g><g><title>TcpStream::write (61 samples, 1.75%)</title><rect x="14.2652%" y="173" width="1.7544%" height="15" fill="rgb(233,42,35)" fg:x="496" fg:w="61"/><text x="14.4318%" y="183.50">Tc..</text></g><g><title>send (61 samples, 1.75%)</title><rect x="14.2652%" y="157" width="1.7544%" height="15" fill="rgb(231,13,6)" fg:x="496" fg:w="61"/><text x="14.4318%" y="167.50">se..</text></g><g><title>__syscall_cancel (61 samples, 1.75%)</title><rect x="14.2652%" y="141" width="1.7544%" height="15" fill="rgb(207,181,40)" fg:x="496" fg:w="61"/><text x="14.4318%" y="151.50">__..</text></g><g><title>__internal_syscall_cancel (61 samples, 1.75%)</title><rect x="14.2652%" y="125" width="1.7544%" height="15" fill="rgb(254,173,49)" fg:x="496" fg:w="61"/><text x="14.4318%" y="135.50">__..</text></g><g><title>__syscall_cancel_arch (61 samples, 1.75%)</title><rect x="14.2652%" y="109" width="1.7544%" height="15" fill="rgb(221,1,38)" fg:x="496" fg:w="61"/><text x="14.4318%" y="119.50">__..</text></g><g><title>__libc_recv (49 samples, 1.41%)</title><rect x="16.1634%" y="141" width="1.4093%" height="15" fill="rgb(206,124,46)" fg:x="562" fg:w="49"/><text x="16.3300%" y="151.50">_..</text></g><g><title>__syscall_cancel (48 samples, 1.38%)</title><rect x="16.1921%" y="125" width="1.3805%" height="15" fill="rgb(249,21,11)" fg:x="563" fg:w="48"/><text x="16.3588%" y="135.50">_..</text></g><g><title>__internal_syscall_cancel (47 samples, 1.35%)</title><rect x="16.2209%" y="109" width="1.3517%" height="15" fill="rgb(222,201,40)" fg:x="564" fg:w="47"/><text x="16.3875%" y="119.50">_..</text></g><g><title>__syscall_cancel_arch (45 samples, 1.29%)</title><rect x="16.2784%" y="93" width="1.2942%" height="15" fill="rgb(235,61,29)" fg:x="566" fg:w="45"/><text x="16.4451%" y="103.50">_..</text></g><g><title>BIO_read (51 samples, 1.47%)</title><rect x="16.1346%" y="253" width="1.4668%" height="15" fill="rgb(219,207,3)" fg:x="561" fg:w="51"/><text x="16.3013%" y="263.50">B..</text></g><g><title>[tokio runtime] (51 samples, 1.47%)</title><rect x="16.1346%" y="237" width="1.4668%" height="15" fill="rgb(222,56,46)" fg:x="561" fg:w="51"/><text x="16.3013%" y="247.50">[..</text></g><g><title>IoSource::do_io (50 samples, 1.44%)</title><rect x="16.1634%" y="221" width="1.4380%" height="15" fill="rgb(239,76,54)" fg:x="562" fg:w="50"/><text x="16.3300%" y="231.50">I..</text></g><g><title>IoSourceState::do_io (50 samples, 1.44%)</title><rect x="16.1634%" y="205" width="1.4380%" height="15" fill="rgb(231,124,27)" fg:x="562" fg:w="50"/><text x="16.3300%" y="215.50">I..</text></g><g><title>TcpStream::read (50 samples, 1.44%)</title><rect x="16.1634%" y="189" width="1.4380%" height="15" fill="rgb(249,195,6)" fg:x="562" fg:w="50"/><text x="16.3300%" y="199.50">T..</text></g><g><title>Socket::read (50 samples, 1.44%)</title><rect x="16.1634%" y="173" width="1.4380%" height="15" fill="rgb(237,174,47)" fg:x="562" fg:w="50"/><text x="16.3300%" y="183.50">S..</text></g><g><title>Socket::recv_with_flags (50 samples, 1.44%)</title><rect x="16.1634%" y="157" width="1.4380%" height="15" fill="rgb(206,201,31)" fg:x="562" fg:w="50"/><text x="16.3300%" y="167.50">S..</text></g><g><title>CRYPTO_zalloc (18 samples, 0.52%)</title><rect x="18.0903%" y="253" width="0.5177%" height="15" fill="rgb(231,57,52)" fg:x="629" fg:w="18"/><text x="18.2570%" y="263.50"></text></g><g><title>EVP_DigestSign (137 samples, 3.94%)</title><rect x="19.2695%" y="253" width="3.9402%" height="15" fill="rgb(248,177,22)" fg:x="670" fg:w="137"/><text x="19.4362%" y="263.50">EVP_Dige..</text></g><g><title>EVP_DigestVerify (392 samples, 11.27%)</title><rect x="23.3535%" y="253" width="11.2741%" height="15" fill="rgb(215,211,37)" fg:x="812" fg:w="392"/><text x="23.5201%" y="263.50">EVP_DigestVerify</text></g><g><title>EVP_PKEY_generate (164 samples, 4.72%)</title><rect x="36.5257%" y="253" width="4.7167%" height="15" fill="rgb(241,128,51)" fg:x="1270" fg:w="164"/><text x="36.6924%" y="263.50">EVP_PKEY_..</text></g><g><title>EVP_Q_mac (34 samples, 0.98%)</title><rect x="41.3287%" y="253" width="0.9779%" height="15" fill="rgb(227,165,31)" fg:x="1437" fg:w="34"/><text x="41.4954%" y="263.50"></text></g><g><title>HMAC_Init_ex (27 samples, 0.78%)</title><rect x="43.0256%" y="253" width="0.7765%" height="15" fill="rgb(228,167,24)" fg:x="1496" fg:w="27"/><text x="43.1923%" y="263.50"></text></g><g><title>SHA512_Update (19 samples, 0.55%)</title><rect x="43.2557%" y="237" width="0.5464%" height="15" fill="rgb(228,143,12)" fg:x="1504" fg:w="19"/><text x="43.4223%" y="247.50"></text></g><g><title>BIO_write (37 samples, 1.06%)</title><rect x="45.2977%" y="237" width="1.0641%" height="15" fill="rgb(249,149,8)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="247.50"></text></g><g><title>[tokio runtime] (37 samples, 1.06%)</title><rect x="45.2977%" y="221" width="1.0641%" height="15" fill="rgb(243,35,44)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="231.50"></text></g><g><title>IoSource::do_io (37 samples, 1.06%)</title><rect x="45.2977%" y="205" width="1.0641%" height="15" fill="rgb(246,89,9)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="215.50"></text></g><g><title>IoSourceState::do_io (37 samples, 1.06%)</title><rect x="45.2977%" y="189" width="1.0641%" height="15" fill="rgb(233,213,13)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="199.50"></text></g><g><title>TcpStream::write (37 samples, 1.06%)</title><rect x="45.2977%" y="173" width="1.0641%" height="15" fill="rgb(233,141,41)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="183.50"></text></g><g><title>send (37 samples, 1.06%)</title><rect x="45.2977%" y="157" width="1.0641%" height="15" fill="rgb(239,167,4)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="167.50"></text></g><g><title>__syscall_cancel (37 samples, 1.06%)</title><rect x="45.2977%" y="141" width="1.0641%" height="15" fill="rgb(209,217,16)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="151.50"></text></g><g><title>__internal_syscall_cancel (37 samples, 1.06%)</title><rect x="45.2977%" y="125" width="1.0641%" height="15" fill="rgb(219,88,35)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="135.50"></text></g><g><title>__syscall_cancel_arch (37 samples, 1.06%)</title><rect x="45.2977%" y="109" width="1.0641%" height="15" fill="rgb(220,193,23)" fg:x="1575" fg:w="37"/><text x="45.4643%" y="119.50"></text></g><g><title>SSL_write_ex2 (43 samples, 1.24%)</title><rect x="45.2689%" y="253" width="1.2367%" height="15" fill="rgb(230,90,52)" fg:x="1574" fg:w="43"/><text x="45.4356%" y="263.50">S..</text></g><g><title>[tokio runtime] (1,461 samples, 42.02%)</title><rect x="6.3561%" y="269" width="42.0190%" height="15" fill="rgb(252,106,19)" fg:x="221" fg:w="1461"/><text x="6.5227%" y="279.50">[tokio runtime]</text></g><g><title>handshake::check_peer (19 samples, 0.55%)</title><rect x="48.6051%" y="269" width="0.5464%" height="15" fill="rgb(206,74,20)" fg:x="1690" fg:w="19"/><text x="48.7718%" y="279.50"></text></g><g><title>handshake::establish (1,520 samples, 43.72%)</title><rect x="5.4932%" y="285" width="43.7158%" height="15" fill="rgb(230,138,44)" fg:x="191" fg:w="1520"/><text x="5.6599%" y="295.50">handshake::establish</text></g><g><title>scenarios::accept (1,531 samples, 44.03%)</title><rect x="5.2919%" y="333" width="44.0322%" height="15" fill="rgb(235,182,43)" fg:x="184" fg:w="1531"/><text x="5.4586%" y="343.50">scenarios::accept</text></g><g><title>Transport::accept (1,531 samples, 44.03%)</title><rect x="5.2919%" y="317" width="44.0322%" height="15" fill="rgb(242,16,51)" fg:x="184" fg:w="1531"/><text x="5.4586%" y="327.50">Transport::accept</text></g><g><title>handshake::accept (1,531 samples, 44.03%)</title><rect x="5.2919%" y="301" width="44.0322%" height="15" fill="rgb(248,9,4)" fg:x="184" fg:w="1531"/><text x="5.4586%" y="311.50">handshake::accept</text></g><g><title>Ssl::new (23 samples, 0.66%)</title><rect x="49.4104%" y="285" width="0.6615%" height="15" fill="rgb(210,31,22)" fg:x="1718" fg:w="23"/><text x="49.5771%" y="295.50"></text></g><g><title>OSSL_DECODER_from_data (29 samples, 0.83%)</title><rect x="56.4280%" y="237" width="0.8341%" height="15" fill="rgb(239,54,39)" fg:x="1962" fg:w="29"/><text x="56.5946%" y="247.50"></text></g><g><title>OSSL_DECODER_from_bio (28 samples, 0.81%)</title><rect x="56.4567%" y="221" width="0.8053%" height="15" fill="rgb(230,99,41)" fg:x="1963" fg:w="28"/><text x="56.6234%" y="231.50"></text></g><g><title>ASN1_item_d2i_ex (65 samples, 1.87%)</title><rect x="55.4213%" y="253" width="1.8694%" height="15" fill="rgb(253,106,12)" fg:x="1927" fg:w="65"/><text x="55.5880%" y="263.50">AS..</text></g><g><title>ASN1_item_i2d (18 samples, 0.52%)</title><rect x="57.2908%" y="253" width="0.5177%" height="15" fill="rgb(213,46,41)" fg:x="1992" fg:w="18"/><text x="57.4574%" y="263.50"></text></g><g><title>BIO_ctrl (81 samples, 2.33%)</title><rect x="57.8085%" y="253" width="2.3296%" height="15" fill="rgb(215,133,35)" fg:x="2010" fg:w="81"/><text x="57.9751%" y="263.50">BIO..</text></g><g><title>BIO_write (78 samples, 2.24%)</title><rect x="57.8947%" y="237" width="2.2433%" height="15" fill="rgb(213,28,5)" fg:x="2013" fg:w="78"/><text x="58.0614%" y="247.50">BIO..</text></g><g><title>[tokio runtime] (76 samples, 2.19%)</title><rect x="57.9523%" y="221" width="2.1858%" height="15" fill="rgb(215,77,49)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="231.50">[to..</text></g><g><title>IoSource::do_io (76 samples, 2.19%)</title><rect x="57.9523%" y="205" width="2.1858%" height="15" fill="rgb(248,100,22)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="215.50">IoS..</text></g><g><title>IoSourceState::do_io (76 samples, 2.19%)</title><rect x="57.9523%" y="189" width="2.1858%" height="15" fill="rgb(208,67,9)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="199.50">IoS..</text></g><g><title>TcpStream::write (76 samples, 2.19%)</title><rect x="57.9523%" y="173" width="2.1858%" height="15" fill="rgb(219,133,21)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="183.50">Tcp..</text></g><g><title>send (76 samples, 2.19%)</title><rect x="57.9523%" y="157" width="2.1858%" height="15" fill="rgb(246,46,29)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="167.50">send</text></g><g><title>__syscall_cancel (76 samples, 2.19%)</title><rect x="57.9523%" y="141" width="2.1858%" height="15" fill="rgb(246,185,52)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="151.50">__s..</text></g><g><title>__internal_syscall_cancel (76 samples, 2.19%)</title><rect x="57.9523%" y="125" width="2.1858%" height="15" fill="rgb(252,136,11)" fg:x="2015" fg:w="76"/><text x="58.1189%" y="135.50">__i..</text></g><g><title>__syscall_cancel_arch (75 samples, 2.16%)</title><rect x="57.9810%" y="109" width="2.1570%" height="15" fill="rgb(219,138,53)" fg:x="2016" fg:w="75"/><text x="58.1477%" y="119.50">__s..</text></g><g><title>BIO_read (46 samples, 1.32%)</title><rect x="60.1956%" y="253" width="1.3230%" height="15" fill="rgb(211,51,23)" fg:x="2093" fg:w="46"/><text x="60.3622%" y="263.50">B..</text></g><g><title>[tokio runtime] (42 samples, 1.21%)</title><rect x="60.3106%" y="237" width="1.2079%" height="15" fill="rgb(247,221,28)" fg:x="2097" fg:w="42"/><text x="60.4773%" y="247.50">[..</text></g><g><title>IoSource::do_io (36 samples, 1.04%)</title><rect x="60.4832%" y="221" width="1.0354%" height="15" fill="rgb(251,222,45)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="231.50"></text></g><g><title>IoSourceState::do_io (36 samples, 1.04%)</title><rect x="60.4832%" y="205" width="1.0354%" height="15" fill="rgb(217,162,53)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="215.50"></text></g><g><title>TcpStream::read (36 samples, 1.04%)</title><rect x="60.4832%" y="189" width="1.0354%" height="15" fill="rgb(229,93,14)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="199.50"></text></g><g><title>Socket::read (36 samples, 1.04%)</title><rect x="60.4832%" y="173" width="1.0354%" height="15" fill="rgb(209,67,49)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="183.50"></text></g><g><title>Socket::recv_with_flags (36 samples, 1.04%)</title><rect x="60.4832%" y="157" width="1.0354%" height="15" fill="rgb(213,87,29)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="167.50"></text></g><g><title>__libc_recv (36 samples, 1.04%)</title><rect x="60.4832%" y="141" width="1.0354%" height="15" fill="rgb(205,151,52)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="151.50"></text></g><g><title>__syscall_cancel (36 samples, 1.04%)</title><rect x="60.4832%" y="125" width="1.0354%" height="15" fill="rgb(253,215,39)" fg:x="2103" fg:w="36"/><text x="60.6498%" y="135.50"></text></g><g><title>__internal_syscall_cancel (35 samples, 1.01%)</title><rect x="60.5119%" y="109" width="1.0066%" height="15" fill="rgb(221,220,41)" fg:x="2104" fg:w="35"/><text x="60.6786%" y="119.50"></text></g><g><title>__syscall_cancel_arch (33 samples, 0.95%)</title><rect x="60.5695%" y="93" width="0.9491%" height="15" fill="rgb(218,133,21)" fg:x="2106" fg:w="33"/><text x="60.7361%" y="103.50"></text></g><g><title>EVP_DigestSign (118 samples, 3.39%)</title><rect x="62.9278%" y="253" width="3.3937%" height="15" fill="rgb(221,193,43)" fg:x="2188" fg:w="118"/><text x="63.0945%" y="263.50">EVP_Di..</text></g><g><title>EVP_DigestVerify (384 samples, 11.04%)</title><rect x="66.4366%" y="253" width="11.0440%" height="15" fill="rgb(240,128,52)" fg:x="2310" fg:w="384"/><text x="66.6032%" y="263.50">EVP_DigestVerify</text></g><g><title>EVP_KEYMGMT_is_a (18 samples, 0.52%)</title><rect x="78.2859%" y="253" width="0.5177%" height="15" fill="rgb(253,114,12)" fg:x="2722" fg:w="18"/><text x="78.4525%" y="263.50"></text></g><g><title>EVP_PKEY_generate (108 samples, 3.11%)</title><rect x="79.4651%" y="253" width="3.1061%" height="15" fill="rgb(215,223,47)" fg:x="2763" fg:w="108"/><text x="79.6317%" y="263.50">EVP_P..</text></g><g><title>EVP_Q_mac (38 samples, 1.09%)</title><rect x="82.5999%" y="253" width="1.0929%" height="15" fill="rgb(248,225,23)" fg:x="2872" fg:w="38"/><text x="82.7666%" y="263.50"></text></g><g><title>EVP_DigestFinal_ex (30 samples, 0.86%)</title><rect x="84.1242%" y="237" width="0.8628%" height="15" fill="rgb(250,108,0)" fg:x="2925" fg:w="30"/><text x="84.2909%" y="247.50"></text></g><g><title>SHA512_Final (28 samples, 0.81%)</title><rect x="84.1818%" y="221" width="0.8053%" height="15" fill="rgb(228,208,7)" fg:x="2927" fg:w="28"/><text x="84.3484%" y="231.50"></text></g><g><title>HMAC_Final (34 samples, 0.98%)</title><rect x="84.0955%" y="253" width="0.9779%" height="15" fill="rgb(244,45,10)" fg:x="2924" fg:w="34"/><text x="84.2622%" y="263.50"></text></g><g><title>HMAC_Init_ex (38 samples, 1.09%)</title><rect x="85.0733%" y="253" width="1.0929%" height="15" fill="rgb(207,125,25)" fg:x="2958" fg:w="38"/><text x="85.2400%" y="263.50"></text></g><g><title>SHA512_Update (27 samples, 0.78%)</title><rect x="85.3897%" y="237" width="0.7765%" height="15" fill="rgb(210,195,18)" fg:x="2969" fg:w="27"/><text x="85.5564%" y="247.50"></text></g><g><title>SSL_write_ex2 (21 samples, 0.60%)</title><rect x="87.9206%" y="253" width="0.6040%" height="15" fill="rgb(249,80,12)" fg:x="3057" fg:w="21"/><text x="88.0873%" y="263.50"></text></g><g><title>X509_self_signed (21 samples, 0.60%)</title><rect x="89.0710%" y="253" width="0.6040%" height="15" fill="rgb(221,65,9)" fg:x="3097" fg:w="21"/><text x="89.2377%" y="263.50"></text></g><g><title>[tokio runtime] (1,370 samples, 39.40%)</title><rect x="50.4458%" y="269" width="39.4018%" height="15" fill="rgb(235,49,36)" fg:x="1754" fg:w="1370"/><text x="50.6125%" y="279.50">[tokio runtime]</text></g><g><title>handshake::establish (1,411 samples, 40.58%)</title><rect x="50.1294%" y="285" width="40.5810%" height="15" fill="rgb(225,32,20)" fg:x="1743" fg:w="1411"/><text x="50.2961%" y="295.50">handshake::establish</text></g><g><title>handshake::check_peer (25 samples, 0.72%)</title><rect x="89.9914%" y="269" width="0.7190%" height="15" fill="rgb(215,141,46)" fg:x="3129" fg:w="25"/><text x="90.1580%" y="279.50"></text></g><g><title>Transport::connect (1,444 samples, 41.53%)</title><rect x="49.4104%" y="317" width="41.5301%" height="15" fill="rgb(250,160,47)" fg:x="1718" fg:w="1444"/><text x="49.5771%" y="327.50">Transport::connect</text></g><g><title>handshake::connect (1,444 samples, 41.53%)</title><rect x="49.4104%" y="301" width="41.5301%" height="15" fill="rgb(216,222,40)" fg:x="1718" fg:w="1444"/><text x="49.5771%" y="311.50">handshake::connect</text></g><g><title>tcp::connect (164 samples, 4.72%)</title><rect x="91.3431%" y="285" width="4.7167%" height="15" fill="rgb(234,217,39)" fg:x="3176" fg:w="164"/><text x="91.5098%" y="295.50">tcp::conn..</text></g><g><title>__connect (163 samples, 4.69%)</title><rect x="91.3719%" y="269" width="4.6879%" height="15" fill="rgb(207,178,40)" fg:x="3177" fg:w="163"/><text x="91.5385%" y="279.50">__connect</text></g><g><title>__syscall_cancel (163 samples, 4.69%)</title><rect x="91.3719%" y="253" width="4.6879%" height="15" fill="rgb(221,136,13)" fg:x="3177" fg:w="163"/><text x="91.5385%" y="263.50">__syscall..</text></g><g><title>__internal_syscall_cancel (163 samples, 4.69%)</title><rect x="91.3719%" y="237" width="4.6879%" height="15" fill="rgb(249,199,10)" fg:x="3177" fg:w="163"/><text x="91.5385%" y="247.50">__interna..</text></g><g><title>__syscall_cancel_arch (163 samples, 4.69%)</title><rect x="91.3719%" y="221" width="4.6879%" height="15" fill="rgb(249,222,13)" fg:x="3177" fg:w="163"/><text x="91.5385%" y="231.50">__syscall..</text></g><g><title>TcpStream::connect (173 samples, 4.98%)</title><rect x="91.3431%" y="301" width="4.9756%" height="15" fill="rgb(244,185,38)" fg:x="3176" fg:w="173"/><text x="91.5098%" y="311.50">TcpStream:..</text></g><g><title>scenarios::connect (1,637 samples, 47.08%)</title><rect x="49.3241%" y="333" width="47.0808%" height="15" fill="rgb(236,202,9)" fg:x="1715" fg:w="1637"/><text x="49.4908%" y="343.50">scenarios::connect</text></g><g><title>[tokio runtime] (190 samples, 5.46%)</title><rect x="90.9405%" y="317" width="5.4645%" height="15" fill="rgb(250,229,37)" fg:x="3162" fg:w="190"/><text x="91.1071%" y="327.50">[tokio runt..</text></g><g><title>scenarios::handshakes (3,289 samples, 94.59%)</title><rect x="2.1858%" y="349" width="94.5930%" height="15" fill="rgb(206,174,23)" fg:x="76" fg:w="3289"/><text x="2.3525%" y="359.50">scenarios::handshakes</text></g><g><title>BIO_write (50 samples, 1.44%)</title><rect x="96.9514%" y="317" width="1.4380%" height="15" fill="rgb(211,33,43)" fg:x="3371" fg:w="50"/><text x="97.1181%" y="327.50">B..</text></g><g><title>[tokio runtime] (50 samples, 1.44%)</title><rect x="96.9514%" y="301" width="1.4380%" height="15" fill="rgb(245,58,50)" fg:x="3371" fg:w="50"/><text x="97.1181%" y="311.50">[..</text></g><g><title>IoSource::do_io (49 samples, 1.41%)</title><rect x="96.9802%" y="285" width="1.4093%" height="15" fill="rgb(244,68,36)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="295.50">I..</text></g><g><title>IoSourceState::do_io (49 samples, 1.41%)</title><rect x="96.9802%" y="269" width="1.4093%" height="15" fill="rgb(232,229,15)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="279.50">I..</text></g><g><title>TcpStream::write (49 samples, 1.41%)</title><rect x="96.9802%" y="253" width="1.4093%" height="15" fill="rgb(254,30,23)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="263.50">T..</text></g><g><title>send (49 samples, 1.41%)</title><rect x="96.9802%" y="237" width="1.4093%" height="15" fill="rgb(235,160,14)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="247.50">s..</text></g><g><title>__syscall_cancel (49 samples, 1.41%)</title><rect x="96.9802%" y="221" width="1.4093%" height="15" fill="rgb(212,155,44)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="231.50">_..</text></g><g><title>__internal_syscall_cancel (49 samples, 1.41%)</title><rect x="96.9802%" y="205" width="1.4093%" height="15" fill="rgb(226,2,50)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="215.50">_..</text></g><g><title>__syscall_cancel_arch (49 samples, 1.41%)</title><rect x="96.9802%" y="189" width="1.4093%" height="15" fill="rgb(234,177,6)" fg:x="3372" fg:w="49"/><text x="97.1468%" y="199.50">_..</text></g><g><title>all (3,477 samples, 100%)</title><rect x="0.0000%" y="381" width="100.0000%" height="15" fill="rgb(217,24,9)" fg:x="0" fg:w="3477"/><text x="0.1667%" y="391.50"></text></g><g><title>[tokio runtime] (3,477 samples, 100.00%)</title><rect x="0.0000%" y="365" width="100.0000%" height="15" fill="rgb(220,13,46)" fg:x="0" fg:w="3477"/><text x="0.1667%" y="375.50">[tokio runtime]</text></g><g><title>session::write_task (112 samples, 3.22%)</title><rect x="96.7788%" y="349" width="3.2212%" height="15" fill="rgb(239,221,27)" fg:x="3365" fg:w="112"/><text x="96.9455%" y="359.50">sessio..</text></g><g><title>[tokio runtime] (110 samples, 3.16%)</title><rect x="96.8364%" y="333" width="3.1636%" height="15" fill="rgb(222,198,25)" fg:x="3367" fg:w="110"/><text x="97.0030%" y="343.50">[tokio..</text></g><g><title>TcpStream::shutdown (54 samples, 1.55%)</title><rect x="98.4469%" y="317" width="1.5531%" height="15" fill="rgb(211,99,13)" fg:x="3423" fg:w="54"/><text x="98.6136%" y="327.50">T..</text></g><g><title>Socket::shutdown (54 samples, 1.55%)</title><rect x="98.4469%" y="301" width="1.5531%" height="15" fill="rgb(232,111,31)" fg:x="3423" fg:w="54"/><text x="98.6136%" y="311.50">S..</text></g><g><title>__GI___shutdown (54 samples, 1.55%)</title><rect x="98.4469%" y="285" width="1.5531%" height="15" fill="rgb(245,82,37)" fg:x="3423" fg:w="54"/><text x="98.6136%" y="295.50">_..</text></g></svg></svg>

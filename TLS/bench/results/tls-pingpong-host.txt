@@ -1,0 +1,27 @@
+Network: host loopback (firewall active)
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=1 per runtime, crypto threads client=1 server=1
+securechat pingpong: warm-up 1: 29.58 us
+securechat pingpong: warm-up 2: 27.15 us
+securechat pingpong: warm-up 3: 25.08 us
+securechat pingpong: warm-up 4: 25.09 us
+securechat pingpong: warm-up 5: 25.07 us
+securechat pingpong: warm-up 6: 25.06 us
+securechat pingpong: run 1/5: 25.25 us
+securechat pingpong: run 2/5: 25.01 us
+securechat pingpong: run 3/5: 25.05 us
+securechat pingpong: run 4/5: 25.02 us
+securechat pingpong: run 5/5: 25.02 us
+tls pingpong: warm-up 1: 22.35 us
+tls pingpong: warm-up 2: 22.01 us
+tls pingpong: warm-up 3: 22.23 us
+tls pingpong: run 1/5: 22.11 us
+tls pingpong: run 2/5: 22.19 us
+tls pingpong: run 3/5: 22.38 us
+tls pingpong: run 4/5: 22.31 us
+tls pingpong: run 5/5: 22.13 us
+
+| Protocol | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|----------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| securechat | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 25.07 | 0.01 | 0.10 | 0.4% | 25.01 | 25.25 |
+| tls | ping-pong RTT 1024 B x20000 | any (same record layer) | us | 5 | 22.22 | 0.01 | 0.12 | 0.5% | 22.11 | 22.38 |

@@ -3,19 +3,22 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use common::crypto::SuiteId;
-use common::handshake::{self, HandshakeContext};
+use common::handshake::HandshakeContext;
 use common::trust::TrustVerifier;
-use common::{Identity, Incoming, SecureSession, SessionInfo, SessionSender, Tuning};
+use common::{Identity, Incoming, SessionInfo, Tuning};
+use tls::{ChatSender, ChatSession, Transport};
 use tokio::net::TcpStream;
 
 struct Peer {
     info: SessionInfo,
-    sender: SessionSender,
+    sender: ChatSender,
 }
 
-/// Состояние узла: личность, проверка доверия и установленные сессии.
+/// Состояние узла: личность, протокол, проверка доверия и установленные сессии.
 pub struct Node {
     identity: Identity,
+    /// Протокол всех соединений узла: SecureChat или TLS.
+    transport: Transport,
     verifier: Arc<dyn TrustVerifier>,
     default_suite: SuiteId,
     /// Параметры ввода-вывода всех сессий узла.
@@ -28,12 +31,14 @@ pub struct Node {
 impl Node {
     pub fn new(
         identity: Identity,
+        transport: Transport,
         verifier: Arc<dyn TrustVerifier>,
         default_suite: SuiteId,
         tuning: Tuning,
     ) -> Self {
         Self {
             identity,
+            transport,
             verifier,
             default_suite,
             tuning,
@@ -77,10 +82,10 @@ impl Node {
             tuning: self.tuning,
         };
         let result = match outgoing {
-            Some(suite) => handshake::connect(stream, suite, &ctx).await,
-            None => handshake::accept(stream, &ctx).await,
+            Some(suite) => self.transport.connect(stream, suite, &ctx).await,
+            None => self.transport.accept(stream, &ctx).await,
         };
-        let SecureSession {
+        let ChatSession {
             info,
             sender,
             mut receiver,
@@ -127,7 +132,7 @@ impl Node {
         self.unregister(&info);
     }
 
-    fn register(&self, info: &SessionInfo, sender: &SessionSender) -> bool {
+    fn register(&self, info: &SessionInfo, sender: &ChatSender) -> bool {
         let mut peers = self.peers.lock().unwrap();
         if peers.contains_key(&info.peer_name) {
             return false;
@@ -187,7 +192,7 @@ impl Node {
     }
 
     /// Клон отправителя: блокировку таблицы не держим во время ожидания.
-    fn sender(&self, name: &str) -> Result<SessionSender, String> {
+    fn sender(&self, name: &str) -> Result<ChatSender, String> {
         self.peers
             .lock()
             .unwrap()

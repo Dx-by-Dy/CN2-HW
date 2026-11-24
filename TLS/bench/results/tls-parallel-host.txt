@@ -1,0 +1,90 @@
+Network: host loopback (firewall active); each protocol in its own process, conntrack table drained in between
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1
+securechat handshake x25519: warm-up 1: 18028.87 conn/s
+securechat handshake x25519: warm-up 2: 17547.82 conn/s
+securechat handshake x25519: warm-up 3: 18088.80 conn/s
+securechat handshake x25519: warm-up 4: 21041.31 conn/s
+securechat handshake x25519: warm-up 5: 21309.56 conn/s
+securechat handshake x25519: warm-up 6: 20963.63 conn/s
+securechat handshake x25519: warm-up 7: 21320.29 conn/s
+securechat handshake x25519: warm-up 8: 21782.71 conn/s
+securechat handshake x25519: warm-up 9: 21081.97 conn/s
+securechat handshake x25519: warm-up 10: 21451.00 conn/s
+securechat handshake x25519: warm-up 11: 20848.88 conn/s
+securechat handshake x25519: warm-up 12: 20477.65 conn/s
+securechat handshake x25519: warm-up 13: 20861.82 conn/s
+securechat handshake x25519: warm-up 14: 21724.72 conn/s
+securechat handshake x25519: warm-up 15: 21409.77 conn/s
+securechat handshake x25519: warm-up 16: 21438.53 conn/s
+securechat handshake x25519: warm-up 17: 20708.55 conn/s
+securechat handshake x25519: warm-up 18: 21381.54 conn/s
+securechat handshake x25519: warm-up 19: 21740.56 conn/s
+securechat handshake x25519: warm-up 20: 21402.30 conn/s
+securechat handshake x25519: warm-up 21: 21157.19 conn/s
+securechat handshake x25519: run 1/5: 21795.77 conn/s
+securechat handshake x25519: run 2/5: 21541.67 conn/s
+securechat handshake x25519: run 3/5: 21374.32 conn/s
+securechat handshake x25519: run 4/5: 21701.27 conn/s
+securechat handshake x25519: run 5/5: 21037.39 conn/s
+securechat handshake mlkem768: warm-up 1: 16010.94 conn/s
+securechat handshake mlkem768: warm-up 2: 15920.78 conn/s
+securechat handshake mlkem768: warm-up 3: 16000.27 conn/s
+securechat handshake mlkem768: run 1/5: 15973.07 conn/s
+securechat handshake mlkem768: run 2/5: 15981.40 conn/s
+securechat handshake mlkem768: run 3/5: 16176.13 conn/s
+securechat handshake mlkem768: run 4/5: 15837.70 conn/s
+securechat handshake mlkem768: run 5/5: 16130.78 conn/s
+securechat handshake hybrid: warm-up 1: 12462.11 conn/s
+securechat handshake hybrid: warm-up 2: 12789.61 conn/s
+securechat handshake hybrid: warm-up 3: 12727.52 conn/s
+securechat handshake hybrid: run 1/5: 12651.11 conn/s
+securechat handshake hybrid: run 2/5: 12613.61 conn/s
+securechat handshake hybrid: run 3/5: 12779.12 conn/s
+securechat handshake hybrid: run 4/5: 12624.01 conn/s
+securechat handshake hybrid: run 5/5: 12617.08 conn/s
+
+| Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|------|-------|------|------|------|----------|---------|----|-----|-----|
+| handshake x3000, parallel 12 | x25519 | conn/s | 5 | 21490 | 89760 | 300 | 1.4% | 21037 | 21796 |
+| handshake x3000, parallel 12 | mlkem768 | conn/s | 5 | 16020 | 18394 | 136 | 0.8% | 15838 | 16176 |
+| handshake x3000, parallel 12 | hybrid | conn/s | 5 | 12657 | 4878 | 69.84 | 0.6% | 12614 | 12779 |
+Loopback TCP MSS: 32741 bytes
+Rig: layout=split workers=6 per runtime, crypto threads client=1 server=1
+tls handshake x25519: warm-up 1: 8093.61 conn/s
+tls handshake x25519: warm-up 2: 8136.34 conn/s
+tls handshake x25519: warm-up 3: 9822.79 conn/s
+tls handshake x25519: warm-up 4: 9579.13 conn/s
+tls handshake x25519: warm-up 5: 9502.02 conn/s
+tls handshake x25519: warm-up 6: 9658.29 conn/s
+tls handshake x25519: warm-up 7: 9793.41 conn/s
+tls handshake x25519: warm-up 8: 8732.58 conn/s
+tls handshake x25519: warm-up 9: 9491.27 conn/s
+tls handshake x25519: warm-up 10: 9448.51 conn/s
+tls handshake x25519: run 1/5: 9514.78 conn/s
+tls handshake x25519: run 2/5: 9541.33 conn/s
+tls handshake x25519: run 3/5: 9802.45 conn/s
+tls handshake x25519: run 4/5: 9578.51 conn/s
+tls handshake x25519: run 5/5: 9447.24 conn/s
+tls handshake mlkem768: warm-up 1: 9376.24 conn/s
+tls handshake mlkem768: warm-up 2: 9320.29 conn/s
+tls handshake mlkem768: warm-up 3: 9285.82 conn/s
+tls handshake mlkem768: run 1/5: 9467.55 conn/s
+tls handshake mlkem768: run 2/5: 9368.96 conn/s
+tls handshake mlkem768: run 3/5: 9148.76 conn/s
+tls handshake mlkem768: run 4/5: 9467.93 conn/s
+tls handshake mlkem768: run 5/5: 9337.82 conn/s
+tls handshake hybrid: warm-up 1: 8241.41 conn/s
+tls handshake hybrid: warm-up 2: 8041.47 conn/s
+tls handshake hybrid: warm-up 3: 8219.81 conn/s
+tls handshake hybrid: run 1/5: 8077.31 conn/s
+tls handshake hybrid: run 2/5: 7145.97 conn/s
+tls handshake hybrid: run 3/5: 8197.06 conn/s
+tls handshake hybrid: run 4/5: 8100.68 conn/s
+tls handshake hybrid: run 5/5: 8110.72 conn/s
+
+| Protocol | Test | Suite | Unit | Runs | Mean | Variance | Std dev | CV | Min | Max |
+|----------|------|-------|------|------|------|----------|---------|----|-----|-----|
+| tls | handshake x3000, parallel 12 | x25519 | conn/s | 5 | 9577 | 18203 | 135 | 1.4% | 9447 | 9802 |
+| tls | handshake x3000, parallel 12 | mlkem768 | conn/s | 5 | 9358 | 17099 | 131 | 1.4% | 9149 | 9468 |
+| tls | handshake x3000, parallel 12 | hybrid | conn/s | 5 | 7926 | 192363 | 439 | 5.5% | 7146 | 8197 |

@@ -1,7 +1,7 @@
 # Защита: порядок показа и команды
 
 Шпаргалка для показа лабораторной 4. Порядок такой: задача → чат (задание 1) → протокол
-по схемам → посредник (задание 2) → Wireshark → замеры (задание 3). Все команды выполняются
+по схемам → посредник (задание 2) → Wireshark → замеры (задание 3) → TLS (задание 5). Все команды выполняются
 из каталога `TLS/`, «T1», «T2», «T3» — отдельные терминалы.
 
 1. [Подготовка](#0-подготовка)
@@ -11,7 +11,8 @@
 5. [Задание 2, режим 2: предупреждение о смене ключа](#4-задание-2-режим-2-предупреждение-о-смене-ключа)
 6. [Wireshark и сверка с дампом M](#5-wireshark-и-сверка-с-дампом-m)
 7. [Задание 3: замеры и профили](#6-задание-3-замеры-и-профили)
-8. [Что сказать в конце](#7-что-сказать-в-конце)
+8. [Задание 5: TLS 1.3 через OpenSSL](#7-задание-5-tls-13-через-openssl)
+9. [Что сказать в конце](#8-что-сказать-в-конце)
 
 ## 0. Подготовка
 
@@ -28,6 +29,9 @@ mkdir -p keys
 target/release/keygen alice   keys/alice.key
 target/release/keygen bob     keys/bob.key
 target/release/keygen mallory keys/mallory.key
+# для задания 5 — те же пользователи в стандартном формате (PKCS#8 PEM + X.509)
+target/release/keygen alice   keys/alice.pem --format pem
+target/release/keygen bob     keys/bob.pem   --format pem
 ```
 
 `mallory` — ключ посредника M. Файл закрытого ключа устроен так: Argon2id → HKDF → AES-256-CTR +
@@ -214,11 +218,79 @@ target/release/bench pingpong --workers 1
   [параллельная криптография пачки](bench/README.md#параллельная-криптография-пачки) — почему
   она ускоряет одно соединение в 2,5 раза, но по умолчанию выключена.
 
-## 7. Что сказать в конце
+## 7. Задание 5: TLS 1.3 через OpenSSL
 
-- Сделаны задания 1–3 и бонусы: много клиентов и `/connect`, ML-KEM-768 и гибрид. Задание 5
-  (TLS) не сделано.
+Те же задания 1 и 3, но канал — стандартный TLS 1.3 (OpenSSL 3.5): флаг `--tls`. Описание и
+соответствие требованиям — в [`tls/README.md`](tls/README.md#соответствие-заданию).
+
+**Ключи в стандартном формате.** Их читает сам OpenSSL:
+
+```sh
+openssl asn1parse -in keys/alice.pem | head -12   # PBES2, scrypt, aes-256-cbc
+openssl x509 -in keys/alice.pem.crt -noout -subject -issuer   # CN=alice, самоподписанный
+```
+
+**Чат поверх TLS.** Секреты сессий пишутся в файл для Wireshark:
+
+```sh
+# T1 — сервер bob
+SSLKEYLOGFILE=/tmp/keys.log target/release/server 5000 -n bob -k keys/bob.pem --tls
+# T2 — клиент alice, гибридный обмен X25519MLKEM768
+target/release/client 127.0.0.1 5000 -n alice -k keys/alice.pem --tls --kex hybrid
+```
+
+Обратить внимание на этапы в выводе: `TLS handshake complete: TLSv1.3, cipher
+TLS_AES_256_GCM_SHA384, key exchange group X25519MLKEM768`, сертификат собеседника и вопрос о
+доверии (тот же TOFU, тот же файл `.known`), затем Ready и идентификатор сессии
+`random_c ‖ random_s`. `/quit` закрывает сессию `close_notify`.
+
+**Смена ключа и отказ.** В T2 снова alice, но с ключом другого формата, `keys/alice.key`:
+
+```sh
+target/release/client 127.0.0.1 5000 -n alice -k keys/alice.key --tls
+```
+
+Со своим файлом `.known` эта alice bob еще не знает, поэтому сначала подтверждает его ключ
+(`yes`). У bob имя то же, а ключ другой, и он получает предупреждение `has CHANGED`. Ответ `no`
+рвет соединение у обоих, и alice видит причину: `peer aborted the connection: peer 'alice' is
+not trusted`.
+
+**Стандартный клиент.** К серверу подключается `openssl s_client` с ключом alice. Сервер
+проверяет его так же, как своего клиента:
+
+```sh
+openssl s_client -connect 127.0.0.1:5000 -cert keys/alice.pem.crt -key keys/alice.pem \
+    -groups MLKEM768 -sigalgs ed25519 -brief
+```
+
+**Wireshark.** При захвате на `lo` без файла ключей открыты только ClientHello и ServerHello.
+С `/tmp/keys.log` (Preferences → Protocols → TLS → (Pre)-Master-Secret log filename) видны
+Certificate с `CN=alice`/`CN=bob` и кадры чата внутри записей:
+`10 00000011 secret-message-42`.
+
+**Замеры (задание 3 для TLS).** Около 30 с:
+
+```sh
+cargo run --release -p bench -- --protocol securechat,tls
+```
+
+Что сказать по [таблице](tls/README.md#производительность):
+
+- Рукопожатие TLS в 2,2 раза медленнее (1444 против 3168 соединений/с на X25519). Главная
+  статья — Ed25519 в OpenSSL (проверка подписи 74 мкс): в профиле подписи и проверки занимают
+  206 мкс на рукопожатие против 89 мкс у ed25519-dalek. Еще примерно четверть — X.509 и машина
+  состояний TLS. ML-KEM в OpenSSL почти бесплатен: на нем разрыв меньше.
+- Поток TLS в 2,4 раза быстрее: 1,08 млн против 454 тыс. сообщений/с. Здесь AES-256-GCM на
+  AES-NI (0,22 мкс на КиБ) вместо HMAC-SHA-512 (1,6 мкс), криптография — меньше 10 % профиля.
+- Профили: `xdg-open bench/profiles/tls-handshake-x25519.svg`, сводка —
+  [`summary-tls.md`](bench/profiles/summary-tls.md).
+
+## 8. Что сказать в конце
+
+- Сделаны задания 1–3 и бонусы: много клиентов и `/connect`, ML-KEM-768 и гибрид. Задание 5:
+  задания 1 и 3 на TLS 1.3 через OpenSSL, хранение ключей обобщено (собственный формат и
+  PKCS#8 PEM + X.509).
 - Ограничения протокола: имена и открытые ключи передаются открыто, как сертификаты в TLS 1.2.
   Длина сообщения видна, потому что дополнения нет.
 - Тесты: `cargo test --workspace --release` (рукопожатие, порча каждого сообщения и байта
-  записи, посредник). Список проверок — в [README: тесты](README.md#тесты).
+  записи, посредник, TLS, форматы ключей). Список проверок — в [README: тесты](README.md#тесты).

@@ -38,7 +38,10 @@ pub struct SessionInfo {
     pub peer_name: String,
     pub peer_public_key: Box<[u8]>,
     pub peer_addr: SocketAddr,
+    /// Обмен ключами (в TLS — по договорённой группе).
     pub suite: SuiteId,
+    /// Протокол и алгоритмы для журнала.
+    pub protocol: String,
     /// Случайное сообщение клиента ‖ случайное сообщение сервера.
     pub session_id: [u8; SESSION_ID_LEN],
 }
@@ -52,11 +55,11 @@ impl SessionInfo {
     /// Описание сессии для журнала.
     pub fn summary(&self) -> String {
         format!(
-            "peer '{}' at {}, session id {}..., suite {}",
+            "peer '{}' at {}, session id {}..., {}",
             self.peer_name,
             self.peer_addr,
             self.short_id(),
-            self.suite
+            self.protocol
         )
     }
 }

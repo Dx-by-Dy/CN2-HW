@@ -6,6 +6,7 @@ rust-version.workspace = true
 
 [dependencies]
 common = { path = "../common" }
+tls = { path = "../tls" }
 clap = { version = "4.6", features = ["derive"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
 socket2 = { version = "0.6", features = ["all"] }

@@ -8,14 +8,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use common::crypto::{SuiteId, X25519Suite};
-use common::handshake;
 use common::record::{ContentType, Direction, DirectionKeys, RecordProtection};
-use common::{Error, Incoming, SecureSession, Tuning};
+use common::{Error, Incoming, Tuning};
+use tls::ChatSession;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::{JoinHandle, JoinSet};
 
 use crate::rig::Rig;
-use crate::setup::{Peers, random_messages};
+use crate::setup::{Peers, Protocol, random_messages};
 
 /// Сколько разных случайных сообщений перебирается в потоке.
 const MESSAGE_POOL: usize = 64;
@@ -35,10 +35,11 @@ fn bind() -> (std::net::TcpListener, SocketAddr) {
 fn serve_one<F, Fut>(
     rig: &Rig,
     peers: &Arc<Peers>,
+    protocol: Protocol,
     body: F,
 ) -> (SocketAddr, JoinHandle<Fut::Output>)
 where
-    F: FnOnce(SecureSession) -> Fut + Send + 'static,
+    F: FnOnce(ChatSession) -> Fut + Send + 'static,
     Fut: Future + Send + 'static,
     Fut::Output: Send + 'static,
 {
@@ -48,23 +49,42 @@ where
     let task = rig.server.spawn(async move {
         let listener = TcpListener::from_std(listener).expect("listener");
         let (stream, _) = listener.accept().await.expect("accept");
-        let session = handshake::accept(stream, &peers.server_ctx(server_tuning))
-            .await
-            .expect("server handshake");
+        let session = accept(stream, protocol, &peers, server_tuning).await;
         body(session).await
     });
     (addr, task)
 }
 
-async fn connect(addr: SocketAddr, suite: SuiteId, peers: &Peers, tuning: Tuning) -> SecureSession {
+async fn connect(
+    addr: SocketAddr,
+    protocol: Protocol,
+    suite: SuiteId,
+    peers: &Peers,
+    tuning: Tuning,
+) -> ChatSession {
     let stream = TcpStream::connect(addr).await.expect("connect");
-    handshake::connect(stream, suite, &peers.client_ctx(tuning))
+    peers
+        .client_transport(protocol)
+        .connect(stream, suite, &peers.client_ctx(tuning))
         .await
         .expect("client handshake")
 }
 
+async fn accept(
+    stream: TcpStream,
+    protocol: Protocol,
+    peers: &Peers,
+    tuning: Tuning,
+) -> ChatSession {
+    peers
+        .server_transport(protocol)
+        .accept(stream, &peers.server_ctx(tuning))
+        .await
+        .expect("server handshake")
+}
+
 /// Сервер дочитывает до штатного закрытия сессии клиентом.
-async fn expect_close(server: &mut SecureSession) {
+async fn expect_close(server: &mut ChatSession) {
     match server.receiver.receive().await {
         Ok(Incoming::Closed) => server.sender.shutdown().await,
         other => panic!("server expected Close, got {other:?}"),
@@ -77,6 +97,7 @@ async fn expect_close(server: &mut SecureSession) {
 pub fn handshakes(
     rig: &Rig,
     peers: &Arc<Peers>,
+    protocol: Protocol,
     suite: SuiteId,
     count: usize,
     parallel: usize,
@@ -92,9 +113,7 @@ pub fn handshakes(
             let (stream, _) = listener.accept().await.expect("accept");
             let peers = server_peers.clone();
             sessions.spawn(async move {
-                let mut s = handshake::accept(stream, &peers.server_ctx(server_tuning))
-                    .await
-                    .expect("server handshake");
+                let mut s = accept(stream, protocol, &peers, server_tuning).await;
                 expect_close(&mut s).await;
             });
         }
@@ -112,11 +131,12 @@ pub fn handshakes(
             let peers = peers.clone();
             clients.spawn(async move {
                 for _ in 0..n {
-                    let mut s = connect(addr, suite, &peers, tuning).await;
+                    let mut s = connect(addr, protocol, suite, &peers, tuning).await;
                     s.sender.close().await.expect("close");
-                    // Ждём, пока сервер закроет соединение со своей стороны.
+                    // Ждём, пока сервер закроет соединение со своей стороны
+                    // (SecureChat: конец TCP, TLS: ответный close_notify).
                     match s.receiver.receive().await {
-                        Err(Error::ConnectionClosed) => {}
+                        Err(Error::ConnectionClosed) | Ok(Incoming::Closed) => {}
                         other => panic!("client expected end of stream, got {other:?}"),
                     }
                 }
@@ -138,6 +158,7 @@ pub fn handshakes(
 pub fn stream(
     rig: &Rig,
     peers: &Arc<Peers>,
+    protocol: Protocol,
     suite: SuiteId,
     size: usize,
     count: usize,
@@ -154,9 +175,7 @@ pub fn stream(
             let (stream, _) = listener.accept().await.expect("accept");
             let peers = server_peers.clone();
             sessions.spawn(async move {
-                let mut s = handshake::accept(stream, &peers.server_ctx(server_tuning))
-                    .await
-                    .expect("server handshake");
+                let mut s = accept(stream, protocol, &peers, server_tuning).await;
                 // Сколько сообщений ждать, клиент сообщает первым сообщением.
                 let n = match s.receiver.receive().await {
                     Ok(Incoming::Message(m)) => u64::from_be_bytes(m.try_into().expect("count")),
@@ -185,7 +204,7 @@ pub fn stream(
     rig.run(async move {
         let mut clients = Vec::with_capacity(parallel);
         for k in 0..parallel {
-            let client = connect(addr, suite, &peers, tuning).await;
+            let client = connect(addr, protocol, suite, &peers, tuning).await;
             let n = share(k) as u64;
             client
                 .sender
@@ -194,7 +213,7 @@ pub fn stream(
                 .expect("send");
             clients.push((client, share(k)));
         }
-        let send_all = |client: SecureSession, n: usize, messages: Arc<Vec<Vec<u8>>>| async move {
+        let send_all = |client: ChatSession, n: usize, messages: Arc<Vec<Vec<u8>>>| async move {
             for i in 0..n {
                 client
                     .sender
@@ -231,8 +250,15 @@ pub fn stream(
 }
 
 /// Время круга: сообщение клиента серверу и обратно (эхо), в микросекундах.
-pub fn pingpong(rig: &Rig, peers: &Arc<Peers>, suite: SuiteId, size: usize, rounds: usize) -> f64 {
-    let (addr, echo) = serve_one(rig, peers, |mut s| async move {
+pub fn pingpong(
+    rig: &Rig,
+    peers: &Arc<Peers>,
+    protocol: Protocol,
+    suite: SuiteId,
+    size: usize,
+    rounds: usize,
+) -> f64 {
+    let (addr, echo) = serve_one(rig, peers, protocol, |mut s| async move {
         while let Ok(Incoming::Message(m)) = s.receiver.receive().await {
             let reply = m.to_vec();
             if s.sender.send(reply).await.is_err() {
@@ -243,7 +269,7 @@ pub fn pingpong(rig: &Rig, peers: &Arc<Peers>, suite: SuiteId, size: usize, roun
     let message = random_messages(size, 1).pop().expect("message");
     let (peers, tuning) = (peers.clone(), rig.tuning());
     rig.run(async move {
-        let mut client = connect(addr, suite, &peers, tuning).await;
+        let mut client = connect(addr, protocol, suite, &peers, tuning).await;
         let start = Instant::now();
         for _ in 0..rounds {
             client.sender.send(message.clone()).await.expect("send");

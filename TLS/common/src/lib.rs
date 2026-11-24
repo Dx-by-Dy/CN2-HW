@@ -1,5 +1,5 @@
 //! Общая часть защищённого чата: криптографическое ядро на трейтах,
-//! формат сообщений, рукопожатие, уровень записей, ключи и доверие.
+//! формат сообщений, рукопожатие, уровень записей, хранение ключей и доверие.
 
 mod codec;
 pub mod console;
@@ -9,6 +9,7 @@ pub mod frame;
 pub mod handshake;
 pub mod hello;
 mod identity;
+pub mod keystore;
 mod known_peers;
 mod parallel;
 pub mod record;
@@ -21,5 +22,7 @@ pub use error::Error;
 pub use identity::Identity;
 pub use known_peers::KnownPeers;
 pub use sender::{MAX_MESSAGE_LEN, SessionSender};
-pub use session::{Incoming, Role, SecureSession, SessionInfo, SessionReceiver};
+pub use session::{
+    Incoming, RANDOM_LEN, Role, SESSION_ID_LEN, SecureSession, SessionInfo, SessionReceiver,
+};
 pub use tuning::Tuning;

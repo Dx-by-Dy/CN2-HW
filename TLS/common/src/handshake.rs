@@ -430,6 +430,7 @@ async fn run_client<S: CipherSuite>(
         peer_public_key: server.identity_key.into_boxed_slice(),
         peer_addr: t.peer_addr,
         suite: S::ID,
+        protocol: format!("SecureChat v{PROTOCOL_VERSION}, {}", S::ID),
         session_id,
     };
     Ok(established(info, send, recv))
@@ -494,6 +495,7 @@ async fn run_server<S: CipherSuite>(
         peer_public_key: client.identity_key.into_boxed_slice(),
         peer_addr: t.peer_addr,
         suite: S::ID,
+        protocol: format!("SecureChat v{PROTOCOL_VERSION}, {}", S::ID),
         session_id,
     };
     Ok(established(info, send, recv))
