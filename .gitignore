@@ -2,3 +2,4 @@ target/
 Socket6_VideoStreaming/
 *.pdf
 keys/
+__pycache__/
